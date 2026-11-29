@@ -40,7 +40,11 @@ class SettingsViewModel @Inject constructor(
 
     val meterCount: StateFlow<Int?> = electricity.meters
         .map { it?.size }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(stopTimeout = StateStopTimeout), electricity.meters.value?.size)
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(stopTimeout = StateStopTimeout),
+            electricity.meters.value?.size,
+        )
 
     val cacheSizeBytes: StateFlow<Long?> = cacheSizeFlow.asStateFlow()
     val cacheClearOutcomes: Flow<ActionOutcome> = cacheOutcomeChannel.receiveAsFlow()

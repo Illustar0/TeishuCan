@@ -214,6 +214,7 @@ fun SettingsPage(
     val backdrop = rememberBlurBackdrop()
     var isAccountSheetVisible by remember { mutableStateOf(false) }
     var isLogoutVisible by remember { mutableStateOf(false) }
+    var isClearCacheVisible by remember { mutableStateOf(false) }
     val displayVersion = remember { BuildConfig.VERSION_NAME.substringBefore('+') }
 
     Scaffold(
@@ -283,7 +284,7 @@ fun SettingsPage(
                     onDiagnosticsChange = { isEnabled ->
                         onAppPreferencesUpdate { it.copy(isDiagnosticsEnabled = isEnabled) }
                     },
-                    onClearCache = onClearCache,
+                    onClearCache = { isClearCacheVisible = true },
                 )
             }
             item(key = "other") {
@@ -305,10 +306,21 @@ fun SettingsPage(
                 isLogoutVisible = true
             },
         )
-        LogoutDialog(
+        DestructiveConfirmDialog(
             show = isLogoutVisible,
+            title = stringResource(R.string.logout_title),
+            summary = stringResource(R.string.logout_summary),
+            confirmText = stringResource(R.string.settings_logout),
             onConfirm = onLogout,
             onDismissRequest = { isLogoutVisible = false },
+        )
+        DestructiveConfirmDialog(
+            show = isClearCacheVisible,
+            title = stringResource(R.string.clear_cache_title),
+            summary = stringResource(R.string.clear_cache_summary),
+            confirmText = stringResource(R.string.clear_cache_confirm),
+            onConfirm = onClearCache,
+            onDismissRequest = { isClearCacheVisible = false },
         )
     }
 }
@@ -677,15 +689,18 @@ private fun AccountDetailSheet(
 }
 
 @Composable
-private fun LogoutDialog(
+private fun DestructiveConfirmDialog(
     show: Boolean,
+    title: String,
+    summary: String,
+    confirmText: String,
     onConfirm: () -> Unit,
     onDismissRequest: () -> Unit,
 ) {
     OverlayDialog(
         show = show,
-        title = stringResource(R.string.logout_title),
-        summary = stringResource(R.string.logout_summary),
+        title = title,
+        summary = summary,
         onDismissRequest = onDismissRequest,
     ) {
         Row(
@@ -693,12 +708,12 @@ private fun LogoutDialog(
             horizontalArrangement = Arrangement.spacedBy(ActionButtonSpacing),
         ) {
             TextButton(
-                text = stringResource(R.string.logout_cancel),
+                text = stringResource(R.string.dialog_cancel),
                 onClick = onDismissRequest,
                 modifier = Modifier.weight(1f),
             )
             TextButton(
-                text = stringResource(R.string.settings_logout),
+                text = confirmText,
                 onClick = {
                     onConfirm()
                     onDismissRequest()

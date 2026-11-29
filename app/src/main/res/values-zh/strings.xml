@@ -314,8 +314,11 @@
     <string name="mfa_trust_device_summary">之后在此设备登录时无需手机验证</string>
     <string name="logout_title">确定要退出登录吗？</string>
     <string name="logout_summary">保存在本机的账户密码将被删除。</string>
-    <string name="logout_cancel">取消</string>
+    <string name="dialog_cancel">取消</string>
     <string name="logout_failed">退出登录失败，请重试</string>
+    <string name="clear_cache_title">确定要清除缓存吗？</string>
+    <string name="clear_cache_summary">离线保存的课表、教室、余额、电量与头像将被删除，下次刷新时重新获取。设置与已添加的电表会保留。</string>
+    <string name="clear_cache_confirm">清除</string>
     <string name="settings_theme">主题</string>
     <string name="settings_theme_summary">自定义外观和配色</string>
     <string name="settings_theme_follow_system">跟随系统</string>

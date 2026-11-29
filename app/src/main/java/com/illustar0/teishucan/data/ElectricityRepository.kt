@@ -29,6 +29,8 @@ import kotlinx.serialization.serializer
 import kotlin.time.Duration
 import kotlin.time.Instant
 
+internal const val ElectricitySnapshotFileName = "electricity_snapshot.json"
+
 /** 用户添加的电表（保存在本机）及校园电控服务。 */
 @Singleton
 class ElectricityRepository @Inject constructor(
@@ -45,7 +47,7 @@ class ElectricityRepository @Inject constructor(
 
     /** 各房间的剩余电量，以 [MeterLocation.meterId] 为键。 */
     private val remainingEnergy = stores.createSnapshotStore(
-        name = "electricity_snapshot.json",
+        name = ElectricitySnapshotFileName,
         initial = emptyMap(),
         serializer = serializer<Map<String, Double>>(),
         session = session.state,
@@ -82,6 +84,10 @@ class ElectricityRepository @Inject constructor(
 
     suspend fun deleteMeter(meter: ElectricityMeter) {
         store.update { meters -> meters.filterNot { it.id == meter.id } }
+    }
+
+    suspend fun clearCache() {
+        remainingEnergy.clear()
     }
 
     /** 电表层级中 [path] 下一级的选项。 */

@@ -48,6 +48,7 @@ internal class SnapshotStore<T>(
     private val scope: CoroutineScope,
 ) {
     private val refreshVersions = AtomicLong()
+    private val minAcceptedVersion = AtomicLong()
 
     val value: StateFlow<T> = combine(session, store.data) { state, snapshot -> snapshot.valueFor(state) }
         .stateIn(scope, SharingStarted.Eagerly, initial)
@@ -77,7 +78,9 @@ internal class SnapshotStore<T>(
     suspend fun update(owner: ZzuClients, refreshVersion: Long, transform: (T) -> T) {
         val fetchedAt = Clock.System.now()
         modify(owner) { signInId, current ->
-            if (current != null && current.refreshVersion > refreshVersion) {
+            if (refreshVersion < minAcceptedVersion.get() ||
+                (current != null && current.refreshVersion > refreshVersion)
+            ) {
                 current
             } else {
                 Snapshot(signInId, fetchedAt, transform(current.valueOrInitial()), refreshVersion)
@@ -109,6 +112,12 @@ internal class SnapshotStore<T>(
                 Log.w(Tag, "Could not expire the snapshot", cause)
             }
         }
+    }
+
+    /** 清空保存的快照，并作废调用之前已在途的刷新写入。 */
+    suspend fun clear() {
+        minAcceptedVersion.set(nextRefreshVersion())
+        store.update { null }
     }
 
     /**

@@ -14,6 +14,8 @@ import kotlinx.serialization.builtins.nullable
 import kotlin.time.Duration
 import kotlin.time.Instant
 
+internal const val CampusCardSnapshotFileName = "campus_card_snapshot.json"
+
 /** 校园卡余额与充值，独立维护自身的刷新状态和快照核对时间。 */
 @Singleton
 class CampusCardRepository @Inject constructor(
@@ -21,7 +23,7 @@ class CampusCardRepository @Inject constructor(
     stores: JsonDataStoreFactory,
 ) {
     private val balance = stores.createSnapshotStore(
-        name = "campus_card_snapshot.json",
+        name = CampusCardSnapshotFileName,
         initial = null,
         serializer = BigDecimalAsStringSerializer.nullable,
         session = session.state,
@@ -44,6 +46,10 @@ class CampusCardRepository @Inject constructor(
     /** 余额可能已在应用外变化，例如在收银台付了款。下次自动刷新时必定更新。 */
     fun expire() {
         balance.expire()
+    }
+
+    suspend fun clearCache() {
+        balance.clear()
     }
 
     suspend fun createRechargeOrder(amountYuan: Int): RechargeOrder {

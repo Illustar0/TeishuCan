@@ -49,6 +49,8 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.serializer
 
+internal const val ClassroomsSnapshotFileName = "classrooms_snapshot.json"
+
 /** 磁盘快照最多留最近查过的 7 天，免得越积越大。 */
 internal const val MaxCachedClassroomDays = 7
 
@@ -91,7 +93,7 @@ class ClassroomRepository @Inject constructor(
     @ApplicationScope scope: CoroutineScope,
 ) {
     private val cache = stores.createSnapshotStore(
-        name = "classrooms_snapshot.json",
+        name = ClassroomsSnapshotFileName,
         initial = ClassroomCacheSnapshot(),
         serializer = serializer<ClassroomCacheSnapshot>(),
         session = session.state,
@@ -127,6 +129,12 @@ class ClassroomRepository @Inject constructor(
         } else {
             snapshot.value.days[date]
         }
+
+    suspend fun clearCache() {
+        cache.clear()
+        remoteCache.evictAll()
+        remoteCacheVersionFlow.update { it + 1 }
+    }
 
     /**
      * 加载 [date] 的教室数据。缓存还没过期且未传 [force] 时直接返回，不触发 [onProgress]；

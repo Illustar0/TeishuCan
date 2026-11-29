@@ -43,6 +43,8 @@ import kotlinx.serialization.serializer
 import kotlin.time.Duration
 import kotlin.time.Instant
 
+internal const val TimetableSnapshotFileName = "timetable_snapshot.json"
+
 @Singleton
 class TimetableRepository @Inject constructor(
     private val session: ZzuSession,
@@ -50,7 +52,7 @@ class TimetableRepository @Inject constructor(
     @ApplicationScope private val scope: CoroutineScope,
 ) {
     private val cache = stores.createSnapshotStore(
-        name = "timetable_snapshot.json",
+        name = TimetableSnapshotFileName,
         initial = emptyList(),
         serializer = serializer<List<TimetableTerm>>(),
         session = session.state,
@@ -84,6 +86,10 @@ class TimetableRepository @Inject constructor(
     }
 
     suspend fun isStaleAt(now: Instant, maxAge: Duration): Boolean = cache.isStaleAt(now, maxAge)
+
+    suspend fun clearCache() {
+        cache.clear()
+    }
 
     private class SharedRefresh(val owner: ZzuClients, val result: Deferred<Unit>)
 

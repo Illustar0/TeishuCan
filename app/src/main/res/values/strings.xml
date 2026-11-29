@@ -303,7 +303,9 @@
     <string name="logout_failed">ログアウトできませんでした。もう一度お試しください</string>
     <string name="settings_theme">テーマ</string>
     <string name="settings_theme_summary">外観とカラーをカスタマイズします</string>
-    <string name="settings_theme_mode">ダークモード</string>
+    <string name="settings_theme_follow_system">システムに従う</string>
+    <string name="settings_theme_section_color">カラー</string>
+    <string name="settings_theme_section_display">表示とアニメーション</string>
     <string name="settings_theme_monet">Monet カラー</string>
     <string name="settings_theme_monet_summary">HyperOS 標準の配色の代わりに Material You の配色を使用します</string>
     <string name="settings_theme_wallpaper_color">壁紙の色を使用</string>

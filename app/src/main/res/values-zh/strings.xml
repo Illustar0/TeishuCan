@@ -294,7 +294,9 @@
     <string name="logout_failed">退出登录失败，请重试</string>
     <string name="settings_theme">主题</string>
     <string name="settings_theme_summary">自定义外观和配色</string>
-    <string name="settings_theme_mode">深色模式</string>
+    <string name="settings_theme_follow_system">跟随系统</string>
+    <string name="settings_theme_section_color">配色</string>
+    <string name="settings_theme_section_display">显示与动效</string>
     <string name="settings_theme_monet">Monet 配色</string>
     <string name="settings_theme_monet_summary">使用 Material You 配色代替 HyperOS 默认配色</string>
     <string name="settings_theme_wallpaper_color">使用壁纸颜色</string>

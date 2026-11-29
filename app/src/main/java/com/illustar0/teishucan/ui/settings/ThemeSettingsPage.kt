@@ -273,8 +273,8 @@ private fun ThemeModePreviewOption(
     label: String,
     isDarkScene: Boolean,
     isSelected: Boolean,
-    modifier: Modifier = Modifier,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val frameShape = RoundedCornerShape(PreviewFrameRadius)
     val borderColor = if (isSelected) MiuixTheme.colorScheme.primary else Color.Transparent

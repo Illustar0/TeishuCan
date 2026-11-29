@@ -178,6 +178,7 @@ dependencies {
     detektPlugins(libs.compose.rules.detekt)
     implementation(libs.aboutlibraries.core)
     implementation(libs.kermit)
+    implementation(libs.kermit.crashlytics)
     implementation(libs.zzu)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.datetime)

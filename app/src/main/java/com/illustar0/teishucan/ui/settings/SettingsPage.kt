@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -277,11 +278,7 @@ fun SettingsPage(
                 )
             }
             item(key = "other") {
-                SmallTitle(
-                    text = stringResource(R.string.settings_section_other),
-                    modifier = Modifier.padding(top = SectionTopPadding),
-                )
-                Card(modifier = Modifier.padding(horizontal = CardSpacing)) {
+                SettingsSection(title = R.string.settings_section_other) {
                     ValueArrowPreference(
                         title = stringResource(R.string.settings_about),
                         summary = stringResource(R.string.settings_about_summary),
@@ -455,6 +452,20 @@ private fun TrailingChevron() {
 }
 
 @Composable
+private fun SettingsSection(
+    @StringRes title: Int,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column {
+        SmallTitle(
+            text = stringResource(title),
+            modifier = Modifier.padding(top = SectionTopPadding),
+        )
+        Card(modifier = Modifier.padding(horizontal = CardSpacing), content = content)
+    }
+}
+
+@Composable
 private fun CampusSettingsSection(
     isSignedIn: Boolean,
     classReminder: ClassReminderSettingsState?,
@@ -462,11 +473,7 @@ private fun CampusSettingsSection(
     onOpenClassReminderSettings: () -> Unit,
     onOpenElectricitySettings: () -> Unit,
 ) {
-    SmallTitle(
-        text = stringResource(R.string.settings_section_campus),
-        modifier = Modifier.padding(top = SectionTopPadding),
-    )
-    Card(modifier = Modifier.padding(horizontal = CardSpacing)) {
+    SettingsSection(title = R.string.settings_section_campus) {
         val reminderSummary = when {
             !isSignedIn -> stringResource(R.string.settings_requires_login)
             classReminder != null && classReminder.isEnabled && classReminder.missingAccess.isNotEmpty() ->
@@ -516,11 +523,7 @@ private fun GeneralSettingsSection(
     onAppLanguageChange: (AppLanguage) -> Unit,
     onOpenThemeSettings: () -> Unit,
 ) {
-    SmallTitle(
-        text = stringResource(R.string.settings_section_general),
-        modifier = Modifier.padding(top = SectionTopPadding),
-    )
-    Card(modifier = Modifier.padding(horizontal = CardSpacing)) {
+    SettingsSection(title = R.string.settings_section_general) {
         ValueArrowPreference(
             title = stringResource(R.string.settings_theme),
             summary = stringResource(R.string.settings_theme_summary),
@@ -559,11 +562,7 @@ private fun DataSettingsSection(
     onDiagnosticsChange: (Boolean) -> Unit,
     onClearCache: () -> Unit,
 ) {
-    SmallTitle(
-        text = stringResource(R.string.settings_section_data),
-        modifier = Modifier.padding(top = SectionTopPadding),
-    )
-    Card(modifier = Modifier.padding(horizontal = CardSpacing)) {
+    SettingsSection(title = R.string.settings_section_data) {
         SwitchPreference(
             checked = isDiagnosticsEnabled,
             onCheckedChange = onDiagnosticsChange,

@@ -60,6 +60,7 @@ import com.illustar0.teishucan.domain.StudentProfile
 import com.illustar0.teishucan.domain.ThemeMode
 import com.illustar0.teishucan.domain.ThemeSettings
 import com.illustar0.teishucan.reminder.missingClassReminderAccess
+import com.illustar0.teishucan.ui.component.LabeledDetailRow
 import com.illustar0.teishucan.ui.component.OutcomeHaptics
 import com.illustar0.teishucan.ui.component.rememberShownContent
 import com.illustar0.teishucan.ui.theme.ActionButtonSpacing
@@ -639,19 +640,19 @@ private fun AccountDetailSheet(
                 .padding(bottom = SheetBottomPadding),
         ) {
             Card(colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)) {
-                AccountInfoRow(
+                LabeledDetailRow(
                     label = stringResource(R.string.home_profile_name),
                     value = shown.profile.name,
                 )
-                AccountInfoRow(
+                LabeledDetailRow(
                     label = stringResource(R.string.settings_account_id),
                     value = shown.account,
                 )
-                AccountInfoRow(
+                LabeledDetailRow(
                     label = stringResource(R.string.home_profile_faculty),
                     value = shown.profile.faculty,
                 )
-                AccountInfoRow(
+                LabeledDetailRow(
                     label = stringResource(R.string.home_profile_identity),
                     value = shown.profile.identityType,
                 )
@@ -664,32 +665,6 @@ private fun AccountDetailSheet(
                 colors = ButtonDefaults.textButtonColors(textColor = MiuixTheme.colorScheme.error),
             )
         }
-    }
-}
-
-@Composable
-private fun AccountInfoRow(label: String, value: String) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = AccountCardHorizontalPadding, vertical = 13.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text(
-            text = label,
-            style = MiuixTheme.textStyles.body1,
-            color = MiuixTheme.colorScheme.onSurfaceContainer,
-        )
-        Text(
-            text = value,
-            modifier = Modifier.weight(1f),
-            style = MiuixTheme.textStyles.body2,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            textAlign = TextAlign.End,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 

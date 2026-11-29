@@ -28,6 +28,8 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.illustar0.teishucan.R
 import com.illustar0.teishucan.ui.theme.PageSlideSpec
@@ -177,6 +179,33 @@ fun DetailRow(
             )
         },
         endActions = endActions,
+    )
+}
+
+/**
+ * 离开标签就看不懂的值（如账号、身份类型）用这一行：[label] 作标题，[value] 靠右，长按整行复制 [value]。
+ * 值自己就能说明的，用 [DetailRow]。
+ */
+@Composable
+fun LabeledDetailRow(label: String, value: String) {
+    val copy = rememberClipboardCopy(label = label, text = value)
+    BasicComponent(
+        modifier = Modifier.combinedClickable(
+            onLongClickLabel = stringResource(R.string.timetable_detail_copy),
+            onLongClick = copy,
+            onClick = {},
+        ),
+        title = label,
+        endActions = {
+            Text(
+                text = value,
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                textAlign = TextAlign.End,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
     )
 }
 

@@ -11,6 +11,7 @@ import com.illustar0.teishucan.data.TimetableRepository
 import com.illustar0.teishucan.di.ApplicationScope
 import com.illustar0.teishucan.domain.ClassOccurrence
 import com.illustar0.teishucan.domain.ClassOccurrenceId
+import com.illustar0.teishucan.domain.ClassReminderLeadTime
 import com.illustar0.teishucan.domain.ClassReminderSchedule
 import com.illustar0.teishucan.domain.classOccurrences
 import com.illustar0.teishucan.domain.remindersAt
@@ -34,10 +35,16 @@ import kotlinx.serialization.Serializable
 
 private const val Tag = "TeishuCan.ClassReminder"
 
-/** 上课提醒的开关，以及用户划掉了提醒、不再为之提醒的那几次课 [dismissed]。 */
+data class ClassReminderPreferences(
+    val isEnabled: Boolean = false,
+    val leadTime: ClassReminderLeadTime = ClassReminderLeadTime.Minutes30,
+)
+
+/** 上课提醒的开关、提前时长，以及用户划掉了提醒、不再为之提醒的那几次课 [dismissed]。 */
 @Serializable
 internal data class SavedClassReminders(
     val isEnabled: Boolean = false,
+    val leadTime: ClassReminderLeadTime = ClassReminderLeadTime.Minutes30,
     val dismissed: Set<ClassOccurrenceId> = emptySet(),
 )
 
@@ -70,10 +77,16 @@ class ClassReminders @Inject constructor(
         SyncInputs(saved, terms.classOccurrences(conflictChoices, CampusZone))
     }.distinctUntilChanged()
 
-    val isEnabled: Flow<Boolean> = store.data.map { it.isEnabled }.distinctUntilChanged()
+    val preferences: Flow<ClassReminderPreferences> = store.data
+        .map { ClassReminderPreferences(isEnabled = it.isEnabled, leadTime = it.leadTime) }
+        .distinctUntilChanged()
 
     suspend fun setEnabled(isEnabled: Boolean) {
         update { it.copy(isEnabled = isEnabled) }
+    }
+
+    suspend fun setLeadTime(leadTime: ClassReminderLeadTime) {
+        update { it.copy(leadTime = leadTime) }
     }
 
     /** 不再为 [id] 这次课提醒。顺带忘掉今天以前的课，记录不会越积越多。 */
@@ -97,12 +110,15 @@ class ClassReminders @Inject constructor(
 
     private suspend fun sync(inputs: SyncInputs) = syncLock.withLock {
         val now = Clock.System.now()
+        val leadTime = inputs.saved.leadTime
         val schedule = if (inputs.saved.isEnabled) {
-            inputs.occurrences.filterNot { it.id in inputs.saved.dismissed }.remindersAt(now)
+            inputs.occurrences
+                .filterNot { it.id in inputs.saved.dismissed }
+                .remindersAt(now, leadTime.duration)
         } else {
             ClassReminderSchedule.None
         }
-        notifications.show(schedule.reminders, now)
+        notifications.show(schedule.reminders, now, leadTime.minutes)
         scheduleSync(schedule.nextChangeAt)
     }
 

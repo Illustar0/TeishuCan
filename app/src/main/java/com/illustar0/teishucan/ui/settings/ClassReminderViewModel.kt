@@ -3,6 +3,7 @@ package com.illustar0.teishucan.ui.settings
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.illustar0.teishucan.domain.ClassReminderLeadTime
 import com.illustar0.teishucan.reminder.ClassReminderAccess
 import com.illustar0.teishucan.reminder.ClassReminders
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -20,9 +21,13 @@ import kotlinx.coroutines.launch
 
 private val StateStopTimeout = 5.seconds
 
-/** 设置页里的上课提醒：开关 [isEnabled]，以及用户在系统设置里没有允许的 [missingAccess]。 */
+/** 设置页里的上课提醒：开关 [isEnabled]、提前时长 [leadTime]，以及用户在系统设置里尚未允许的 [missingAccess]。 */
 @Immutable
-data class ClassReminderSettingsState(val isEnabled: Boolean, val missingAccess: List<ClassReminderAccess>)
+data class ClassReminderSettingsState(
+    val isEnabled: Boolean,
+    val leadTime: ClassReminderLeadTime = ClassReminderLeadTime.Minutes30,
+    val missingAccess: List<ClassReminderAccess> = emptyList(),
+)
 
 @HiltViewModel
 class ClassReminderViewModel @Inject constructor(private val reminders: ClassReminders) : ViewModel() {
@@ -31,12 +36,23 @@ class ClassReminderViewModel @Inject constructor(private val reminders: ClassRem
     private var lastLocale: Locale? = null
 
     /** 开关和系统设置都读出之前为 null，免得开关先关后开地闪一下。 */
-    val state: StateFlow<ClassReminderSettingsState?> =
-        combine(reminders.isEnabled, missingAccess.filterNotNull(), ::ClassReminderSettingsState)
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(stopTimeout = StateStopTimeout), null)
+    val state: StateFlow<ClassReminderSettingsState?> = combine(
+        reminders.preferences,
+        missingAccess.filterNotNull(),
+    ) { preferences, missing ->
+        ClassReminderSettingsState(
+            isEnabled = preferences.isEnabled,
+            leadTime = preferences.leadTime,
+            missingAccess = missing,
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(stopTimeout = StateStopTimeout), null)
 
     fun setEnabled(isEnabled: Boolean) {
         viewModelScope.launch { reminders.setEnabled(isEnabled) }
+    }
+
+    fun setLeadTime(leadTime: ClassReminderLeadTime) {
+        viewModelScope.launch { reminders.setLeadTime(leadTime) }
     }
 
     /**

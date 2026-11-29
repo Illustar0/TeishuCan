@@ -8,11 +8,22 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import kotlinx.serialization.Serializable
 
-/** 上课前多久开始以实时动态提醒。 */
+/** 上课前多久开始以实时动态提醒的默认时长。 */
 val ClassReminderLead: Duration = 30.minutes
 
 /** 上课前多久进入在路上、即将上课的阶段：这时学生多半已经出发去教室。 */
 val ClassImminentLead: Duration = 15.minutes
+
+/** 用户可选的上课提醒提前时长。 */
+enum class ClassReminderLeadTime(val minutes: Int) {
+    Minutes15(15),
+    Minutes30(30),
+    Minutes45(45),
+    Minutes60(60);
+
+    val duration: Duration
+        get() = minutes.minutes
+}
 
 /** 教学班 [classId] 在 [startsAt]（校园时区）开始的那一次课。 */
 @Serializable
@@ -63,20 +74,24 @@ fun List<TimetableTerm>.classOccurrences(
         .map { (_, sameStart) -> conflictChoices.frontIn(sameStart) ?: sameStart.first() }
         .map { ClassOccurrence(it, it.startsAt.toInstant(zone), it.endsAt.toInstant(zone)) }
 
-/** 这些课在 [now] 要显示的提醒。一次课从上课前 30 分钟提醒到下课，几次课的提醒可以同时显示。 */
-fun List<ClassOccurrence>.remindersAt(now: Instant): ClassReminderSchedule {
+/** 这些课在 [now] 要显示的提醒。一次课从上课前 [lead] 起提醒到下课，几次课的提醒可以同时显示。 */
+fun List<ClassOccurrence>.remindersAt(
+    now: Instant,
+    lead: Duration = ClassReminderLead,
+): ClassReminderSchedule {
+    require(lead >= ClassImminentLead) { "Reminder lead ($lead) must be at least $ClassImminentLead" }
     val reminders = mapNotNull { occurrence ->
-        occurrence.stageAt(now)?.let { stage -> ClassReminder(occurrence, stage) }
+        occurrence.stageAt(now, lead)?.let { stage -> ClassReminder(occurrence, stage) }
     }
     val nextChangeAt = asSequence()
-        .flatMap { it.stageBoundaries }
+        .flatMap { it.stageBoundaries(lead) }
         .filter { it > now }
         .minOrNull()
     return ClassReminderSchedule(reminders, nextChangeAt)
 }
 
-private fun ClassOccurrence.stageAt(now: Instant): ClassReminderStage? = when {
-    now < startsAt - ClassReminderLead -> null
+private fun ClassOccurrence.stageAt(now: Instant, lead: Duration): ClassReminderStage? = when {
+    now < startsAt - lead -> null
     now < startsAt - ClassImminentLead -> ClassReminderStage.Upcoming
     now < startsAt -> ClassReminderStage.Imminent
     now < endsAt -> ClassReminderStage.Started
@@ -84,5 +99,5 @@ private fun ClassOccurrence.stageAt(now: Instant): ClassReminderStage? = when {
 }
 
 /** 提醒出现、每次换阶段和消失的时刻，与 [stageAt] 的分界一一对应。 */
-private val ClassOccurrence.stageBoundaries: Sequence<Instant>
-    get() = sequenceOf(startsAt - ClassReminderLead, startsAt - ClassImminentLead, startsAt, endsAt)
+private fun ClassOccurrence.stageBoundaries(lead: Duration): Sequence<Instant> =
+    sequenceOf(startsAt - lead, startsAt - ClassImminentLead, startsAt, endsAt).distinct()

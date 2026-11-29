@@ -39,7 +39,7 @@ internal class ClassReminderNotifications(private val context: Context) {
      *
      * 用户没允许通知时只撤不发。
      */
-    fun show(reminders: List<ClassReminder>, now: Instant) {
+    fun show(reminders: List<ClassReminder>, now: Instant, leadMinutes: Int) {
         val tags = reminders.mapTo(HashSet()) { it.occurrence.id.tag }
         manager.activeNotifications
             .filter { it.notification.channelId == ClassReminderChannelId && it.tag !in tags }
@@ -52,18 +52,18 @@ internal class ClassReminderNotifications(private val context: Context) {
             return
         }
         val localizedContext = ContextCompat.getContextForLanguage(context)
-        // 每次都重建渠道，切换语言后渠道名也跟着更新。
-        manager.createNotificationChannel(channel(localizedContext))
+        // 每次都重建渠道，切换语言或提前时长后渠道名与描述也跟着更新。
+        manager.createNotificationChannel(channel(localizedContext, leadMinutes))
         for (reminder in reminders) {
             val notification = build(localizedContext, reminder, now)
             manager.notify(reminder.occurrence.id.tag, NotificationId, notification)
         }
     }
 
-    private fun channel(localizedContext: Context): NotificationChannelCompat =
+    private fun channel(localizedContext: Context, leadMinutes: Int): NotificationChannelCompat =
         NotificationChannelCompat.Builder(ClassReminderChannelId, NotificationManagerCompat.IMPORTANCE_DEFAULT)
             .setName(localizedContext.getString(R.string.class_reminder_channel))
-            .setDescription(localizedContext.getString(R.string.class_reminder_channel_description))
+            .setDescription(localizedContext.getString(R.string.class_reminder_channel_description, leadMinutes))
             .build()
 
     private fun build(localizedContext: Context, reminder: ClassReminder, now: Instant): Notification {

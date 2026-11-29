@@ -141,4 +141,30 @@ class ClassReminderTest {
 
         assertEquals(at(9, 30), schedule.nextChangeAt)
     }
+
+    @Test
+    fun remindersAt_fifteenMinuteLead_skipsUpcomingAndStartsImminent() {
+        val lead = ClassReminderLeadTime.Minutes15.duration
+
+        val beforeWindow = occurrencesOf(morning).remindersAt(at(7, 44), lead = lead)
+        assertEquals(emptyList<ClassReminder>(), beforeWindow.reminders)
+        assertEquals(at(7, 45), beforeWindow.nextChangeAt)
+
+        val atWindowStart = occurrencesOf(morning).remindersAt(at(7, 45), lead = lead)
+        assertEquals(listOf(ClassReminderStage.Imminent), atWindowStart.reminders.map { it.stage })
+        assertEquals(at(8, 0), atWindowStart.nextChangeAt)
+    }
+
+    @Test
+    fun remindersAt_fortyFiveMinuteLead_startsUpcomingEarlierAndTransitionsAtFifteenMinutes() {
+        val lead = ClassReminderLeadTime.Minutes45.duration
+
+        val beforeWindow = occurrencesOf(morning).remindersAt(at(7, 14), lead = lead)
+        assertEquals(emptyList<ClassReminder>(), beforeWindow.reminders)
+        assertEquals(at(7, 15), beforeWindow.nextChangeAt)
+
+        val upcoming = occurrencesOf(morning).remindersAt(at(7, 15), lead = lead)
+        assertEquals(listOf(ClassReminderStage.Upcoming), upcoming.reminders.map { it.stage })
+        assertEquals(at(7, 45), upcoming.nextChangeAt)
+    }
 }

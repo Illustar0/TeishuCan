@@ -1,6 +1,5 @@
 package com.illustar0.teishucan.ui.settings
 
-import android.util.Log
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
@@ -49,6 +48,7 @@ import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.exceptions.NoCredentialException
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.withResumed
+import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.R
 import com.illustar0.teishucan.platform.PlatformCapabilities
 import com.illustar0.teishucan.ui.component.LoadingButton
@@ -74,7 +74,7 @@ import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-private const val Tag = "TeishuCan.Account"
+private val log = Logger.withTag("TeishuCan.Account")
 
 private val MfaResendInterval = 60.seconds
 
@@ -114,7 +114,7 @@ fun LoginSheet(
                 credentialManager.createCredential(credentialActivity, passwordSave)
             } catch (cause: CreateCredentialException) {
                 if (cause !is CreateCredentialCancellationException) {
-                    Log.w(Tag, "Could not save password: ${cause.javaClass.simpleName}")
+                    log.w { "Could not save password: ${cause.javaClass.simpleName}" }
                 }
             }
             currentOnConsumePasswordSave(passwordSave)

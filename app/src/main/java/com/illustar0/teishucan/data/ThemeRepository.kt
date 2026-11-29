@@ -1,13 +1,13 @@
 package com.illustar0.teishucan.data
 
-import android.util.Log
+import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.domain.ThemeSettings
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 
-private const val Tag = "TeishuCan.Theme"
+private val log = Logger.withTag("TeishuCan.Theme")
 
 @Singleton
 class ThemeRepository @Inject constructor(stores: JsonDataStoreFactory) {
@@ -24,7 +24,7 @@ class ThemeRepository @Inject constructor(stores: JsonDataStoreFactory) {
         try {
             store.update(transform)
         } catch (cause: IOException) {
-            Log.w(Tag,"Could not save the theme settings", cause)
+            log.w(cause) { "Could not save the theme settings" }
         }
     }
 }

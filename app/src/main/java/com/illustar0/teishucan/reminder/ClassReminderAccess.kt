@@ -7,13 +7,13 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
-import android.util.Log
 import androidx.core.app.AlarmManagerCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.getSystemService
+import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.platform.PlatformCapabilities
 
-private const val Tag = "TeishuCan.ClassReminder"
+private val log = Logger.withTag("TeishuCan.ClassReminder")
 
 /** 上课提醒要用、用户可以在系统设置里关掉的能力，按影响从大到小排列。 */
 enum class ClassReminderAccess {
@@ -51,7 +51,7 @@ fun ClassReminderAccess.openSettings(context: Context) {
     try {
         context.startActivity(settingsIntent(context))
     } catch (cause: ActivityNotFoundException) {
-        Log.w(Tag, "No settings page for $this", cause)
+        log.w(cause) { "No settings page for $this" }
         context.startActivity(appNotificationSettingsIntent(context))
     }
 }

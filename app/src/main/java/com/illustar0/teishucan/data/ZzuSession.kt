@@ -3,7 +3,7 @@ package com.illustar0.teishucan.data
 import android.annotation.SuppressLint
 import android.content.Context
 import android.provider.Settings
-import android.util.Log
+import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.concurrency.RefreshTracker
 import com.illustar0.teishucan.di.ApplicationScope
 import com.illustar0.teishucan.domain.AccountState
@@ -38,13 +38,13 @@ import kotlin.time.Duration
 import kotlin.time.Instant
 import kotlin.time.TimeSource
 
-private const val Tag = "TeishuCan.Zzu"
+private val log = Logger.withTag("TeishuCan.Zzu")
 
 /** 记录 [operation] 的开始与耗时。只有 started 没有 finished，就是卡住或失败在这一步。 */
 internal suspend fun <T> logged(operation: String, block: suspend () -> T): T {
     val startedAt = TimeSource.Monotonic.markNow()
-    Log.i(Tag, "$operation started")
-    return block().also { Log.i(Tag, "$operation finished in ${startedAt.elapsedNow()}") }
+    log.i { "$operation started" }
+    return block().also { log.i { "$operation finished in ${startedAt.elapsedNow()}" } }
 }
 
 private val SignInEndingFailures = setOf(
@@ -134,7 +134,7 @@ class ZzuSession @Inject constructor(
             } catch (cause: CancellationException) {
                 throw cause
             } catch (cause: Exception) {
-                Log.w(Tag, "Could not restore the saved session", cause)
+                log.w(cause) { "Could not restore the saved session" }
                 SessionState.SignedOut
             }
             mutableState.value = restored
@@ -222,7 +222,7 @@ class ZzuSession @Inject constructor(
         try {
             logged("Device trust") { clients.cas.setDeviceTrust(deviceId, isTrusted = true) }
         } catch (cause: ZzuException) {
-            Log.w(Tag, "Could not trust this device", cause)
+            log.w(cause) { "Could not trust this device" }
         }
     }
 
@@ -258,7 +258,7 @@ class ZzuSession @Inject constructor(
             throw cause
         } catch (cause: Exception) {
             endOnAuthenticationFailure(clients, cause)
-            Log.w(Tag, "$feature request failed", cause)
+            log.w(cause) { "$feature request failed" }
             throw CampusRequestException(feature, (cause as? ZzuException)?.message, cause)
         }
     }

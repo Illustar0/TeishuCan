@@ -1,9 +1,9 @@
 package com.illustar0.teishucan.ui.settings
 
 import android.graphics.Bitmap
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.data.ElectricityRepository
 import com.illustar0.teishucan.data.OfflineCacheRepository
 import com.illustar0.teishucan.data.PortraitRepository
@@ -24,7 +24,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-private const val Tag = "TeishuCan.Settings"
+private val log = Logger.withTag("TeishuCan.Settings")
 private val StateStopTimeout = 5.seconds
 
 @HiltViewModel
@@ -62,7 +62,7 @@ class SettingsViewModel @Inject constructor(
                 cacheSizeFlow.value = offlineCache.sizeBytes()
                 cacheOutcomeChannel.trySend(ActionOutcome.Succeeded)
             } catch (cause: IOException) {
-                Log.w(Tag, "Could not clear offline cache", cause)
+                log.w(cause) { "Could not clear offline cache" }
                 cacheOutcomeChannel.trySend(ActionOutcome.Failed)
             }
         }

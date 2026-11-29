@@ -1,7 +1,7 @@
 package com.illustar0.teishucan.data
 
 import android.content.Context
-import android.util.Log
+import co.touchlab.kermit.Logger
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.illustar0.teishucan.di.ApplicationScope
@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-private const val Tag = "TeishuCan.Preferences"
+private val log = Logger.withTag("TeishuCan.Preferences")
 
 @Singleton
 class AppPreferencesRepository @Inject constructor(stores: JsonDataStoreFactory) {
@@ -33,7 +33,7 @@ class AppPreferencesRepository @Inject constructor(stores: JsonDataStoreFactory)
         try {
             store.update(transform)
         } catch (cause: IOException) {
-            Log.w(Tag, "Could not save the app preferences", cause)
+            log.w(cause) { "Could not save the app preferences" }
         }
     }
 }

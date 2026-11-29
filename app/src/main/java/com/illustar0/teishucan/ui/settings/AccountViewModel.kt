@@ -1,7 +1,6 @@
 package com.illustar0.teishucan.ui.settings
 
 import android.content.Context
-import android.util.Log
 import androidx.annotation.StringRes
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
@@ -16,6 +15,7 @@ import androidx.credentials.PasswordCredential
 import androidx.credentials.exceptions.ClearCredentialException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.R
 import com.illustar0.teishucan.concurrency.PendingFailure
 import com.illustar0.teishucan.data.ZzuSession
@@ -36,7 +36,7 @@ import kotlinx.coroutines.launch
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
-private const val Tag = "TeishuCan.Account"
+private val log = Logger.withTag("TeishuCan.Account")
 
 enum class LoginAction { Login, SavedPasswordLogin, SendCode, VerifyCode }
 
@@ -196,7 +196,7 @@ class AccountViewModel @Inject constructor(
                     try {
                         CredentialManager.create(appContext).clearCredentialState(ClearCredentialStateRequest())
                     } catch (cause: ClearCredentialException) {
-                        Log.w(Tag, "Could not clear credential state: ${cause.javaClass.simpleName}")
+                        log.w { "Could not clear credential state: ${cause.javaClass.simpleName}" }
                     }
                 }
             }
@@ -238,7 +238,7 @@ class AccountViewModel @Inject constructor(
             } catch (cause: CancellationException) {
                 throw cause
             } catch (cause: Exception) {
-                Log.w(Tag, "$action failed", cause)
+                log.w(cause) { "$action failed" }
                 onFailure()
                 attempt.failure = LoginFailure(failureMessage, cause.campusReason)
                 outcomes.trySend(ActionOutcome.Failed)

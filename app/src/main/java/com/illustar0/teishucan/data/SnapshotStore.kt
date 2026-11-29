@@ -1,6 +1,6 @@
 package com.illustar0.teishucan.data
 
-import android.util.Log
+import co.touchlab.kermit.Logger
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CoroutineScope
@@ -20,7 +20,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Instant
 
-private const val Tag = "TeishuCan.Snapshot"
+private val log = Logger.withTag("TeishuCan.Snapshot")
 
 /**
  * [signInId] 对应的登录期间查询到的 [value]，[fetchedAt] 是最近一次与服务端核对的时间。
@@ -121,7 +121,7 @@ internal class SnapshotStore<T>(
                     }
                 }
             } catch (cause: IOException) {
-                Log.w(Tag, "Could not expire the snapshot", cause)
+                log.w(cause) { "Could not expire the snapshot" }
             }
         }
     }
@@ -165,7 +165,7 @@ internal class SnapshotStore<T>(
         try {
             store.update { stored -> stored?.takeIf { it.signInId == session.value.snapshotSignInId } }
         } catch (cause: IOException) {
-            Log.w(Tag, "Could not discard the snapshot", cause)
+            log.w(cause) { "Could not discard the snapshot" }
         }
     }
 

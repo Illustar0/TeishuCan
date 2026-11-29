@@ -2,9 +2,9 @@ package com.illustar0.teishucan.reminder
 
 import android.app.AlarmManager
 import android.content.Context
-import android.util.Log
 import androidx.core.app.AlarmManagerCompat
 import androidx.core.content.getSystemService
+import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.data.CampusZone
 import com.illustar0.teishucan.data.JsonDataStoreFactory
 import com.illustar0.teishucan.data.TimetableRepository
@@ -33,7 +33,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Serializable
 
-private const val Tag = "TeishuCan.ClassReminder"
+private val log = Logger.withTag("TeishuCan.ClassReminder")
 
 data class ClassReminderPreferences(
     val isEnabled: Boolean = false,
@@ -148,7 +148,7 @@ class ClassReminders @Inject constructor(
         try {
             store.update(transform)
         } catch (cause: IOException) {
-            Log.w(Tag, "Could not save the class reminder settings", cause)
+            log.w(cause) { "Could not save the class reminder settings" }
         }
     }
 

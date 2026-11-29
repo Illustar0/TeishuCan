@@ -1,0 +1,144 @@
+package com.illustar0.teishucan.data
+
+import com.illustar0.teishucan.domain.AppPreferences
+import com.illustar0.teishucan.domain.ClassOccurrenceId
+import com.illustar0.teishucan.domain.ClassReminderLeadTime
+import com.illustar0.teishucan.domain.ColorSpec
+import com.illustar0.teishucan.domain.ConflictChoice
+import com.illustar0.teishucan.domain.ElectricityMeter
+import com.illustar0.teishucan.domain.ExternalLinkMode
+import com.illustar0.teishucan.domain.MeterLocation
+import com.illustar0.teishucan.domain.PaletteStyle
+import com.illustar0.teishucan.domain.PredictiveBackAnimation
+import com.illustar0.teishucan.domain.PredictiveBackExitDirection
+import com.illustar0.teishucan.domain.SeedColor
+import com.illustar0.teishucan.domain.StartDestination
+import com.illustar0.teishucan.domain.StudentProfile
+import com.illustar0.teishucan.domain.ThemeMode
+import com.illustar0.teishucan.domain.ThemeSettings
+import com.illustar0.teishucan.reminder.SavedClassReminders
+import com.illustar0.zzu.cas.Tokens
+import kotlinx.datetime.LocalDateTime
+import kotlinx.serialization.builtins.ListSerializer
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import kotlin.time.Instant
+
+/**
+ * 固定已发布版本写在本机的格式：每份样本都是旧版本可能留在用户设备上的内容，新版本必须原样读回。
+ *
+ * 样本里的值都不是默认值，字段或枚举改名、类型改变都会让读回的结果对不上。新增字段时把它加进样本，
+ * 已有的键和值不要改；测试失败说明改动会丢掉用户的数据，应当用 `@SerialName` 保留旧键，而不是改样本。
+ */
+class StoredFormatTest {
+    @Test
+    fun decode_appPreferencesSample_returnsSavedPreferences() {
+        val json = """
+            {"startDestination":"Timetable","externalLinkMode":"SystemBrowser",
+             "isDiagnosticsEnabled":false,"lastClassroomCampusId":42}
+        """
+
+        val decoded = StoreJson.decodeFromString(AppPreferences.serializer(), json)
+
+        val expected = AppPreferences(
+            startDestination = StartDestination.Timetable,
+            externalLinkMode = ExternalLinkMode.SystemBrowser,
+            isDiagnosticsEnabled = false,
+            lastClassroomCampusId = 42L,
+        )
+        assertEquals(expected, decoded)
+    }
+
+    @Test
+    fun decode_themeSettingsSample_returnsSavedSettings() {
+        val json = """
+            {"mode":"Dark","isMonetEnabled":true,"isWallpaperColorEnabled":false,"seedColor":"Teal",
+             "paletteStyle":"Expressive","colorSpec":"Spec2021","isBlurEnabled":false,
+             "isFloatingNavigationBarEnabled":true,"isLiquidGlassEnabled":true,
+             "predictiveBackAnimation":"Scale","predictiveBackExitDirection":"FollowGesture"}
+        """
+
+        val decoded = StoreJson.decodeFromString(ThemeSettings.serializer(), json)
+
+        val expected = ThemeSettings(
+            mode = ThemeMode.Dark,
+            isMonetEnabled = true,
+            isWallpaperColorEnabled = false,
+            seedColor = SeedColor.Teal,
+            paletteStyle = PaletteStyle.Expressive,
+            colorSpec = ColorSpec.Spec2021,
+            isBlurEnabled = false,
+            isFloatingNavigationBarEnabled = true,
+            isLiquidGlassEnabled = true,
+            predictiveBackAnimation = PredictiveBackAnimation.Scale,
+            predictiveBackExitDirection = PredictiveBackExitDirection.FollowGesture,
+        )
+        assertEquals(expected, decoded)
+    }
+
+    @Test
+    fun decode_electricityMetersSample_returnsSavedMeters() {
+        val json = """
+            [{"id":"meter-1","name":"Dorm","location":{"meterId":"room-101","path":"Campus/Building 1/101"}}]
+        """
+
+        val decoded = StoreJson.decodeFromString(ListSerializer(ElectricityMeter.serializer()), json)
+
+        val expected = listOf(
+            ElectricityMeter(
+                id = "meter-1",
+                name = "Dorm",
+                location = MeterLocation(meterId = "room-101", path = "Campus/Building 1/101"),
+            ),
+        )
+        assertEquals(expected, decoded)
+    }
+
+    @Test
+    fun decode_classRemindersSample_returnsSavedReminders() {
+        val json = """
+            {"isEnabled":true,"leadTime":"Minutes45",
+             "dismissed":[{"classId":7,"startsAt":"2026-11-30T08:00"}]}
+        """
+
+        val decoded = StoreJson.decodeFromString(SavedClassReminders.serializer(), json)
+
+        val expected = SavedClassReminders(
+            isEnabled = true,
+            leadTime = ClassReminderLeadTime.Minutes45,
+            dismissed = setOf(ClassOccurrenceId(classId = 7L, startsAt = LocalDateTime(2026, 11, 30, 8, 0))),
+        )
+        assertEquals(expected, decoded)
+    }
+
+    @Test
+    fun decode_conflictChoicesSample_returnsSavedChoices() {
+        val json = """[{"classIds":[1,2],"frontClassId":2}]"""
+
+        val decoded = StoreJson.decodeFromString(ListSerializer(ConflictChoice.serializer()), json)
+
+        assertEquals(listOf(ConflictChoice(classIds = setOf(1L, 2L), frontClassId = 2L)), decoded)
+    }
+
+    @Test
+    fun decode_sessionSample_returnsSavedSession() {
+        val json = """
+            {"signInId":"sign-in-1","account":"20260001","password":"password",
+             "tokens":{"userToken":"user-token","refreshToken":"refresh-token"},
+             "profile":{"name":"Student","faculty":"Faculty","identityType":"Undergraduate"},
+             "profileFetchedAt":"2026-11-29T12:00:00Z"}
+        """
+
+        val decoded = StoreJson.decodeFromString(StoredSession.serializer(), json)
+
+        val expected = StoredSession(
+            signInId = "sign-in-1",
+            account = "20260001",
+            password = "password",
+            tokens = Tokens(userToken = "user-token", refreshToken = "refresh-token"),
+            profile = StudentProfile(name = "Student", faculty = "Faculty", identityType = "Undergraduate"),
+            profileFetchedAt = Instant.parse("2026-11-29T12:00:00Z"),
+        )
+        assertEquals(expected, decoded)
+    }
+}

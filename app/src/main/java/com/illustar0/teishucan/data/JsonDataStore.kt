@@ -32,6 +32,9 @@ import kotlinx.serialization.json.Json
  * 本机存储共用的 JSON 格式：容忍旧版本写下的多余字段和未知枚举值。
  *
  * 等于默认值的字段也照样写下，保存的就是写入时的值，日后修改默认值不会改变已保存的内容。
+ *
+ * 已发布版本写下的格式由 `StoredFormatTest` 固定：字段只增不改，改名时用 `@SerialName` 保留旧键，
+ * 要换类型就换一个新键。
  */
 internal val StoreJson = Json {
     ignoreUnknownKeys = true

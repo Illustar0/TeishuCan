@@ -36,9 +36,10 @@ class CampusRefresher @Inject constructor(
     timetable: TimetableRepository,
     campusCard: CampusCardRepository,
     electricity: ElectricityRepository,
+    portrait: PortraitRepository,
     @ApplicationScope private val scope: CoroutineScope,
 ) {
-    /** 全部数据域。余额常变，电量下降缓慢，课表与个人资料很少变动。 */
+    /** 全部数据域。余额常变，电量下降缓慢，课表、个人资料与头像很少变动。 */
     private val sources = listOf(
         RefreshSource(maxAge = 5.minutes, campusCard.isRefreshing, campusCard::isStaleAt, campusCard::refresh),
         RefreshSource(maxAge = 30.minutes, electricity.isRefreshing, electricity::isStaleAt, electricity::refresh),
@@ -49,6 +50,7 @@ class CampusRefresher @Inject constructor(
             isStale = session::isProfileStaleAt,
             refresh = session::refreshProfile,
         ),
+        RefreshSource(maxAge = 12.hours, portrait.isRefreshing, portrait::isStaleAt, portrait::refresh),
     )
 
     /** 手动刷新的失败，与当前在哪一页无关。 */

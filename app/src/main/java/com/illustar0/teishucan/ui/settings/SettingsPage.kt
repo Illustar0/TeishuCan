@@ -29,8 +29,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -107,6 +110,7 @@ private const val AvatarMaxChars = 2
 data class SignedInAccountSummary(
     val account: String,
     val profile: StudentProfile,
+    val portrait: ImageBitmap? = null,
 )
 
 @Composable
@@ -130,6 +134,7 @@ fun SettingsRoute(
     val meterCount by settingsViewModel.meterCount.collectAsStateWithLifecycle()
     val cacheSizeBytes by settingsViewModel.cacheSizeBytes.collectAsStateWithLifecycle()
     val classReminder by classReminderViewModel.state.collectAsStateWithLifecycle()
+    val portrait by settingsViewModel.portrait.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
     val snackbarHostState = remember { SnackbarHostState() }
@@ -150,8 +155,10 @@ fun SettingsRoute(
     val formattedCacheSize = remember(context, locale, cacheSizeBytes) {
         cacheSizeBytes?.let { bytes -> Formatter.formatShortFileSize(context, bytes) }
     }
-    val accountSummary = remember(signedIn) {
-        signedIn?.let { SignedInAccountSummary(account = it.account, profile = it.profile) }
+    val accountSummary = remember(signedIn, portrait) {
+        signedIn?.let {
+            SignedInAccountSummary(account = it.account, profile = it.profile, portrait = portrait?.asImageBitmap())
+        }
     }
 
     SettingsPage(
@@ -324,7 +331,7 @@ private fun AccountHeaderCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(13.dp),
         ) {
-            AccountAvatar(profile = signedIn?.profile)
+            AccountAvatar(signedIn = signedIn)
             Column(modifier = Modifier.weight(1f)) {
                 if (signedIn == null) {
                     Text(
@@ -375,13 +382,13 @@ private fun AccountHeaderCard(
 }
 
 @Composable
-private fun AccountAvatar(profile: StudentProfile?) {
-    if (profile == null) {
-        Box(
-            modifier = Modifier
-                .size(AccountAvatarSize)
-                .clip(CircleShape)
-                .background(MiuixTheme.colorScheme.primary),
+private fun AccountAvatar(signedIn: SignedInAccountSummary?) {
+    val avatarModifier = Modifier
+        .size(AccountAvatarSize)
+        .clip(CircleShape)
+    when {
+        signedIn == null -> Box(
+            modifier = avatarModifier.background(MiuixTheme.colorScheme.primary),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -390,22 +397,28 @@ private fun AccountAvatar(profile: StudentProfile?) {
                 tint = MiuixTheme.colorScheme.onPrimary,
             )
         }
-    } else {
-        val label = remember(profile.name) { avatarShortName(profile.name) }
-        Box(
-            modifier = Modifier
-                .size(AccountAvatarSize)
-                .clip(CircleShape)
-                .background(MiuixTheme.colorScheme.tertiaryContainer),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = label,
-                style = MiuixTheme.textStyles.headline1,
-                fontWeight = FontWeight.SemiBold,
-                color = MiuixTheme.colorScheme.primary,
-                maxLines = 1,
-            )
+
+        signedIn.portrait != null -> Image(
+            bitmap = signedIn.portrait,
+            contentDescription = null,
+            modifier = avatarModifier,
+            contentScale = ContentScale.Crop,
+        )
+
+        else -> {
+            val label = remember(signedIn.profile.name) { avatarShortName(signedIn.profile.name) }
+            Box(
+                modifier = avatarModifier.background(MiuixTheme.colorScheme.tertiaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = label,
+                    style = MiuixTheme.textStyles.headline1,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MiuixTheme.colorScheme.primary,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }

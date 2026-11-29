@@ -18,6 +18,7 @@ private val SnapshotFileNames = listOf(
     ClassroomsSnapshotFileName,
     CampusCardSnapshotFileName,
     ElectricitySnapshotFileName,
+    PortraitSnapshotFileName,
 )
 
 /** 统计并清除各功能仓库保存在本机的离线业务快照，不触碰会话、电表配置、冲突置顶与偏好设置。 */
@@ -28,6 +29,7 @@ class OfflineCacheRepository @Inject constructor(
     private val classrooms: ClassroomRepository,
     private val campusCard: CampusCardRepository,
     private val electricity: ElectricityRepository,
+    private val portrait: PortraitRepository,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
     suspend fun sizeBytes(): Long = withContext(ioDispatcher) {
@@ -39,6 +41,7 @@ class OfflineCacheRepository @Inject constructor(
         classrooms.clearCache()
         campusCard.clearCache()
         electricity.clearCache()
+        portrait.clearCache()
     }
 }
 

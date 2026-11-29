@@ -1,10 +1,12 @@
 package com.illustar0.teishucan.ui.settings
 
+import android.graphics.Bitmap
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.illustar0.teishucan.data.ElectricityRepository
 import com.illustar0.teishucan.data.OfflineCacheRepository
+import com.illustar0.teishucan.data.PortraitRepository
 import com.illustar0.teishucan.ui.component.ActionOutcome
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.IOException
@@ -28,10 +30,13 @@ private val StateStopTimeout = 5.seconds
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     electricity: ElectricityRepository,
+    portraits: PortraitRepository,
     private val offlineCache: OfflineCacheRepository,
 ) : ViewModel() {
     private val cacheSizeFlow = MutableStateFlow<Long?>(null)
     private val cacheOutcomeChannel = Channel<ActionOutcome>(Channel.CONFLATED)
+
+    val portrait: StateFlow<Bitmap?> = portraits.portrait
 
     val meterCount: StateFlow<Int?> = electricity.meters
         .map { it?.size }

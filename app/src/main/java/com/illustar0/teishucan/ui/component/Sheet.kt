@@ -1,6 +1,7 @@
 package com.illustar0.teishucan.ui.component
 
 import android.content.ClipData
+import android.widget.Toast
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.slideInHorizontally
@@ -25,6 +26,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.res.stringResource
@@ -32,6 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.illustar0.teishucan.R
+import com.illustar0.teishucan.platform.PlatformCapabilities
 import com.illustar0.teishucan.ui.theme.PageSlideSpec
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
@@ -149,7 +152,10 @@ fun SheetActionButton(
     }
 }
 
-/** 行首图标的读屏文字是这一行的类别（[label]），长按整行复制 [copyText]。 */
+/**
+ * 行首图标的读屏文字是这一行的类别（[label]），长按整行复制 [copyText]。
+ * 复制后调用 [onCopy]，默认是 [rememberCopyConfirmation] 给出的提示。
+ */
 @Composable
 fun DetailRow(
     icon: ImageVector,
@@ -158,7 +164,7 @@ fun DetailRow(
     summary: String? = null,
     copyLabel: String = label,
     copyText: String = title,
-    onCopy: () -> Unit = {},
+    onCopy: () -> Unit = rememberCopyConfirmation(),
     endActions: @Composable (RowScope.() -> Unit)? = null,
 ) {
     val copy = rememberClipboardCopy(label = copyLabel, text = copyText, onCopy = onCopy)
@@ -188,7 +194,7 @@ fun DetailRow(
  */
 @Composable
 fun LabeledDetailRow(label: String, value: String) {
-    val copy = rememberClipboardCopy(label = label, text = value)
+    val copy = rememberClipboardCopy(label = label, text = value, onCopy = rememberCopyConfirmation())
     BasicComponent(
         modifier = Modifier.combinedClickable(
             onLongClickLabel = stringResource(R.string.timetable_detail_copy),
@@ -265,11 +271,28 @@ fun CopyableDetailRow(
     }
 }
 
+/**
+ * 复制成功后的提示。系统已经会提示时（见 [PlatformCapabilities.isSystemCopyConfirmationShown]）什么也不做，
+ * 否则用 Toast 补上，免得提示两遍。不用 Snackbar：复制多在弹层里发生，而 Scaffold 把弹层画在 Snackbar 之上。
+ */
+@Composable
+private fun rememberCopyConfirmation(): () -> Unit {
+    val context = LocalContext.current
+    val message = stringResource(R.string.detail_copied)
+    return remember(context, message) {
+        if (PlatformCapabilities.isSystemCopyConfirmationShown) {
+            {}
+        } else {
+            { Toast.makeText(context, message, Toast.LENGTH_SHORT).show() }
+        }
+    }
+}
+
 @Composable
 private fun rememberClipboardCopy(
     label: String,
     text: String,
-    onCopy: () -> Unit = {},
+    onCopy: () -> Unit,
 ): () -> Unit {
     val clipboard = LocalClipboard.current
     val coroutineScope = rememberCoroutineScope()

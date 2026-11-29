@@ -91,6 +91,7 @@
     <string name="timetable_detail_location">場所</string>
     <string name="timetable_detail_teacher">担当教員</string>
     <string name="timetable_detail_copy">コピー</string>
+    <string name="detail_copied">コピーしました</string>
     <string name="timetable_time_range">%1$s – %2$s</string>
     <string name="timetable_period">%1$s 限</string>
     <string name="timetable_periods_range">%1$s〜%2$s 限</string>

@@ -33,6 +33,11 @@ internal object PlatformCapabilities {
     val isLiveUpdateSupported: Boolean
         get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA
 
+    /** 内容复制到剪贴板后，系统会自己显示带预览的确认，应用不必再提示。 */
+    @get:ChecksSdkIntAtLeast(api = Build.VERSION_CODES.TIRAMISU)
+    val isSystemCopyConfirmationShown: Boolean
+        get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+
     /** 系统密码管理器能通过 Credential Manager 保存和填入密码。 */
     @get:ChecksSdkIntAtLeast(api = Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     val isSystemPasswordManagerSupported: Boolean

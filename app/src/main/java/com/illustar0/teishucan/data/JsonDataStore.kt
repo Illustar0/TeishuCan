@@ -28,10 +28,15 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.nullable
 import kotlinx.serialization.json.Json
 
-/** 本机存储共用的 JSON 格式：容忍旧版本写下的多余字段和未知枚举值。 */
+/**
+ * 本机存储共用的 JSON 格式：容忍旧版本写下的多余字段和未知枚举值。
+ *
+ * 等于默认值的字段也照样写下，保存的就是写入时的值，日后修改默认值不会改变已保存的内容。
+ */
 internal val StoreJson = Json {
     ignoreUnknownKeys = true
     coerceInputValues = true
+    encodeDefaults = true
 }
 
 /**

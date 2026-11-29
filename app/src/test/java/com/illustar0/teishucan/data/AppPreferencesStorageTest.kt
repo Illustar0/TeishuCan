@@ -9,6 +9,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.builtins.nullable
 import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.descriptors.elementNames
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -42,6 +45,16 @@ class AppPreferencesStorageTest {
         val preferences = read("""{"startDestination":"RemovedTab","isDiagnosticsEnabled":false}""")
 
         assertEquals(AppPreferences(isDiagnosticsEnabled = false), preferences)
+    }
+
+    @Test
+    fun writeTo_defaultPreferences_writesEveryProperty() = runTest {
+        val output = ByteArrayOutputStream()
+
+        serializer.writeTo(AppPreferences(), output)
+
+        val writtenKeys = Json.parseToJsonElement(output.toString()).jsonObject.keys
+        assertEquals(AppPreferences.serializer().descriptor.elementNames.toSet(), writtenKeys)
     }
 
     @Test

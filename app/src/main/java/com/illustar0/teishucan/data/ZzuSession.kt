@@ -109,7 +109,7 @@ class ZzuSession @Inject constructor(
             when (state) {
                 SessionState.Restoring -> AccountState.Restoring
                 SessionState.SignedOut, is SessionState.LoggingIn -> AccountState.SignedOut
-                is SignIn -> AccountState.SignedIn(state.session.profile)
+                is SignIn -> AccountState.SignedIn(account = state.session.account, profile = state.session.profile)
             }
         }
         .stateIn(scope, SharingStarted.Eagerly, AccountState.Restoring)

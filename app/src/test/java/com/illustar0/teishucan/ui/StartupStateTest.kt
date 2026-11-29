@@ -55,7 +55,8 @@ class StartupStateTest {
         assertEquals(listOf(StartupState.Ready(initialTheme)), emissions)
 
         account.value = AccountState.SignedIn(
-            StudentProfile(name = "Test", faculty = "CS", identityType = "Undergrad"),
+            account = "202300140821",
+            profile = StudentProfile(name = "Test", faculty = "CS", identityType = "Undergrad"),
         )
         runCurrent()
         assertEquals(1, emissions.size)

@@ -11,7 +11,7 @@ sealed interface AccountState {
 
     data object SignedOut : AccountState
 
-    data class SignedIn(val profile: StudentProfile) : AccountState
+    data class SignedIn(val account: String, val profile: StudentProfile) : AccountState
 }
 
 sealed interface LoginResult {

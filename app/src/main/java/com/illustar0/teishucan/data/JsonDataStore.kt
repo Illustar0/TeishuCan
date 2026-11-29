@@ -75,7 +75,7 @@ class JsonDataStoreFactory @Inject constructor(
         name: String,
         initial: T,
         serializer: KSerializer<T>,
-        session: StateFlow<SessionState>,
+        session: StateFlow<SnapshotSession>,
     ): SnapshotStore<T> {
         val store = create(name, defaultValue = null, Snapshot.serializer(serializer).nullable)
         return SnapshotStore(store, initial, session, scope)

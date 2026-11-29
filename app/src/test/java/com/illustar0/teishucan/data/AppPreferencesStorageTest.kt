@@ -4,7 +4,11 @@ import com.illustar0.teishucan.domain.AppPreferences
 import com.illustar0.teishucan.domain.ExternalLinkMode
 import com.illustar0.teishucan.domain.StartDestination
 import java.io.ByteArrayOutputStream
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.builtins.nullable
+import kotlinx.serialization.builtins.serializer
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -50,4 +54,39 @@ class AppPreferencesStorageTest {
 
         assertEquals(populatedSnapshot.length(), total)
     }
+
+    @Test
+    fun snapshotStoreClear_wipesValueAndRejectsInFlightOlderRefreshVersion() = runTest {
+        val file = temporaryFolder.newFile("snapshot.json")
+        val rawStore = JsonDataStore(
+            file = file,
+            serializer = JsonSerializer(null, Snapshot.serializer(String.serializer()).nullable),
+            scope = backgroundScope,
+        )
+        val owner = Any()
+        val session = MutableStateFlow<SnapshotSession>(FakeSnapshotSession(owner, snapshotSignInId = "sign-in"))
+        val snapshotStore = SnapshotStore(rawStore, initial = "empty", session = session, scope = backgroundScope)
+
+        val initialVersion = snapshotStore.nextRefreshVersion()
+        snapshotStore.update(owner, initialVersion) { "cached" }
+        assertEquals("cached", snapshotStore.restoredValue.first())
+
+        val staleInFlightVersion = snapshotStore.nextRefreshVersion()
+        snapshotStore.clear()
+        assertEquals("empty", snapshotStore.restoredValue.first())
+
+        snapshotStore.update(owner, staleInFlightVersion) { "stale" }
+        assertEquals("empty", snapshotStore.restoredValue.first())
+
+        val freshVersion = snapshotStore.nextRefreshVersion()
+        snapshotStore.update(owner, freshVersion) { "fresh" }
+        assertEquals("fresh", snapshotStore.restoredValue.first())
+    }
+}
+
+private class FakeSnapshotSession(
+    override val snapshotOwner: Any,
+    override val snapshotSignInId: String,
+) : SnapshotSession {
+    override val isRestoring: Boolean = false
 }

@@ -35,6 +35,18 @@ internal data class Snapshot<T>(
     @Transient val refreshVersion: Long = 0,
 )
 
+/** [SnapshotStore] 所需的登录状态：会话是否已恢复，以及当前是哪一次登录。 */
+internal interface SnapshotSession {
+    /** 是否仍在恢复本机保存的会话，这时还不知道快照有没有主人。 */
+    val isRestoring: Boolean
+
+    /** 当前登录的身份，引用相等即同一次登录。没有已完成的登录时为 null。 */
+    val snapshotOwner: Any?
+
+    /** 当前登录写在快照里的标识，跨进程保持不变。没有已完成的登录时为 null。 */
+    val snapshotSignInId: String?
+}
+
 /**
  * 一个数据域在当前这次登录期间查询到的数据，存在它独占的 DataStore 里。冷启动恢复登录后直接读回，刷新完成之前也有内容可显示。
  *
@@ -44,7 +56,7 @@ internal data class Snapshot<T>(
 internal class SnapshotStore<T>(
     private val store: JsonDataStore<Snapshot<T>?>,
     private val initial: T,
-    private val session: StateFlow<SessionState>,
+    private val session: StateFlow<SnapshotSession>,
     private val scope: CoroutineScope,
 ) {
     private val refreshVersions = AtomicLong()
@@ -55,15 +67,15 @@ internal class SnapshotStore<T>(
 
     /** 会话恢复之后的 [value]。恢复完成之前不发出，免得把还不知道的数据当成空的。 */
     val restoredValue: Flow<T> =
-        combine(session.filter { it != SessionState.Restoring }, store.data) { state, snapshot ->
+        combine(session.filter { !it.isRestoring }, store.data) { state, snapshot ->
             snapshot.valueFor(state)
         }.distinctUntilChanged()
 
     init {
         scope.launch {
             // 会话恢复完成后才知道快照还有没有主人。存档更新会替换 SignIn 实例，只有换了登录才需要检查。
-            session.filter { it != SessionState.Restoring }
-                .map { (it as? SignIn)?.id }
+            session.filter { !it.isRestoring }
+                .map { it.snapshotSignInId }
                 .distinctUntilChanged()
                 .collect { discardOrphan() }
         }
@@ -75,7 +87,7 @@ internal class SnapshotStore<T>(
      * 写入 [owner] 刷新得到的数据。请求可以并行，写入以请求开始的顺序 [refreshVersion] 为准，
      * 它要在发出请求之前由 [nextRefreshVersion] 取得。
      */
-    suspend fun update(owner: ZzuClients, refreshVersion: Long, transform: (T) -> T) {
+    suspend fun update(owner: Any, refreshVersion: Long, transform: (T) -> T) {
         val fetchedAt = Clock.System.now()
         modify(owner) { signInId, current ->
             if (refreshVersion < minAcceptedVersion.get() ||
@@ -89,7 +101,7 @@ internal class SnapshotStore<T>(
     }
 
     /** 补充一部分数据而不算作整体核对过，例如加载另一个学期。其余同 [update]。 */
-    suspend fun amend(owner: ZzuClients, transform: (T) -> T) {
+    suspend fun amend(owner: Any, transform: (T) -> T) {
         modify(owner) { signInId, current ->
             current?.copy(value = transform(current.value)) ?: Snapshot(signInId, null, transform(initial))
         }
@@ -97,7 +109,7 @@ internal class SnapshotStore<T>(
 
     /** 让当前数据下次自动刷新时必定更新，数据本身照常显示。在调用之前开始的刷新不会再把它标回新鲜。 */
     fun expire() {
-        val owner = session.value.clients ?: return
+        val owner = session.value.snapshotOwner ?: return
         val expireVersion = nextRefreshVersion()
         scope.launch {
             try {
@@ -127,8 +139,8 @@ internal class SnapshotStore<T>(
      * 没有登录时没有可刷新的内容，不算过期。
      */
     suspend fun isStaleAt(now: Instant, maxAge: Duration, isComplete: (T) -> Boolean = { true }): Boolean {
-        val signIn = session.value as? SignIn ?: return false
-        val snapshot = store.data.first()?.takeIf { it.signInId == signIn.id }
+        val signInId = session.value.snapshotSignInId ?: return false
+        val snapshot = store.data.first()?.takeIf { it.signInId == signInId }
         return snapshot == null || isStaleTimestamp(snapshot.fetchedAt, now, maxAge) || !isComplete(snapshot.value)
     }
 
@@ -137,20 +149,21 @@ internal class SnapshotStore<T>(
      * 写入失败时抛出 [IOException]，保存的快照保持原样。
      */
     private suspend fun modify(
-        owner: ZzuClients,
+        owner: Any,
         transform: (signInId: String, current: Snapshot<T>?) -> Snapshot<T>?,
     ) {
         store.update { stored ->
-            val signIn = session.value as? SignIn
-            if (signIn == null || signIn.clients !== owner) return@update stored
-            transform(signIn.id, stored?.takeIf { it.signInId == signIn.id })
+            val current = session.value
+            val signInId = current.snapshotSignInId
+            if (signInId == null || current.snapshotOwner !== owner) return@update stored
+            transform(signInId, stored?.takeIf { it.signInId == signInId })
         }
     }
 
     /** 删掉不属于当前登录的快照。按更新时的会话判断，晚到的通知不会删掉新登录刚写下的快照；快照仍有主人时不写盘。 */
     private suspend fun discardOrphan() {
         try {
-            store.update { stored -> stored?.takeIf { it.signInId == (session.value as? SignIn)?.id } }
+            store.update { stored -> stored?.takeIf { it.signInId == session.value.snapshotSignInId } }
         } catch (cause: IOException) {
             Log.w(Tag, "Could not discard the snapshot", cause)
         }
@@ -158,8 +171,8 @@ internal class SnapshotStore<T>(
 
     private fun Snapshot<T>?.valueOrInitial(): T = if (this != null) value else initial
 
-    private fun Snapshot<T>?.valueFor(state: SessionState): T =
-        this?.takeIf { it.signInId == (state as? SignIn)?.id }.valueOrInitial()
+    private fun Snapshot<T>?.valueFor(state: SnapshotSession): T =
+        this?.takeIf { it.signInId == state.snapshotSignInId }.valueOrInitial()
 }
 
 /** [fetchedAt] 在 [now] 是否已经过期：从未核对、超过 [maxAge]，或系统时钟被往回调过。 */

@@ -54,9 +54,18 @@ private val SignInEndingFailures = setOf(
     AuthenticationErrorKind.MFA_REQUIRED,
 )
 
-internal sealed interface SessionState {
+internal sealed interface SessionState : SnapshotSession {
     /** 这个状态持有的客户端。它的身份区分不同的登录，没有登录时为 null。 */
     val clients: ZzuClients?
+        get() = null
+
+    override val isRestoring: Boolean
+        get() = this == Restoring
+
+    override val snapshotOwner: Any?
+        get() = null
+
+    override val snapshotSignInId: String?
         get() = null
 
     data object Restoring : SessionState
@@ -70,6 +79,10 @@ internal sealed interface SessionState {
 /** 一次已完成的登录，[session] 与磁盘上的存档相同。存档更新时实例随之替换，[clients] 不变。 */
 internal class SignIn(override val clients: ZzuClients, val session: StoredSession) : SessionState {
     val id: String get() = session.signInId
+
+    override val snapshotOwner: Any get() = clients
+
+    override val snapshotSignInId: String get() = id
 }
 
 /**

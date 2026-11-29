@@ -44,6 +44,7 @@ import com.illustar0.teishucan.ui.component.CopyableDetailRow
 import com.illustar0.teishucan.ui.component.rememberClassTimeFormatter
 import com.illustar0.teishucan.ui.component.rememberLocalizedFormatter
 import com.illustar0.teishucan.ui.component.rememberShownContent
+import com.illustar0.teishucan.ui.component.sheetContentMaxHeight
 import kotlinx.datetime.toJavaLocalTime
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
@@ -89,6 +90,7 @@ internal fun ClassroomDetailSheet(
 
         Column(
             modifier = Modifier
+                .sheetContentMaxHeight()
                 .fillMaxWidth()
                 .overScrollVertical()
                 .verticalScroll(rememberScrollState())

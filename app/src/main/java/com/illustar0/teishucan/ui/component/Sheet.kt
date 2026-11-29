@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -51,6 +52,26 @@ private val CopiedIndicatorDuration = 2.seconds
 
 /** 行首图标与文字之间的距离：[BasicComponent] 自带 8 dp，这里补足到与设置页的行图标一致。 */
 private val DetailRowIconEndPadding = 6.dp
+
+/** 弹层顶部至少露出的遮罩高度：一个最小触控目标那么高，点得到也看得出底下还有页面。 */
+private val SheetTopScrimMinHeight = 48.dp
+
+/**
+ * 让弹层内容少占 [SheetTopScrimMinHeight]，内容再长弹层顶部也会留出一截可点按关闭的遮罩。
+ *
+ * Miuix 弹层最高可以长到状态栏下沿，那时露出的遮罩只剩状态栏，点那里容易拉下通知栏。
+ * 弹层交给内容的最大高度已经扣掉了标题栏与拖动条，所以只需再少占这一截。用在内容最外层，
+ * 内部的滚动容器才会在缩小后的高度内滚动。
+ */
+fun Modifier.sheetContentMaxHeight(): Modifier = layout { measurable, constraints ->
+    val maxHeight = if (constraints.hasBoundedHeight) {
+        (constraints.maxHeight - SheetTopScrimMinHeight.roundToPx()).coerceAtLeast(constraints.minHeight)
+    } else {
+        constraints.maxHeight
+    }
+    val placeable = measurable.measure(constraints.copy(maxHeight = maxHeight))
+    layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
+}
 
 /** 打开 [uri]；设备上没有能处理它的应用时返回 false。 */
 fun UriHandler.tryOpenUri(uri: String): Boolean = try {

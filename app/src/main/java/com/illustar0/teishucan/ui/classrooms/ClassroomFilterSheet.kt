@@ -43,6 +43,7 @@ import com.illustar0.teishucan.domain.effectiveUnits
 import com.illustar0.teishucan.domain.groupScheduleUnitsByDayPart
 import com.illustar0.teishucan.ui.component.SheetActionButton
 import com.illustar0.teishucan.ui.component.positiveIntInput
+import com.illustar0.teishucan.ui.component.sheetContentMaxHeight
 import com.illustar0.teishucan.ui.theme.ActionButtonSpacing
 import com.illustar0.teishucan.ui.theme.CardSpacing
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -107,6 +108,7 @@ internal fun ClassroomFilterSheet(
     ) {
         Column(
             modifier = Modifier
+                .sheetContentMaxHeight()
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .padding(bottom = ClassroomBrowserDefaults.SheetBottomSpacing),

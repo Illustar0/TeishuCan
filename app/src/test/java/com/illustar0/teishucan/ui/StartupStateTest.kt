@@ -1,6 +1,8 @@
 package com.illustar0.teishucan.ui
 
 import com.illustar0.teishucan.domain.AccountState
+import com.illustar0.teishucan.domain.AppPreferences
+import com.illustar0.teishucan.domain.StartDestination
 import com.illustar0.teishucan.domain.StudentProfile
 import com.illustar0.teishucan.domain.ThemeMode
 import com.illustar0.teishucan.domain.ThemeSettings
@@ -18,11 +20,12 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class StartupStateTest {
     @Test
-    fun staysLoading_untilThemeAndSessionBothComplete() = runTest {
+    fun staysLoading_untilThemePreferencesAndSessionAllComplete() = runTest {
         val theme = MutableSharedFlow<ThemeSettings>(replay = 1)
+        val preferences = MutableSharedFlow<AppPreferences>(replay = 1)
         val account = MutableStateFlow<AccountState>(AccountState.Restoring)
 
-        val state = startupStateFlow(theme, account)
+        val state = startupStateFlow(theme, preferences, account)
             .stateIn(backgroundScope, SharingStarted.Eagerly, StartupState.Loading)
 
         runCurrent()
@@ -33,26 +36,34 @@ class StartupStateTest {
         runCurrent()
         assertEquals(StartupState.Loading, state.value)
 
+        val initialPreferences = AppPreferences(startDestination = StartDestination.Timetable)
+        preferences.emit(initialPreferences)
+        runCurrent()
+        assertEquals(StartupState.Loading, state.value)
+
         account.value = AccountState.SignedOut
         runCurrent()
-        assertEquals(StartupState.Ready(initialTheme), state.value)
+        assertEquals(StartupState.Ready(initialTheme, initialPreferences), state.value)
     }
 
     @Test
-    fun readyState_updatesOnThemeChangesButIgnoresLaterAccountChanges() = runTest {
+    fun readyState_updatesOnThemeOrPreferencesChangesButIgnoresLaterAccountChanges() = runTest {
         val theme = MutableSharedFlow<ThemeSettings>(replay = 1)
+        val preferences = MutableSharedFlow<AppPreferences>(replay = 1)
         val account = MutableStateFlow<AccountState>(AccountState.Restoring)
         val emissions = mutableListOf<StartupState>()
 
         backgroundScope.launch {
-            startupStateFlow(theme, account).collect { emissions.add(it) }
+            startupStateFlow(theme, preferences, account).collect { emissions.add(it) }
         }
 
         val initialTheme = ThemeSettings(mode = ThemeMode.System)
+        val initialPreferences = AppPreferences()
         theme.emit(initialTheme)
+        preferences.emit(initialPreferences)
         account.value = AccountState.SignedOut
         runCurrent()
-        assertEquals(listOf(StartupState.Ready(initialTheme)), emissions)
+        assertEquals(listOf(StartupState.Ready(initialTheme, initialPreferences)), emissions)
 
         account.value = AccountState.SignedIn(
             account = "202300140821",
@@ -64,9 +75,28 @@ class StartupStateTest {
         val updatedTheme = initialTheme.copy(mode = ThemeMode.Light)
         theme.emit(updatedTheme)
         runCurrent()
+        assertEquals(2, emissions.size)
+
+        val updatedPreferences = initialPreferences.copy(isDiagnosticsEnabled = false)
+        preferences.emit(updatedPreferences)
+        runCurrent()
         assertEquals(
-            listOf(StartupState.Ready(initialTheme), StartupState.Ready(updatedTheme)),
+            listOf(
+                StartupState.Ready(initialTheme, initialPreferences),
+                StartupState.Ready(updatedTheme, initialPreferences),
+                StartupState.Ready(updatedTheme, updatedPreferences),
+            ),
             emissions,
         )
+    }
+
+    @Test
+    fun toAppDestination_signedOutFallsBackToHomeForProtectedTabs() {
+        assertEquals(AppDestination.Home, StartDestination.Home.toAppDestination(isSignedOut = false))
+        assertEquals(AppDestination.Timetable, StartDestination.Timetable.toAppDestination(isSignedOut = false))
+        assertEquals(AppDestination.Services, StartDestination.Services.toAppDestination(isSignedOut = false))
+
+        assertEquals(AppDestination.Home, StartDestination.Timetable.toAppDestination(isSignedOut = true))
+        assertEquals(AppDestination.Home, StartDestination.Services.toAppDestination(isSignedOut = true))
     }
 }

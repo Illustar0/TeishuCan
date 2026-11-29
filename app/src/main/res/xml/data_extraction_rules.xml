@@ -6,12 +6,14 @@
 <data-extraction-rules>
     <cloud-backup>
         <include domain="file" path="datastore/theme_settings.json" />
+        <include domain="file" path="datastore/app_preferences.json" />
         <include domain="file" path="datastore/electricity_meters.json" />
         <!-- Android 13 以下由 AppCompat 自己保存应用语言。 -->
         <include domain="file" path="androidx.appcompat.app.AppCompatDelegate.application_locales_record_file" />
     </cloud-backup>
     <device-transfer>
         <include domain="file" path="datastore/theme_settings.json" />
+        <include domain="file" path="datastore/app_preferences.json" />
         <include domain="file" path="datastore/electricity_meters.json" />
         <include domain="file" path="androidx.appcompat.app.AppCompatDelegate.application_locales_record_file" />
     </device-transfer>

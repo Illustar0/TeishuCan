@@ -32,7 +32,9 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.illustar0.teishucan.R
 import com.illustar0.teishucan.domain.AccountState
+import com.illustar0.teishucan.domain.AppPreferences
 import com.illustar0.teishucan.domain.PredictiveBackAnimation
+import com.illustar0.teishucan.domain.StartDestination
 import com.illustar0.teishucan.domain.ThemeSettings
 import com.illustar0.teishucan.platform.PlatformCapabilities
 import com.illustar0.teishucan.ui.classrooms.AvailableClassroomsRoute
@@ -141,6 +143,15 @@ internal enum class AppDestination(
     Settings(R.string.destination_settings, MiuixIcons.Settings, requiresSignIn = false),
 }
 
+internal fun StartDestination.toAppDestination(isSignedOut: Boolean): AppDestination {
+    if (isSignedOut) return AppDestination.Home
+    return when (this) {
+        StartDestination.Home -> AppDestination.Home
+        StartDestination.Timetable -> AppDestination.Timetable
+        StartDestination.Services -> AppDestination.Services
+    }
+}
+
 private val SignedOutDestinations = AppDestination.entries.filterNot(AppDestination::requiresSignIn)
 private val FallbackCardCornerRadius = 32.dp
 private const val TransitionDimAmount = 0.5f
@@ -149,6 +160,8 @@ private const val TransitionDimAmount = 0.5f
 internal fun TeishuCanApp(
     themeSettings: ThemeSettings,
     onThemeSettingsUpdate: ((ThemeSettings) -> ThemeSettings) -> Unit,
+    appPreferences: AppPreferences,
+    onAppPreferencesUpdate: ((AppPreferences) -> AppPreferences) -> Unit,
     isSignedOut: Boolean,
 ) {
     // 返回栈与当前分页都存进 Activity 的保存状态，转屏和进程被回收后都由系统交还。
@@ -157,8 +170,10 @@ internal fun TeishuCanApp(
     LaunchedEffect(navController, isSignedOut) {
         if (isSignedOut) navController.backStack.removeAll { it is Route && it.requiresSignIn }
     }
-    // 记在 NavDisplay 之外：Activity 重建后分页器从这里回到原来的分页。
-    var destination by rememberSaveable { mutableStateOf(AppDestination.Home) }
+    // 记在 NavDisplay 之外：首次冷启动按默认主页打开，Activity 重建后分页器从这里回到原来的分页。
+    var destination by rememberSaveable {
+        mutableStateOf(appPreferences.startDestination.toAppDestination(isSignedOut))
+    }
     val navigate: (Route) -> Unit = { route ->
         // 转场期间入口仍可点击，而返回栈不接受重复的键。
         if (navController.backStack.last() != route) {

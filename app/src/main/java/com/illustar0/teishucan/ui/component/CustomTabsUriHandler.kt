@@ -9,11 +9,16 @@ import androidx.core.net.toUri
 internal class CustomTabsUriHandler(
     private val activity: Activity,
     private val defaultUriHandler: UriHandler,
+    private val useCustomTabs: Boolean = true,
 ) : UriHandler {
     override fun openUri(uri: String) {
         val url = uri.toUri().normalizeScheme()
         if (url.scheme != "https" && url.scheme != "http") {
             defaultUriHandler.openUri(uri)
+            return
+        }
+        if (!useCustomTabs) {
+            defaultUriHandler.openUri(url.toString())
             return
         }
 

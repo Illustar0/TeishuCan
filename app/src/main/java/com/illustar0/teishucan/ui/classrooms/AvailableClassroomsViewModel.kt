@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.illustar0.teishucan.concurrency.PendingFailure
+import com.illustar0.teishucan.data.AppPreferencesRepository
 import com.illustar0.teishucan.data.CampusZone
 import com.illustar0.teishucan.data.ClassroomRepository
 import com.illustar0.teishucan.data.ClassroomRequestKey
@@ -46,6 +47,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -364,6 +366,7 @@ internal class ClassroomLoadCoordinator(
 class AvailableClassroomsViewModel @Inject constructor(
     session: ZzuSession,
     private val classrooms: ClassroomRepository,
+    private val preferences: AppPreferencesRepository,
 ) : ViewModel() {
     private val queryInputFlow = MutableStateFlow(QueryInput())
     private val searchQueryFlow = MutableStateFlow("")
@@ -396,11 +399,12 @@ class AvailableClassroomsViewModel @Inject constructor(
         loadCoordinator.loads,
         campusMinuteTicks(),
     ) { input, cacheSnapshot, _, activeLoads, now ->
+        val sanitizedFilter = sanitizeRememberedCampus(input.filter, cacheSnapshot.catalog)
         val context = DayProjectionContext(
             selectedDate = input.date,
             today = now.date,
             currentTime = now.time,
-            rawFilter = input.filter,
+            rawFilter = sanitizedFilter,
             units = cacheSnapshot.catalog.effectiveUnits,
             activeLoads = activeLoads,
         )
@@ -415,7 +419,7 @@ class AvailableClassroomsViewModel @Inject constructor(
             today = now.date,
             currentTime = now.time,
             catalog = cacheSnapshot.catalog,
-            rawFilter = input.filter,
+            rawFilter = sanitizedFilter,
             dayPages = dayPages,
         )
     }
@@ -455,7 +459,13 @@ class AvailableClassroomsViewModel @Inject constructor(
     }
 
     fun updateFilter(filter: ClassroomFilter) {
+        val previousCampusId = queryInputFlow.value.filter.campusId
         queryInputFlow.update { current -> current.copy(filter = filter) }
+        if (filter.campusId != previousCampusId) {
+            viewModelScope.launch {
+                preferences.update { it.copy(lastClassroomCampusId = filter.campusId) }
+            }
+        }
     }
 
     fun updateSearchQuery(query: String) {
@@ -468,6 +478,12 @@ class AvailableClassroomsViewModel @Inject constructor(
 
     /** 切日期时保留最近在飞的加载任务不被打断，退出登录时由外层取消整个作用域统一收尾。 */
     private suspend fun runSignedIn() = coroutineScope {
+        val savedCampusId = preferences.preferences.first().lastClassroomCampusId
+        if (savedCampusId != null && queryInputFlow.value.filter.campusId == null) {
+            queryInputFlow.update { current ->
+                current.copy(filter = current.filter.copy(campusId = savedCampusId))
+            }
+        }
         queryInputFlow
             .map { input ->
                 val serverFilter = if (input.filter.hasServerAttributes) input.filter else ClassroomFilter()
@@ -498,6 +514,15 @@ class AvailableClassroomsViewModel @Inject constructor(
         loadCoordinator.clear()
         failure.clear()
     }
+}
+
+private fun sanitizeRememberedCampus(
+    filter: ClassroomFilter,
+    catalog: ClassroomCatalogData?,
+): ClassroomFilter {
+    val campusId = filter.campusId ?: return filter
+    if (catalog == null || catalog.campuses.any { it.id == campusId }) return filter
+    return filter.copy(campusId = null)
 }
 
 private fun initialAvailableClassroomsState(): AvailableClassroomsState {

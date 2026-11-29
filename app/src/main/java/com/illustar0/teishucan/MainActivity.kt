@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.illustar0.teishucan.domain.AccountState
+import com.illustar0.teishucan.domain.ExternalLinkMode
 import com.illustar0.teishucan.ui.MainViewModel
 import com.illustar0.teishucan.ui.StartupState
 import com.illustar0.teishucan.ui.TeishuCanApp
@@ -32,7 +33,7 @@ class MainActivity : AppCompatActivity() {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
         val startupState = viewModel.state
-        // 启动屏保持到主题和会话都就绪，避免首帧闪白或闪成错误的主题与登录态。
+        // 启动屏保持到主题、偏好和会话都就绪，避免首帧闪白或闪成错误的主题、主页与登录态。
         splashScreen.setKeepOnScreenCondition { startupState.value is StartupState.Loading }
         setContent {
             val state = startupState.collectAsStateWithLifecycle()
@@ -41,8 +42,9 @@ class MainActivity : AppCompatActivity() {
             val account by viewModel.account.collectAsStateWithLifecycle()
             val isDark = ready.themeSettings.mode.isDark(isSystemInDarkTheme())
             val defaultUriHandler = LocalUriHandler.current
-            val uriHandler = remember(defaultUriHandler) {
-                CustomTabsUriHandler(this, defaultUriHandler)
+            val useCustomTabs = ready.appPreferences.externalLinkMode == ExternalLinkMode.InAppCustomTabs
+            val uriHandler = remember(defaultUriHandler, useCustomTabs) {
+                CustomTabsUriHandler(this, defaultUriHandler, useCustomTabs = useCustomTabs)
             }
 
             LaunchedEffect(isDark) {
@@ -56,6 +58,8 @@ class MainActivity : AppCompatActivity() {
                     TeishuCanApp(
                         themeSettings = ready.themeSettings,
                         onThemeSettingsUpdate = viewModel::updateTheme,
+                        appPreferences = ready.appPreferences,
+                        onAppPreferencesUpdate = viewModel::updateAppPreferences,
                         isSignedOut = account == AccountState.SignedOut,
                     )
                 }

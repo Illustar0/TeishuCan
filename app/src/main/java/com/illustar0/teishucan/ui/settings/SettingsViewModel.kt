@@ -1,0 +1,61 @@
+package com.illustar0.teishucan.ui.settings
+
+import android.util.Log
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.illustar0.teishucan.data.ElectricityRepository
+import com.illustar0.teishucan.data.OfflineCacheRepository
+import com.illustar0.teishucan.ui.component.ActionOutcome
+import dagger.hilt.android.lifecycle.HiltViewModel
+import java.io.IOException
+import javax.inject.Inject
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.WhileSubscribed
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+private const val Tag = "TeishuCan.Settings"
+private val StateStopTimeout = 5.seconds
+
+@HiltViewModel
+class SettingsViewModel @Inject constructor(
+    electricity: ElectricityRepository,
+    private val offlineCache: OfflineCacheRepository,
+) : ViewModel() {
+    private val cacheSizeFlow = MutableStateFlow<Long?>(null)
+    private val cacheOutcomeChannel = Channel<ActionOutcome>(Channel.CONFLATED)
+
+    val meterCount: StateFlow<Int?> = electricity.meters
+        .map { it?.size }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(stopTimeout = StateStopTimeout), electricity.meters.value?.size)
+
+    val cacheSizeBytes: StateFlow<Long?> = cacheSizeFlow.asStateFlow()
+    val cacheClearOutcomes: Flow<ActionOutcome> = cacheOutcomeChannel.receiveAsFlow()
+
+    fun refreshCacheSize() {
+        viewModelScope.launch {
+            cacheSizeFlow.value = offlineCache.sizeBytes()
+        }
+    }
+
+    fun clearCache() {
+        viewModelScope.launch {
+            try {
+                offlineCache.clear()
+                cacheSizeFlow.value = offlineCache.sizeBytes()
+                cacheOutcomeChannel.trySend(ActionOutcome.Succeeded)
+            } catch (cause: IOException) {
+                Log.w(Tag, "Could not clear offline cache", cause)
+                cacheOutcomeChannel.trySend(ActionOutcome.Failed)
+            }
+        }
+    }
+}

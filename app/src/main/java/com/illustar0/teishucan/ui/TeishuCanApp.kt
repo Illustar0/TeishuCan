@@ -35,6 +35,7 @@ import com.illustar0.teishucan.domain.AccountState
 import com.illustar0.teishucan.domain.AppPreferences
 import com.illustar0.teishucan.domain.PredictiveBackAnimation
 import com.illustar0.teishucan.domain.StartDestination
+import com.illustar0.teishucan.domain.ThemeMode
 import com.illustar0.teishucan.domain.ThemeSettings
 import com.illustar0.teishucan.platform.PlatformCapabilities
 import com.illustar0.teishucan.ui.classrooms.AvailableClassroomsRoute
@@ -50,6 +51,7 @@ import com.illustar0.teishucan.ui.services.ServicesRoute
 import com.illustar0.teishucan.ui.services.UndergradEasRoute
 import com.illustar0.teishucan.ui.settings.AboutPage
 import com.illustar0.teishucan.ui.settings.AccountViewModel
+import com.illustar0.teishucan.ui.settings.ClassReminderSettingsRoute
 import com.illustar0.teishucan.ui.settings.ElectricitySettingsRoute
 import com.illustar0.teishucan.ui.settings.LoginSheet
 import com.illustar0.teishucan.ui.settings.OpenSourceLicensesPage
@@ -100,6 +102,12 @@ internal sealed interface Route : NavKey {
 
     @Serializable
     data object ThemeSettings : Route
+
+    @Serializable
+    data object ClassReminderSettings : Route {
+        override val requiresSignIn: Boolean
+            get() = true
+    }
 
     @Serializable
     data object ElectricitySettings : Route {
@@ -223,7 +231,10 @@ internal fun TeishuCanApp(
     ) {
         entry<Route.Main> {
             MainScreen(
+                themeMode = themeSettings.mode,
                 isFloatingNavigationBar = themeSettings.isFloatingNavigationBarEnabled,
+                appPreferences = appPreferences,
+                onAppPreferencesUpdate = onAppPreferencesUpdate,
                 initialDestination = destination,
                 onNavigate = navigate,
                 onDestinationChange = { destination = it },
@@ -239,6 +250,13 @@ internal fun TeishuCanApp(
                 onUpdate = onThemeSettingsUpdate,
                 onBack = { navController.pop() },
             )
+        }
+        entry<Route.ClassReminderSettings> {
+            CommitOnlyBackHandler(
+                enabled = isPredictiveBackDisabled,
+                onCommit = { navController.pop() },
+            )
+            ClassReminderSettingsRoute(onBack = { navController.pop() })
         }
         entry<Route.ElectricitySettings> {
             CommitOnlyBackHandler(
@@ -297,7 +315,10 @@ private fun CommitOnlyBackHandler(enabled: Boolean, onCommit: () -> Unit) {
 
 @Composable
 private fun MainScreen(
+    themeMode: ThemeMode,
     isFloatingNavigationBar: Boolean,
+    appPreferences: AppPreferences,
+    onAppPreferencesUpdate: ((AppPreferences) -> AppPreferences) -> Unit,
     initialDestination: AppDestination,
     onNavigate: (Route) -> Unit,
     onDestinationChange: (AppDestination) -> Unit,
@@ -306,11 +327,11 @@ private fun MainScreen(
     val accountViewModel = hiltViewModel<AccountViewModel>()
     // 启动屏等到会话恢复完才放行，这里不会再看到 Restoring。
     val account by accountViewModel.account.collectAsStateWithLifecycle()
-    val student = (account as? AccountState.SignedIn)?.profile
+    val signedIn = account as? AccountState.SignedIn
     val onLoginClick = accountViewModel::startLogin
     // 用状态保存：页数会先于 Scaffold 子组合分页内容而变化，内容捕获的列表届时会比页数短。
     val destinations by rememberUpdatedState(
-        if (student == null) SignedOutDestinations else AppDestination.entries,
+        if (signedIn == null) SignedOutDestinations else AppDestination.entries,
     )
     val pagerState = rememberPagerState(
         initialPage = destinations.indexOf(initialDestination).coerceAtLeast(0),
@@ -376,7 +397,7 @@ private fun MainScreen(
                     ),
             ) { destination ->
                 when (destination) {
-                    AppDestination.Home -> if (student == null) {
+                    AppDestination.Home -> if (signedIn == null) {
                         SignedOutHomePage(onLoginClick = onLoginClick, bottomPadding = bottomPadding)
                     } else {
                         HomeRoute(
@@ -394,11 +415,15 @@ private fun MainScreen(
                     )
 
                     AppDestination.Settings -> SettingsRoute(
-                        student = student,
+                        signedIn = signedIn,
+                        themeMode = themeMode,
+                        appPreferences = appPreferences,
+                        onAppPreferencesUpdate = onAppPreferencesUpdate,
                         onLoginClick = onLoginClick,
                         onLogout = accountViewModel::logout,
-                        onOpenThemeSettings = { onNavigate(Route.ThemeSettings) },
+                        onOpenClassReminderSettings = { onNavigate(Route.ClassReminderSettings) },
                         onOpenElectricitySettings = { onNavigate(Route.ElectricitySettings) },
+                        onOpenThemeSettings = { onNavigate(Route.ThemeSettings) },
                         onOpenAbout = { onNavigate(Route.About) },
                         bottomPadding = bottomPadding,
                     )

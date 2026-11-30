@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.provider.Settings
 import co.touchlab.kermit.Logger
+import co.touchlab.kermit.Severity
 import com.illustar0.teishucan.concurrency.RefreshTracker
 import com.illustar0.teishucan.di.ApplicationScope
 import com.illustar0.teishucan.domain.AccountState
@@ -53,6 +54,53 @@ private val SignInEndingFailures = setOf(
     AuthenticationErrorKind.NOT_AUTHENTICATED,
     AuthenticationErrorKind.MFA_REQUIRED,
 )
+
+/**
+ * 校园服务失败该记的日志级别，它决定这次失败是否单独上报。
+ *
+ * 网络与服务端故障、业务拒绝、密码或验证码错误，重试或改正输入就能恢复，记 [Severity.Warn]，只留作崩溃报告的上下文。
+ * 其余说明校园服务改了接口，或 SDK、本应用有缺陷，记 [Severity.Error]，单独上报为非致命异常。
+ *
+ * [isLoginStep] 区分同一种失败在两种场景下的含义。登录步骤的输入来自用户，无效输入不算缺陷；
+ * 登录被放弃时客户端随之关闭，进行中的步骤因此抛出的 [IllegalStateException] 也不算。
+ * 请求的参数都由代码拼出，又只在登录期间发出，这两种失败都意味着缺陷。
+ */
+internal fun campusFailureSeverity(cause: Exception, isLoginStep: Boolean): Severity = when (cause) {
+    is ZzuException -> cause.severity(isLoginStep)
+    is IllegalStateException -> if (isLoginStep) Severity.Warn else Severity.Error
+    else -> Severity.Error
+}
+
+/** SDK 新增失败种类时这里不再穷尽，编译失败会提醒为它定级。 */
+private fun ZzuException.severity(isLoginStep: Boolean): Severity = when (this) {
+    is ZzuException.Transport,
+    is ZzuException.Timeout,
+    is ZzuException.Http,
+    is ZzuException.Remote,
+    is ZzuException.NotFound,
+    -> Severity.Warn
+
+    is ZzuException.Authentication -> if (kind == AuthenticationErrorKind.UNKNOWN) Severity.Error else Severity.Warn
+
+    is ZzuException.InvalidInput -> if (isLoginStep) Severity.Warn else Severity.Error
+
+    is ZzuException.Decode,
+    is ZzuException.Crypto,
+    is ZzuException.Runtime,
+    is ZzuException.Panic,
+    is ZzuException.UnknownMethod,
+    is ZzuException.Unknown,
+    -> Severity.Error
+}
+
+/**
+ * 按 [campusFailureSeverity] 记录一次校园服务失败，正文是 [message] 加上 [cause]。
+ *
+ * 崩溃报告里的日志只有正文，不带异常，所以要把 [cause] 写进正文。SDK 的异常文本里请求地址已脱敏，响应正文只给长度。
+ */
+private inline fun logCampusFailure(cause: Exception, isLoginStep: Boolean, message: () -> String) {
+    log.logBlock(campusFailureSeverity(cause, isLoginStep), log.tag, cause) { "${message()}: $cause" }
+}
 
 internal sealed interface SessionState : SnapshotSession {
     /** 这个状态持有的客户端。它的身份区分不同的登录，没有登录时为 null。 */
@@ -170,18 +218,16 @@ class ZzuSession @Inject constructor(
         }
     }
 
-    suspend fun login(account: String, password: String): LoginResult {
+    suspend fun login(account: String, password: String): LoginResult = accountStep("sign in") {
         require(account.isNotBlank() && password.isNotEmpty())
         awaitRestored()
-        return accountStep {
-            val clients = newClients(account, password)
-            replaceState(SessionState.LoggingIn(clients))
-            try {
-                authenticate(clients)
-            } catch (cause: Throwable) {
-                end(clients)
-                throw cause
-            }
+        val clients = newClients(account, password)
+        replaceState(SessionState.LoggingIn(clients))
+        try {
+            authenticate(clients)
+        } catch (cause: Throwable) {
+            end(clients)
+            throw cause
         }
     }
 
@@ -196,17 +242,15 @@ class ZzuSession @Inject constructor(
     }
 
     /** 为返回 [LoginResult.MfaRequired] 的登录发送验证码，返回脱敏安全手机号（未提供时为 null）。 */
-    suspend fun sendMfaCode(): String? {
+    suspend fun sendMfaCode(): String? = accountStep("send the SMS code") {
         val clients = awaitingMfa()
-        return accountStep {
-            logged("MFA code delivery") { clients.cas.sendSms() }.securePhone.normalizedPhone()
-        }
+        logged("MFA code delivery") { clients.cas.sendSms() }.securePhone.normalizedPhone()
     }
 
     /** 用 [code] 完成返回 [LoginResult.MfaRequired] 的登录。[shouldTrustDevice] 为 true 时同时标记本设备为受信任设备。 */
     suspend fun verifyMfa(code: String, shouldTrustDevice: Boolean = false) {
-        val clients = awaitingMfa()
-        accountStep {
+        accountStep("verify the SMS code") {
+            val clients = awaitingMfa()
             logged("MFA verification") {
                 clients.cas.verifySms(code)
                 clients.cas.login()
@@ -222,7 +266,7 @@ class ZzuSession @Inject constructor(
         try {
             logged("Device trust") { clients.cas.setDeviceTrust(deviceId, isTrusted = true) }
         } catch (cause: ZzuException) {
-            log.w(cause) { "Could not trust this device" }
+            logCampusFailure(cause, isLoginStep = true) { "Could not trust this device" }
         }
     }
 
@@ -258,7 +302,7 @@ class ZzuSession @Inject constructor(
             throw cause
         } catch (cause: Exception) {
             endOnAuthenticationFailure(clients, cause)
-            log.w(cause) { "$feature request failed" }
+            logCampusFailure(cause, isLoginStep = false) { "Could not complete the $feature request" }
             throw CampusRequestException(feature, (cause as? ZzuException)?.message, cause)
         }
     }
@@ -293,11 +337,17 @@ class ZzuSession @Inject constructor(
         }
     }
 
-    /** 让登录各步骤的失败带上校园服务给出的原因。 */
-    private inline fun <T> accountStep(step: () -> T): T = try {
+    /**
+     * 运行登录的一个步骤 [step]，失败时记一次日志，[action] 是这一步要做的事，接在 “Could not” 之后。
+     * 校园服务的失败包装成 [CampusRequestException]，带上它给出的原因。
+     */
+    private inline fun <T> accountStep(action: String, step: () -> T): T = try {
         step()
-    } catch (cause: ZzuException) {
-        throw CampusRequestException(CampusFeature.Account, cause.message, cause)
+    } catch (cause: CancellationException) {
+        throw cause
+    } catch (cause: Exception) {
+        logCampusFailure(cause, isLoginStep = true) { "Could not $action" }
+        throw if (cause is ZzuException) CampusRequestException(CampusFeature.Account, cause.message, cause) else cause
     }
 
     private suspend fun finishLogin(clients: ZzuClients) {

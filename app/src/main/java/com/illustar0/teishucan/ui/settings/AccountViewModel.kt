@@ -238,7 +238,7 @@ class AccountViewModel @Inject constructor(
             } catch (cause: CancellationException) {
                 throw cause
             } catch (cause: Exception) {
-                log.w(cause) { "$action failed" }
+                // ZzuSession 已按失败种类记录了日志。
                 onFailure()
                 attempt.failure = LoginFailure(failureMessage, cause.campusReason)
                 outcomes.trySend(ActionOutcome.Failed)

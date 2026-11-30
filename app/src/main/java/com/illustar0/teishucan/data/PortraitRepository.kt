@@ -2,6 +2,7 @@ package com.illustar0.teishucan.data
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.concurrency.RefreshTracker
 import com.illustar0.teishucan.di.ApplicationScope
 import com.illustar0.teishucan.domain.CampusFeature
@@ -18,6 +19,8 @@ import kotlin.time.Duration
 import kotlin.time.Instant
 
 internal const val PortraitSnapshotFileName = "portrait_snapshot.json"
+
+private val log = Logger.withTag("TeishuCan.Portrait")
 
 /** 统一身份认证个人中心里的头像，独立维护自身的刷新状态和快照核对时间。 */
 @Singleton
@@ -56,4 +59,8 @@ class PortraitRepository @Inject constructor(
     }
 }
 
-private fun Portrait.decodeBitmap(): Bitmap? = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+private fun Portrait.decodeBitmap(): Bitmap? =
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: run {
+        log.w { "Could not decode portrait image of ${bytes.size} bytes" }
+        null
+    }

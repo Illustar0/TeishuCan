@@ -1,5 +1,6 @@
 package com.illustar0.teishucan.data
 
+import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.concurrency.PendingFailure
 import com.illustar0.teishucan.concurrency.RefreshQueue
 import com.illustar0.teishucan.concurrency.refreshAll
@@ -23,6 +24,8 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+
+private val log = Logger.withTag("TeishuCan.Refresh")
 
 /**
  * 全应用数据的刷新入口：首页下拉调用 [refresh]，自动刷新由 [refreshOnForeground] 安排。
@@ -56,6 +59,7 @@ class CampusRefresher @Inject constructor(
     /** 手动刷新的失败，与当前在哪一页无关。 */
     val refreshFailure = PendingFailure()
     private val manualRefresh = RefreshQueue {
+        log.i { "Started manual refresh" }
         refreshFailure.capture { refreshAll(sources.map(RefreshSource::refresh)) }
     }
 
@@ -80,6 +84,7 @@ class CampusRefresher @Inject constructor(
                     if (!signedIn) {
                         sources.forEach(RefreshSource::cancel)
                     } else if (foreground) {
+                        log.i { "Refreshing stale data: app entered foreground" }
                         refreshStale()
                     }
                 }
@@ -114,7 +119,7 @@ internal class RefreshSource(
             } catch (cause: CancellationException) {
                 throw cause
             } catch (_: Exception) {
-                // ZzuSession 已经记录了请求失败的日志。
+                // 抛出失败的地方已经记录了日志，例如 ZzuSession。
             }
         }
     }

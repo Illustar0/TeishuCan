@@ -55,6 +55,7 @@ class DiagnosticsController @Inject constructor(
     }
 
     private fun applyCollectionEnabled(isEnabled: Boolean) {
+        log.i { "Turned diagnostics collection ${if (isEnabled) "on" else "off"}" }
         FirebaseAnalytics.getInstance(context).setAnalyticsCollectionEnabled(isEnabled)
         val crashlytics = FirebaseCrashlytics.getInstance()
         crashlytics.isCrashlyticsCollectionEnabled = isEnabled

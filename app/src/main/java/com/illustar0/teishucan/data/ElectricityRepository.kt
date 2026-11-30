@@ -118,7 +118,7 @@ class ElectricityRepository @Inject constructor(
         paymentPassword: String,
     ): MeterRechargeResult {
         require(amountYuan > 0)
-        return withContext(NonCancellable) {
+        val result = withContext(NonCancellable) {
             try {
                 session.request(CampusFeature.Electricity) {
                     val room = RoomId.parse(meter.location.meterId)
@@ -129,6 +129,12 @@ class ElectricityRepository @Inject constructor(
                 cause.toRechargeResult()
             }
         }
+        when (result) {
+            MeterRechargeResult.Succeeded -> log.i { "Completed electricity recharge" }
+            is MeterRechargeResult.Rejected -> log.w { "Campus service rejected electricity recharge" }
+            MeterRechargeResult.Unconfirmed -> log.w { "Could not confirm electricity recharge result" }
+        }
+        return result
     }
 
     /** 查询已保存电表的剩余电量。有无效位置时，其余电表照常更新后抛出 [InvalidMeterLocationException]。 */
@@ -145,7 +151,10 @@ class ElectricityRepository @Inject constructor(
                 remainingEnergy.update(this, refreshVersion) { energy }
             }
         }
-        if (rooms.size < roomIds.size) throw InvalidMeterLocationException()
+        if (rooms.size < roomIds.size) {
+            log.w { "Skipped ${roomIds.size - rooms.size} electricity meters with invalid locations" }
+            throw InvalidMeterLocationException()
+        }
     }
 }
 

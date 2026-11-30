@@ -59,6 +59,7 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 offlineCache.clear()
+                log.i { "Cleared offline cache" }
                 cacheSizeFlow.value = offlineCache.sizeBytes()
                 cacheOutcomeChannel.trySend(ActionOutcome.Succeeded)
             } catch (cause: IOException) {

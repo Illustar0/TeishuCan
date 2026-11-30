@@ -155,10 +155,13 @@ fun LoginSheet(
                         isError = false,
                     )
 
-                    else -> PasswordManagerFeedback(
-                        messageRes = R.string.login_saved_password_unavailable,
-                        isError = true,
-                    )
+                    else -> {
+                        log.w { "Could not get saved password from password manager: ${cause.javaClass.simpleName}" }
+                        PasswordManagerFeedback(
+                            messageRes = R.string.login_saved_password_unavailable,
+                            isError = true,
+                        )
+                    }
                 }
             } finally {
                 isChoosingPassword = false

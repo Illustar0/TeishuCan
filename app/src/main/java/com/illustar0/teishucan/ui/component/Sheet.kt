@@ -33,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.R
 import com.illustar0.teishucan.platform.PlatformCapabilities
 import com.illustar0.teishucan.ui.theme.PageSlideSpec
@@ -52,6 +53,8 @@ import top.yukonga.miuix.kmp.icon.extended.Copy
 import top.yukonga.miuix.kmp.icon.extended.Ok
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+private val log = Logger.withTag("TeishuCan.Link")
 
 private val CopiedIndicatorDuration = 2.seconds
 
@@ -83,6 +86,8 @@ fun UriHandler.tryOpenUri(uri: String): Boolean = try {
     openUri(uri)
     true
 } catch (_: IllegalArgumentException) {
+    // 不记录链接和异常：单点登录与收银台链接里带着凭据，异常文本也会引用链接。
+    log.w { "Could not open link: no app can handle it" }
     false
 }
 

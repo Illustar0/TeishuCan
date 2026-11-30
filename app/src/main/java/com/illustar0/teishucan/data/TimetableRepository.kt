@@ -1,5 +1,6 @@
 package com.illustar0.teishucan.data
 
+import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.concurrency.RefreshTracker
 import com.illustar0.teishucan.di.ApplicationScope
 import com.illustar0.teishucan.domain.CampusFeature
@@ -18,6 +19,7 @@ import com.illustar0.zzu.eas.SemesterId
 import com.illustar0.zzu.eas.SessionTeacher
 import com.illustar0.zzu.eas.SessionView
 import com.illustar0.zzu.eas.Timetable
+import java.io.IOException
 import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -44,6 +46,8 @@ import kotlin.time.Duration
 import kotlin.time.Instant
 
 internal const val TimetableSnapshotFileName = "timetable_snapshot.json"
+
+private val log = Logger.withTag("TeishuCan.Timetable")
 
 @Singleton
 class TimetableRepository @Inject constructor(
@@ -80,9 +84,14 @@ class TimetableRepository @Inject constructor(
     val restoredSchedule: Flow<Pair<List<TimetableTerm>, List<ConflictChoice>>> =
         combine(cache.restoredValue, choiceStore.data, ::Pair)
 
-    /** 把 [front] 置顶在 [conflict] 这组冲突课程里。写入失败时抛出 IOException，原有的选择保持不变。 */
+    /** 把 [front] 置顶在 [conflict] 这组冲突课程里。写入失败时记录日志并抛出 IOException，原有的选择保持不变。 */
     suspend fun putInFront(conflict: List<TimetableEntry>, front: TimetableEntry) {
-        choiceStore.update { choices -> choices.withFront(conflict, front) }
+        try {
+            choiceStore.update { choices -> choices.withFront(conflict, front) }
+        } catch (cause: IOException) {
+            log.e(cause) { "Could not save conflict choice: $cause" }
+            throw cause
+        }
     }
 
     suspend fun isStaleAt(now: Instant, maxAge: Duration): Boolean = cache.isStaleAt(now, maxAge)

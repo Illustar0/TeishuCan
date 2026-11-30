@@ -62,7 +62,7 @@ class SettingsViewModel @Inject constructor(
                 cacheSizeFlow.value = offlineCache.sizeBytes()
                 cacheOutcomeChannel.trySend(ActionOutcome.Succeeded)
             } catch (cause: IOException) {
-                log.w(cause) { "Could not clear offline cache: $cause" }
+                log.e(cause) { "Could not clear offline cache: $cause" }
                 cacheOutcomeChannel.trySend(ActionOutcome.Failed)
             }
         }

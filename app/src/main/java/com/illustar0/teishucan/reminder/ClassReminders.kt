@@ -148,7 +148,7 @@ class ClassReminders @Inject constructor(
         try {
             store.update(transform)
         } catch (cause: IOException) {
-            log.w(cause) { "Could not save class reminder settings: $cause" }
+            log.e(cause) { "Could not save class reminder settings: $cause" }
         }
     }
 

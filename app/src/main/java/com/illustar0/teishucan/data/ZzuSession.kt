@@ -185,7 +185,7 @@ class ZzuSession @Inject constructor(
             } catch (cause: CancellationException) {
                 throw cause
             } catch (cause: Exception) {
-                log.w(cause) { "Could not restore saved session: $cause" }
+                log.e(cause) { "Could not restore saved session: $cause" }
                 SessionState.SignedOut
             }
             mutableState.value = restored

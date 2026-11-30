@@ -1,5 +1,6 @@
 package com.illustar0.teishucan.data
 
+import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.concurrency.RefreshTracker
 import com.illustar0.teishucan.di.ApplicationScope
 import com.illustar0.teishucan.domain.CampusFeature
@@ -12,6 +13,7 @@ import com.illustar0.teishucan.domain.MeterReading
 import com.illustar0.teishucan.domain.MeterRechargeResult
 import com.illustar0.zzu.ZzuException
 import com.illustar0.zzu.ecard.RoomId
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
@@ -30,6 +32,8 @@ import kotlin.time.Duration
 import kotlin.time.Instant
 
 internal const val ElectricitySnapshotFileName = "electricity_snapshot.json"
+
+private val log = Logger.withTag("TeishuCan.Electricity")
 
 /** 用户添加的电表（保存在本机）及校园电控服务。 */
 @Singleton
@@ -71,9 +75,9 @@ class ElectricityRepository @Inject constructor(
         return remainingEnergy.isStaleAt(now, maxAge) { energy -> roomIds.all { it in energy } }
     }
 
-    /** 添加 [meter]，或替换 id 相同的电表。 */
+    /** 添加 [meter]，或替换 id 相同的电表。写入失败时记录日志并抛出 IOException。 */
     suspend fun saveMeter(meter: ElectricityMeter) {
-        store.update { meters ->
+        updateMeters("save electricity meter") { meters ->
             if (meters.any { it.id == meter.id }) {
                 meters.map { if (it.id == meter.id) meter else it }
             } else {
@@ -82,8 +86,19 @@ class ElectricityRepository @Inject constructor(
         }
     }
 
+    /** 删除 [meter]。写入失败时记录日志并抛出 IOException。 */
     suspend fun deleteMeter(meter: ElectricityMeter) {
-        store.update { meters -> meters.filterNot { it.id == meter.id } }
+        updateMeters("delete electricity meter") { meters -> meters.filterNot { it.id == meter.id } }
+    }
+
+    /** 以 [transform] 改写保存的电表列表，失败时记录日志，[action] 接在 “Could not” 之后。 */
+    private suspend fun updateMeters(action: String, transform: (List<ElectricityMeter>) -> List<ElectricityMeter>) {
+        try {
+            store.update(transform)
+        } catch (cause: IOException) {
+            log.e(cause) { "Could not $action: $cause" }
+            throw cause
+        }
     }
 
     suspend fun clearCache() {

@@ -6,6 +6,7 @@ import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.Serializer
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.dataStoreFile
+import co.touchlab.kermit.Logger
 import com.google.crypto.tink.Aead
 import com.illustar0.teishucan.di.ApplicationScope
 import com.illustar0.teishucan.di.IoDispatcher
@@ -27,6 +28,8 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.nullable
 import kotlinx.serialization.json.Json
+
+private val log = Logger.withTag("TeishuCan.Storage")
 
 /**
  * 本机存储共用的 JSON 格式：容忍旧版本写下的多余字段和未知枚举值。
@@ -94,20 +97,25 @@ class JsonDataStoreFactory @Inject constructor(
  * 存在 [file] 里的一个值，读写都经过 DataStore。
  *
  * 内容无法解析时整个文件换回默认值，单个未知枚举值只退回该字段的默认值。文件读不出来时也读作默认值，
- * 本机存储出问题不应阻止应用启动。
+ * 本机存储出问题不应阻止应用启动。这两种情况都会丢失保存的内容，所以记为 Error 上报。
  */
 internal class JsonDataStore<T>(file: File, serializer: Serializer<T>, scope: CoroutineScope) {
     private val defaultValue = serializer.defaultValue
 
     private val store = DataStoreFactory.create(
         serializer = serializer,
-        corruptionHandler = ReplaceFileCorruptionHandler { defaultValue },
+        corruptionHandler = ReplaceFileCorruptionHandler { cause ->
+            log.e(cause) { "Replaced corrupted \"${file.name}\" with its default value: $cause" }
+            defaultValue
+        },
         scope = scope,
         produceFile = { file },
     )
 
     val data: Flow<T> = store.data.catch { cause ->
-        if (cause is IOException) emit(defaultValue) else throw cause
+        if (cause !is IOException) throw cause
+        log.e(cause) { "Could not read \"${file.name}\", using its default value: $cause" }
+        emit(defaultValue)
     }
 
     /** 以 [transform] 原子地更新保存的值。写入失败时抛出 [IOException]，保存的值保持原样。 */

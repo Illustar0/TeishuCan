@@ -1,5 +1,6 @@
 package com.illustar0.teishucan.data
 
+import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.domain.StudentProfile
 import com.illustar0.zzu.AuthenticationErrorKind
 import com.illustar0.zzu.ZzuException
@@ -11,6 +12,8 @@ import java.util.UUID
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.time.Instant
+
+private val log = Logger.withTag("TeishuCan.Zzu")
 
 /**
  * 一个账号的全部 SDK 客户端，同生共死。每次登录都是新实例，引用相等即代表同一次登录。
@@ -76,7 +79,8 @@ internal class ZzuClients(
         try {
             cas.setTokens(tokens)
         } catch (_: ZzuException.InvalidInput) {
-            // 令牌已失效，ensureSignedIn 会改用密码登录。
+            // ensureSignedIn 会改用密码登录。
+            log.i { "Discarded saved CAS tokens: no longer valid" }
         }
     }
 

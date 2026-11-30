@@ -193,7 +193,11 @@ class ZzuSession @Inject constructor(
     }
 
     private suspend fun restoredState(): SessionState {
-        val saved = store.read() ?: return SessionState.SignedOut
+        val saved = store.read()
+        if (saved == null) {
+            log.i { "Found no saved session" }
+            return SessionState.SignedOut
+        }
         val clients = newClients(saved.account, saved.password)
         try {
             clients.presetTokens(saved.tokens)
@@ -201,6 +205,7 @@ class ZzuSession @Inject constructor(
             clients.close()
             throw cause
         }
+        log.i { "Restored saved session" }
         return SignIn(clients, saved)
     }
 
@@ -241,6 +246,7 @@ class ZzuSession @Inject constructor(
     } catch (cause: ZzuException.Authentication) {
         if (cause.kind != AuthenticationErrorKind.MFA_REQUIRED) throw cause
         val challenge = logged("MFA preparation") { clients.cas.prepareSms() }
+        log.i { "Login requires MFA" }
         LoginResult.MfaRequired(challenge.securePhone.normalizedPhone())
     }
 
@@ -280,6 +286,7 @@ class ZzuSession @Inject constructor(
      */
     fun abandonLogin() {
         val pending = mutableState.value as? SessionState.LoggingIn ?: return
+        log.i { "Abandoned pending login" }
         scope.launch { end(pending.clients) }
     }
 
@@ -287,6 +294,7 @@ class ZzuSession @Inject constructor(
     suspend fun logout() {
         val ended = awaitRestored() as? SignIn ?: return
         end(ended.clients)
+        log.i { "Signed out" }
     }
 
     /**
@@ -294,8 +302,10 @@ class ZzuSession @Inject constructor(
      * 只在这里记录一次日志。
      */
     internal suspend fun <T> request(feature: CampusFeature, block: suspend ZzuClients.() -> T): T {
-        val clients = (awaitRestored() as? SignIn)?.clients
-            ?: throw CampusRequestException(feature, reason = null, IllegalStateException("Sign in first"))
+        val clients = (awaitRestored() as? SignIn)?.clients ?: run {
+            log.w { "Rejected $feature request: not signed in" }
+            throw CampusRequestException(feature, reason = null, IllegalStateException("Sign in first"))
+        }
         try {
             return logged("$feature request") {
                 clients.ensureSignedIn { tokens -> updateSession(clients) { it.copy(tokens = tokens) } }
@@ -362,6 +372,7 @@ class ZzuSession @Inject constructor(
             store.write(saved)
             mutableState.value = SignIn(clients, saved)
         }
+        log.i { "Signed in" }
     }
 
     private suspend fun awaitRestored(): SessionState = mutableState.first { it != SessionState.Restoring }
@@ -390,6 +401,7 @@ class ZzuSession @Inject constructor(
         if (cause !is ZzuException.Authentication || cause.kind !in SignInEndingFailures) return
         try {
             end(owner)
+            log.w { "Signed out after authentication failure: ${cause.kind}" }
         } catch (cleanupFailure: CancellationException) {
             throw cleanupFailure
         } catch (cleanupFailure: Exception) {

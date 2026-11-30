@@ -24,7 +24,7 @@ class ThemeRepository @Inject constructor(stores: JsonDataStoreFactory) {
         try {
             store.update(transform)
         } catch (cause: IOException) {
-            log.w(cause) { "Could not save the theme settings" }
+            log.w(cause) { "Could not save theme settings: $cause" }
         }
     }
 }

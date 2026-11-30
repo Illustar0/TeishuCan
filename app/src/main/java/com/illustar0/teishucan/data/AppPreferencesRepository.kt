@@ -33,7 +33,7 @@ class AppPreferencesRepository @Inject constructor(stores: JsonDataStoreFactory)
         try {
             store.update(transform)
         } catch (cause: IOException) {
-            log.w(cause) { "Could not save the app preferences" }
+            log.w(cause) { "Could not save app preferences: $cause" }
         }
     }
 }

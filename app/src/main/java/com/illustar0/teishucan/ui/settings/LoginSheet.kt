@@ -114,7 +114,7 @@ fun LoginSheet(
                 credentialManager.createCredential(credentialActivity, passwordSave)
             } catch (cause: CreateCredentialException) {
                 if (cause !is CreateCredentialCancellationException) {
-                    log.w { "Could not save password: ${cause.javaClass.simpleName}" }
+                    log.w { "Could not save password to password manager: ${cause.javaClass.simpleName}" }
                 }
             }
             currentOnConsumePasswordSave(passwordSave)

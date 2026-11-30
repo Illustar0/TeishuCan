@@ -51,7 +51,7 @@ fun ClassReminderAccess.openSettings(context: Context) {
     try {
         context.startActivity(settingsIntent(context))
     } catch (cause: ActivityNotFoundException) {
-        log.w(cause) { "No settings page for $this" }
+        log.w(cause) { "Could not open $this settings, opening app notification settings instead: $cause" }
         context.startActivity(appNotificationSettingsIntent(context))
     }
 }

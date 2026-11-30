@@ -48,7 +48,7 @@ internal class ZzuClients(
     }
 
     suspend fun ecard(): EcardClient = ecardLogin.withLock {
-        ecardClient.apply { if (!isLoggedIn()) logged("Ecard login") { login() } }
+        ecardClient.apply { if (!isLoggedIn()) logged("ecard login") { login() } }
     }
 
     /**

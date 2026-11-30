@@ -41,11 +41,14 @@ import kotlin.time.TimeSource
 
 private val log = Logger.withTag("TeishuCan.Zzu")
 
-/** 记录 [operation] 的开始与耗时。只有 started 没有 finished，就是卡住或失败在这一步。 */
+/**
+ * 记录 [operation] 的开始与耗时，[operation] 是一个名词短语，例如 “CAS login”。
+ * 只有 Started 没有 Finished，就是卡住或失败在这一步。
+ */
 internal suspend fun <T> logged(operation: String, block: suspend () -> T): T {
     val startedAt = TimeSource.Monotonic.markNow()
-    log.i { "$operation started" }
-    return block().also { log.i { "$operation finished in ${startedAt.elapsedNow()}" } }
+    log.i { "Started $operation" }
+    return block().also { log.i { "Finished $operation in ${startedAt.elapsedNow()}" } }
 }
 
 private val SignInEndingFailures = setOf(
@@ -182,7 +185,7 @@ class ZzuSession @Inject constructor(
             } catch (cause: CancellationException) {
                 throw cause
             } catch (cause: Exception) {
-                log.w(cause) { "Could not restore the saved session" }
+                log.w(cause) { "Could not restore saved session: $cause" }
                 SessionState.SignedOut
             }
             mutableState.value = restored
@@ -237,19 +240,19 @@ class ZzuSession @Inject constructor(
         LoginResult.SignedIn
     } catch (cause: ZzuException.Authentication) {
         if (cause.kind != AuthenticationErrorKind.MFA_REQUIRED) throw cause
-        val challenge = logged("MFA SMS preparation") { clients.cas.prepareSms() }
+        val challenge = logged("MFA preparation") { clients.cas.prepareSms() }
         LoginResult.MfaRequired(challenge.securePhone.normalizedPhone())
     }
 
     /** 为返回 [LoginResult.MfaRequired] 的登录发送验证码，返回脱敏安全手机号（未提供时为 null）。 */
-    suspend fun sendMfaCode(): String? = accountStep("send the SMS code") {
+    suspend fun sendMfaCode(): String? = accountStep("send MFA code") {
         val clients = awaitingMfa()
         logged("MFA code delivery") { clients.cas.sendSms() }.securePhone.normalizedPhone()
     }
 
     /** 用 [code] 完成返回 [LoginResult.MfaRequired] 的登录。[shouldTrustDevice] 为 true 时同时标记本设备为受信任设备。 */
     suspend fun verifyMfa(code: String, shouldTrustDevice: Boolean = false) {
-        accountStep("verify the SMS code") {
+        accountStep("verify MFA code") {
             val clients = awaitingMfa()
             logged("MFA verification") {
                 clients.cas.verifySms(code)
@@ -264,9 +267,9 @@ class ZzuSession @Inject constructor(
 
     private suspend fun trustCurrentDevice(clients: ZzuClients) {
         try {
-            logged("Device trust") { clients.cas.setDeviceTrust(deviceId, isTrusted = true) }
+            logged("device trust update") { clients.cas.setDeviceTrust(deviceId, isTrusted = true) }
         } catch (cause: ZzuException) {
-            logCampusFailure(cause, isLoginStep = true) { "Could not trust this device" }
+            logCampusFailure(cause, isLoginStep = true) { "Could not mark device as trusted" }
         }
     }
 
@@ -302,7 +305,7 @@ class ZzuSession @Inject constructor(
             throw cause
         } catch (cause: Exception) {
             endOnAuthenticationFailure(clients, cause)
-            logCampusFailure(cause, isLoginStep = false) { "Could not complete the $feature request" }
+            logCampusFailure(cause, isLoginStep = false) { "Could not complete $feature request" }
             throw CampusRequestException(feature, (cause as? ZzuException)?.message, cause)
         }
     }
@@ -352,7 +355,7 @@ class ZzuSession @Inject constructor(
 
     private suspend fun finishLogin(clients: ZzuClients) {
         val refreshVersion = profileRefreshVersions.incrementAndGet()
-        val profile = logged("Profile query") { clients.cas.userInfo().toStudentProfile() }
+        val profile = logged("profile query") { clients.cas.userInfo().toStudentProfile() }
         val saved = clients.storedSession(profile, Clock.System.now()).copy(profileRefreshVersion = refreshVersion)
         transition {
             check(mutableState.value.clients === clients) { "The login was abandoned" }

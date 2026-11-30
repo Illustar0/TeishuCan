@@ -121,7 +121,7 @@ internal class SnapshotStore<T>(
                     }
                 }
             } catch (cause: IOException) {
-                log.w(cause) { "Could not expire the snapshot" }
+                log.w(cause) { "Could not expire snapshot: $cause" }
             }
         }
     }
@@ -165,7 +165,7 @@ internal class SnapshotStore<T>(
         try {
             store.update { stored -> stored?.takeIf { it.signInId == session.value.snapshotSignInId } }
         } catch (cause: IOException) {
-            log.w(cause) { "Could not discard the snapshot" }
+            log.w(cause) { "Could not discard orphaned snapshot: $cause" }
         }
     }
 

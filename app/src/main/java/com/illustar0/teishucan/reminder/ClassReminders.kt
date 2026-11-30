@@ -96,6 +96,7 @@ class ClassReminders @Inject constructor(
             val upcoming = saved.dismissed.filterTo(HashSet()) { it.startsAt.date >= today }
             saved.copy(dismissed = upcoming + id)
         }
+        log.i { "Dismissed class reminder for ${id.tag}" }
     }
 
     /** 在应用进程的生命周期内，每当开关、课表或置顶选择变化就对齐一次。进程启动时调用一次。 */
@@ -120,6 +121,10 @@ class ClassReminders @Inject constructor(
         }
         notifications.show(schedule.reminders, now, leadTime.minutes)
         scheduleSync(schedule.nextChangeAt)
+        log.i {
+            val nextSync = schedule.nextChangeAt?.let { "next sync at $it" } ?: "no next sync"
+            "Synced class reminders: ${schedule.reminders.size} active, $nextSync"
+        }
     }
 
     /**
@@ -140,6 +145,7 @@ class ClassReminders @Inject constructor(
             AlarmManagerCompat.setExactAndAllowWhileIdle(alarmManager, type, triggerAtMillis, operation)
         } else {
             AlarmManagerCompat.setAndAllowWhileIdle(alarmManager, type, triggerAtMillis, operation)
+            log.i { "Scheduled inexact class reminder sync: exact alarms not allowed" }
         }
     }
 

@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.di.ApplicationScope
 import com.illustar0.teishucan.domain.ClassOccurrenceId
 import dagger.hilt.android.AndroidEntryPoint
@@ -16,6 +17,8 @@ private const val ActionSync = "com.illustar0.teishucan.action.SYNC_CLASS_REMIND
 private const val ActionDismiss = "com.illustar0.teishucan.action.DISMISS_CLASS_REMINDER"
 private const val ExtraClassId = "classId"
 private const val ExtraStartsAt = "startsAt"
+
+private val log = Logger.withTag("TeishuCan.ClassReminder")
 
 /**
  * 应用进程不在时替 [ClassReminders] 接住时间与系统状态的推移：闹钟到点、开机、应用更新、用户调了时钟、切换了语言
@@ -31,6 +34,7 @@ class ClassReminderReceiver : BroadcastReceiver() {
     lateinit var scope: CoroutineScope
 
     override fun onReceive(context: Context, intent: Intent) {
+        log.i { "Received ${intent.action}" }
         val dismissedId = if (intent.action == ActionDismiss) intent.occurrenceId() else null
         val pendingResult = goAsync()
         scope.launch {

@@ -11,6 +11,7 @@ import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.MainActivity
 import com.illustar0.teishucan.R
 import com.illustar0.teishucan.domain.ClassOccurrenceId
@@ -23,6 +24,8 @@ import kotlin.time.Instant
 import kotlinx.datetime.toJavaLocalTime
 
 internal const val ClassReminderChannelId = "class_reminders"
+
+private val log = Logger.withTag("TeishuCan.ClassReminder")
 
 /** 每次课的通知以 [tag] 区分，id 都相同。 */
 private const val NotificationId = 1
@@ -49,6 +52,7 @@ internal class ClassReminderNotifications(private val context: Context) {
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
         ) {
+            log.i { "Skipped posting ${reminders.size} class reminders: notification permission not granted" }
             return
         }
         val localizedContext = ContextCompat.getContextForLanguage(context)

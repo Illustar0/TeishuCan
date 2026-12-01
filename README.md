@@ -19,6 +19,12 @@
 
 ## 截图
 
+![首页与课表](docs/screenshots/01_home_and_schedule.png)
+
+![服务、教务与空闲教室](docs/screenshots/02_services_and_classrooms.png)
+
+![校园生活与设置](docs/screenshots/03_campus_and_settings.png)
+
 ## 下载与使用
 
 ### 安装

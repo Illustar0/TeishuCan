@@ -301,6 +301,7 @@
     <string name="settings_login">ログイン</string>
     <string name="settings_login_summary">ログインして時間割やカード情報を同期します</string>
     <string name="settings_logout">ログアウト</string>
+    <string name="login_cas_notice">鄭州大学統合認証（CAS）アカウントでログイン</string>
     <string name="login_account">アカウント</string>
     <string name="login_password">パスワード</string>
     <string name="login_submitting">ログイン中…</string>

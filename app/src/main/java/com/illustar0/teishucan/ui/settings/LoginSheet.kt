@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.password
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.sensitiveContent
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CreatePasswordRequest
 import androidx.credentials.CredentialManager
@@ -234,6 +235,11 @@ private fun CredentialsPage(
     val isSavedPasswordLogin = attempt.activeAction == LoginAction.SavedPasswordLogin
 
     Column {
+        LoginHelperText(
+            text = stringResource(R.string.login_cas_notice),
+            topPadding = 0.dp,
+            bottomPadding = 12.dp,
+        )
         TextField(
             state = attempt.account,
             modifier = Modifier
@@ -427,6 +433,8 @@ private fun PasswordManagerFeedbackText(feedback: PasswordManagerFeedback?) {
 private fun LoginHelperText(
     text: String,
     color: Color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+    topPadding: Dp = 8.dp,
+    bottomPadding: Dp = 0.dp,
 ) {
     Text(
         text = text,
@@ -434,7 +442,8 @@ private fun LoginHelperText(
             PaddingValues(
                 start = TextFieldDefaults.InsideMargin.width,
                 end = TextFieldDefaults.InsideMargin.width,
-                top = 8.dp,
+                top = topPadding,
+                bottom = bottomPadding,
             ),
         ),
         style = MiuixTheme.textStyles.footnote1,

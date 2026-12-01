@@ -171,7 +171,7 @@ internal class EncryptedSerializer<T>(
     } catch (cause: GeneralSecurityException) {
         throw CorruptionException("Cannot decrypt the stored data", cause)
     } catch (cause: ProviderException) {
-        // Android KeyStore 的硬件实现以 ProviderException 报告解密失败。
+        // Android Keystore 的硬件实现以 ProviderException 报告解密失败。
         throw CorruptionException("Cannot decrypt the stored data", cause)
     }
 }

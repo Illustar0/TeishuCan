@@ -34,7 +34,7 @@ internal data class StoredSession(
 }
 
 /**
- * 把会话保存在 DataStore 中，内容用 Android KeyStore 里的 AES-256-GCM 密钥加密。
+ * 把会话保存在 DataStore 中，内容用 Android Keystore 里的 AES-256-GCM 密钥加密。
  *
  * 密钥不能导出，备份或迁移到别的设备的密文也就无法解密，所以该文件不在备份白名单里。
  */

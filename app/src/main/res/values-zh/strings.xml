@@ -299,7 +299,7 @@
     <string name="login_use_saved_password">通过密码管理器登录</string>
     <string name="login_no_saved_password">未找到已保存的密码</string>
     <string name="login_saved_password_unavailable">无法读取已保存的密码，请手动登录</string>
-    <string name="login_credentials_notice">您的账户与密码将会存储在本地以刷新 Token。它将受到 Android 系统 KeyStore 的保护。</string>
+    <string name="login_credentials_notice">您的账户与密码将会存储在本地以刷新 Token。它将受到 Android 系统 Keystore 的保护。</string>
     <string name="mfa_title">手机验证</string>
     <string name="mfa_code">验证码</string>
     <string name="mfa_send">获取验证码</string>

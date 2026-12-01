@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  只备份用户自己的设置，其余一律不备份：登录会话的密钥留在本机 KeyStore 里，别处解不开；
+  只备份用户自己的设置，其余一律不备份：登录会话的密钥留在本机 Keystore 里，别处解不开；
   快照、统计标识等也只对本机有意义。新增想备份的文件时要加进这里和 backup_rules.xml。
 -->
 <data-extraction-rules>

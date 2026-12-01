@@ -278,7 +278,10 @@ private fun LoginPromptCard(onClick: () -> Unit) {
     LeadCard(icon = MiuixIcons.ContactsCircle, onClick = onClick) {
         LeadTitle(stringResource(R.string.home_login_title))
         Spacer(modifier = Modifier.height(2.dp))
-        LeadDescription(stringResource(R.string.home_login_summary))
+        LeadDescription(
+            text = stringResource(R.string.home_login_summary),
+            maxLines = Int.MAX_VALUE,
+        )
     }
 }
 
@@ -344,13 +347,16 @@ private fun LeadTitle(text: AnnotatedString) {
 }
 
 @Composable
-private fun LeadDescription(text: String) {
+private fun LeadDescription(
+    text: String,
+    maxLines: Int = 1,
+) {
     Text(
         text = text,
         style = MiuixTheme.textStyles.body2,
         fontWeight = FontWeight.Medium,
         color = MiuixTheme.colorScheme.onSurface.copy(alpha = LeadDescriptionAlpha),
-        maxLines = 1,
+        maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
     )
 }

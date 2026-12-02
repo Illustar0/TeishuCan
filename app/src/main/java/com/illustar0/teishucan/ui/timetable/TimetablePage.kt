@@ -23,6 +23,7 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -49,6 +50,7 @@ import com.illustar0.teishucan.domain.ThemeSettings
 import com.illustar0.teishucan.domain.TimetableEntry
 import com.illustar0.teishucan.domain.TimetableTerm
 import com.illustar0.teishucan.domain.TimetableWeek
+import com.illustar0.teishucan.domain.lessonsForExport
 import com.illustar0.teishucan.ui.component.DateSkeleton
 import com.illustar0.teishucan.ui.component.DateWithYearSkeleton
 import com.illustar0.teishucan.ui.component.EntryStack
@@ -92,6 +94,7 @@ import top.yukonga.miuix.kmp.icon.extended.ChevronBackward
 import top.yukonga.miuix.kmp.icon.extended.ChevronForward
 import top.yukonga.miuix.kmp.icon.extended.Filter
 import top.yukonga.miuix.kmp.icon.extended.Reset
+import top.yukonga.miuix.kmp.icon.extended.Share
 import top.yukonga.miuix.kmp.menu.OverlayIconDropdownMenu
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -113,6 +116,7 @@ data class TimetableState(
     val status: TimetableStatus = TimetableStatus.NotFetched,
     val isRefreshing: Boolean = false,
     val conflictChoices: List<ConflictChoice> = emptyList(),
+    val export: TimetableExportUiState = TimetableExportUiState(),
 )
 
 @Composable
@@ -122,6 +126,7 @@ fun TimetablePage(
     onTermSelect: (TimetableTerm) -> Unit,
     onPutInFront: (conflict: List<TimetableEntry>, front: TimetableEntry) -> Unit,
     bottomPadding: Dp,
+    exportCallbacks: TimetableExportSheetCallbacks = TimetableExportSheetCallbacks.Empty,
 ) {
     val today = state.today
     val scrollBehavior = MiuixScrollBehavior()
@@ -148,6 +153,23 @@ fun TimetablePage(
     var weekSwitcherHeight by remember { mutableStateOf(0.dp) }
     var openedStack by remember { mutableStateOf<EntryStack?>(null) }
     var isWeekPickerOpen by remember(term?.id) { mutableStateOf(false) }
+    val defaultCalendarName = stringResource(R.string.destination_timetable)
+    val exportSheetState = remember(state.export.isSheetOpen, readyTerm?.id) {
+        if (state.export.isSheetOpen && readyTerm != null) {
+            TimetableExportSheetState(
+                initialCustomName = state.export.settings.resolvedCustomCalendarName(defaultCalendarName),
+                initialColor = state.export.settings.customCalendarColor,
+            )
+        } else {
+            null
+        }
+    }
+    val exportedLessonCount = remember(readyTerm, state.conflictChoices, state.export.settings.onlyPinned) {
+        readyTerm?.lessonsForExport(
+            conflictChoices = state.conflictChoices,
+            onlyPinned = state.export.settings.onlyPinned,
+        )?.size ?: 0
+    }
     val selectedWeek = weeks.getOrNull(pagerState.targetPage)
     val activeCurrentWeek = remember(weeks, today) { currentWeek(weeks, today) }
     val isBackToCurrentVisible = readyTerm != null &&
@@ -169,6 +191,15 @@ fun TimetablePage(
                     color = containerColor,
                     subtitle = term?.let { termName(it) }.orEmpty(),
                     actions = {
+                        if (readyTerm != null) {
+                            IconButton(onClick = exportCallbacks.onOpenSheet) {
+                                Icon(
+                                    imageVector = MiuixIcons.Share,
+                                    contentDescription = stringResource(R.string.timetable_export_title),
+                                    tint = MiuixTheme.colorScheme.onBackground,
+                                )
+                            }
+                        }
                         if (term != null) {
                             TermMenu(
                                 terms = state.terms,
@@ -288,6 +319,13 @@ fun TimetablePage(
             },
             onDismissRequest = { isWeekPickerOpen = false },
         )
+        TimetableExportSheet(
+            sheetState = exportSheetState,
+            termLabel = term?.let { termName(it) }.orEmpty(),
+            lessonCount = exportedLessonCount,
+            exportState = state.export,
+            callbacks = exportCallbacks,
+        )
     }
 }
 
@@ -352,7 +390,8 @@ private fun WeekPager(
 }
 
 @Composable
-private fun termName(term: TimetableTerm): String =
+@ReadOnlyComposable
+internal fun termName(term: TimetableTerm): String =
     stringResource(R.string.timetable_term_name, term.schoolYear, term.number)
 
 @Composable

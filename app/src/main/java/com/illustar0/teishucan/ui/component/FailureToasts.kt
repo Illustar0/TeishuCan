@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.illustar0.teishucan.R
 import com.illustar0.teishucan.concurrency.PendingFailure
+import com.illustar0.teishucan.data.CalendarSyncException
 import com.illustar0.teishucan.data.LogExportException
 import com.illustar0.teishucan.data.UpdateCheckException
 import com.illustar0.teishucan.data.UpdateChecksumMismatchException
@@ -51,6 +52,8 @@ private val Exception.messageRes: Int?
 
         is UpdateDownloadException -> R.string.about_update_download_failed
         is LogExportException -> R.string.settings_about_export_logs_failed
+        is CalendarSyncException -> R.string.timetable_export_calendar_failed
+        is IcsExportException -> R.string.timetable_export_ics_failed
         is CampusRequestException -> when (feature) {
             CampusFeature.Account -> R.string.login_failed
             CampusFeature.Profile -> R.string.profile_refresh_failed
@@ -63,3 +66,5 @@ private val Exception.messageRes: Int?
 
         else -> null
     }
+
+class IcsExportException(cause: Throwable) : Exception(cause)

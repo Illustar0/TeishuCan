@@ -142,7 +142,7 @@ class AppUpdateRepository internal constructor(
     private val checkMutex = Mutex()
     private val downloadLock = Any()
     private val checkTracker = RefreshTracker()
-    private var inFlightCheck: Deferred<AppRelease?>? = null
+    private var inFlightCheck: Deferred<Result<AppRelease?>>? = null
     private var downloadJob: Job? = null
 
     private val mutableDownload = MutableStateFlow<UpdateDownload?>(null)
@@ -178,9 +178,14 @@ class AppUpdateRepository internal constructor(
         val eligible = current.manifest?.toEligibleReleaseOrNull()
         if (current.manifest != null && eligible == null) {
             clearStaleCachedManifest()
+            cleanupObsoleteFiles(keepVersion = null)
         }
-        cleanupObsoleteFiles(keepVersion = eligible?.version)
-        if (!isStaleTimestamp(current.checkedAt, clock.now(), AutomaticCheckInterval)) return
+        if (!isStaleTimestamp(current.checkedAt, clock.now(), AutomaticCheckInterval)) {
+            if (current.manifest != null || current.checkedAt != null) {
+                cleanupObsoleteFiles(keepVersion = eligible?.version)
+            }
+            return
+        }
         log.i { "Checking stale update state: app entered foreground" }
         try {
             checkForUpdate()
@@ -188,6 +193,7 @@ class AppUpdateRepository internal constructor(
             throw cause
         } catch (_: Exception) {
             // 自动检查失败不打扰用户，保留上次已知结果并在下次进入前台时重试。
+            cleanupPartFiles()
         }
     }
 
@@ -195,10 +201,18 @@ class AppUpdateRepository internal constructor(
     suspend fun checkForUpdate(): AppRelease? {
         val deferred = checkMutex.withLock {
             inFlightCheck?.takeIf { it.isActive } ?: scope.async {
-                checkTracker.track { fetchAndCacheUpdate() }
+                checkTracker.track {
+                    try {
+                        Result.success(fetchAndCacheUpdate())
+                    } catch (cause: CancellationException) {
+                        throw cause
+                    } catch (cause: Exception) {
+                        Result.failure(cause)
+                    }
+                }
             }.also { inFlightCheck = it }
         }
-        return deferred.await()
+        return deferred.await().getOrThrow()
     }
 
     suspend fun checkForUpdate(
@@ -277,7 +291,12 @@ class AppUpdateRepository internal constructor(
         }
         val checkedAt = clock.now()
         try {
-            cacheStore.update { UpdateCheckCache(checkedAt = checkedAt, manifest = manifest.takeIf { release != null }) }
+            cacheStore.update {
+                UpdateCheckCache(
+                    checkedAt = checkedAt,
+                    manifest = manifest.takeIf { release != null },
+                )
+            }
         } catch (cause: IOException) {
             log.w(cause) { "Could not save update check cache: $cause" }
         }
@@ -329,6 +348,16 @@ class AppUpdateRepository internal constructor(
                 if (mutableDownload.value?.version != keepVersion) {
                     mutableDownload.value = null
                 }
+            }
+        }
+    }
+
+    private suspend fun cleanupPartFiles() = withContext(ioDispatcher) {
+        val isDownloading = synchronized(downloadLock) { downloadJob?.isActive == true }
+        if (isDownloading || !updatesDir.isDirectory) return@withContext
+        updatesDir.listFiles()?.forEach { file ->
+            if (file.name.endsWith(PartFileSuffix) && file.delete()) {
+                log.i { "Deleted obsolete cached update file ${file.name}" }
             }
         }
     }

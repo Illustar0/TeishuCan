@@ -34,6 +34,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.security.MessageDigest
+import java.time.LocalDate
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -50,7 +51,10 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 private val log = Logger.withTag("TeishuCan.Update")
@@ -58,6 +62,7 @@ private val log = Logger.withTag("TeishuCan.Update")
 private const val DownloadBufferBytes = 64 * 1024
 private const val PercentScale = 100
 private const val UpdateCacheDirectoryName = "updates"
+private const val UpdateCheckCacheFileName = "update_check_cache.json"
 private const val PartFileSuffix = ".part"
 private const val ApkFileSuffix = ".apk"
 private const val Sha256Algorithm = "SHA-256"
@@ -76,8 +81,14 @@ sealed interface UpdateDownloadEvent {
     data class Failed(val cause: Exception) : UpdateDownloadEvent
 }
 
+@Serializable
+internal data class UpdateCheckCache(
+    val automaticCheckDate: String? = null,
+    val availableForKey: String? = null,
+)
+
 /**
- * 负责通过 Ktor 拉取 `latest.json` 更新清单、校验 SemVer 并按 ABI 流式下载 APK。
+ * 负责通过 Ktor 拉取 `latest.json` 更新清单、校验 SemVer、按 ABI 流式下载 APK 并管理每日自动检查缓存。
  *
  * 下载任务运行在应用级 [scope] 中，离开关于页不会中断下载。
  */
@@ -85,6 +96,7 @@ sealed interface UpdateDownloadEvent {
 class AppUpdateRepository internal constructor(
     private val httpClient: HttpClient,
     private val preferencesFlow: Flow<AppPreferences>,
+    private val cacheStore: JsonDataStore<UpdateCheckCache>,
     private val updatesDir: File,
     private val supportedAbis: () -> List<String>,
     private val installedVersion: () -> String,
@@ -96,11 +108,17 @@ class AppUpdateRepository internal constructor(
         @ApplicationContext context: Context,
         httpClient: HttpClient,
         preferences: AppPreferencesRepository,
+        stores: JsonDataStoreFactory,
         @ApplicationScope scope: CoroutineScope,
         @IoDispatcher ioDispatcher: CoroutineDispatcher,
     ) : this(
         httpClient = httpClient,
         preferencesFlow = preferences.preferences,
+        cacheStore = stores.create(
+            name = UpdateCheckCacheFileName,
+            defaultValue = UpdateCheckCache(),
+            serializer = UpdateCheckCache.serializer(),
+        ),
         updatesDir = File(context.cacheDir, UpdateCacheDirectoryName),
         supportedAbis = { Build.SUPPORTED_ABIS.toList() },
         installedVersion = { BuildConfig.VERSION_NAME },
@@ -108,11 +126,37 @@ class AppUpdateRepository internal constructor(
         ioDispatcher = ioDispatcher,
     )
 
+    private val autoCheckMutex = Mutex()
     private val mutableDownload = MutableStateFlow<UpdateDownload?>(null)
     val downloadState: StateFlow<UpdateDownload?> = mutableDownload.asStateFlow()
 
     private val mutableEvents = MutableSharedFlow<UpdateDownloadEvent>(extraBufferCapacity = 1)
     val downloadEvents: SharedFlow<UpdateDownloadEvent> = mutableEvents.asSharedFlow()
+
+    /** 当天首次进入时认领自动检查配额，避免同一自然日重复请求。 */
+    suspend fun claimAutomaticCheck(date: LocalDate): Boolean = autoCheckMutex.withLock {
+        val dateKey = date.toString()
+        val current = cacheStore.data.first()
+        if (current.automaticCheckDate == dateKey) return false
+        try {
+            cacheStore.update { it.copy(automaticCheckDate = dateKey) }
+        } catch (cause: IOException) {
+            log.w(cause) { "Could not persist automatic update check date: $cause" }
+        }
+        true
+    }
+
+    suspend fun cachedUpdateAvailable(date: LocalDate): Boolean =
+        cacheStore.data.first().availableForKey == availabilityKey(date)
+
+    suspend fun cacheAvailability(date: LocalDate, isAvailable: Boolean) {
+        val nextKey = if (isAvailable) availabilityKey(date) else null
+        try {
+            cacheStore.update { it.copy(availableForKey = nextKey) }
+        } catch (cause: IOException) {
+            log.w(cause) { "Could not persist update availability cache: $cause" }
+        }
+    }
 
     /** 拉取并解析最新正式版清单；当远端 SemVer 严格高于本机版本时返回 [AppRelease]，否则返回 `null`。 */
     suspend fun checkForUpdate(): AppRelease? {
@@ -319,6 +363,8 @@ class AppUpdateRepository internal constructor(
         if (asset.sha256.isBlank()) return false
         return sha256Of(file).equals(asset.sha256, ignoreCase = true)
     }
+
+    private fun availabilityKey(date: LocalDate): String = "$date/${installedVersion()}"
 }
 
 private fun ensureSecureSuccess(response: HttpResponse) {

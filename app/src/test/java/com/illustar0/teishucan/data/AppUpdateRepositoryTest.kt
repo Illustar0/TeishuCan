@@ -15,6 +15,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import java.io.IOException
 import java.security.MessageDigest
+import java.time.LocalDate
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -40,15 +42,23 @@ class AppUpdateRepositoryTest {
         installedVersion: String = "0.1.0",
         supportedAbis: List<String> = listOf("arm64-v8a", "armeabi-v7a"),
         scope: CoroutineScope,
-    ): AppUpdateRepository = AppUpdateRepository(
-        httpClient = HttpClient(engine),
-        preferencesFlow = MutableStateFlow(preferences),
-        updatesDir = temporaryFolder.root.resolve("updates"),
-        supportedAbis = { supportedAbis },
-        installedVersion = { installedVersion },
-        scope = scope,
-        ioDispatcher = Dispatchers.IO,
-    )
+    ): AppUpdateRepository {
+        val cacheStore = JsonDataStore(
+            file = temporaryFolder.root.resolve("cache_${System.nanoTime()}.json"),
+            serializer = JsonSerializer(UpdateCheckCache(), UpdateCheckCache.serializer()),
+            scope = scope,
+        )
+        return AppUpdateRepository(
+            httpClient = HttpClient(engine),
+            preferencesFlow = MutableStateFlow(preferences),
+            cacheStore = cacheStore,
+            updatesDir = temporaryFolder.root.resolve("updates"),
+            supportedAbis = { supportedAbis },
+            installedVersion = { installedVersion },
+            scope = scope,
+            ioDispatcher = Dispatchers.IO,
+        )
+    }
 
     @Test
     fun checkForUpdate_newerManifestViaProxy_selectsMatchingAbiAsset() = runTest {
@@ -207,6 +217,41 @@ class AppUpdateRepositoryTest {
             val remaining = temporaryFolder.root.resolve("updates").listFiles().orEmpty()
             assertTrue(remaining.isEmpty())
         }
+    }
+
+    @Test
+    fun automaticCheckCache_claimsOncePerDayAndInvalidatesOnVersionChange() = runTest {
+        val engine = MockEngine { respondError(HttpStatusCode.NotFound) }
+        val cacheFile = temporaryFolder.root.resolve("daily_cache.json")
+        val cacheStore = JsonDataStore(
+            file = cacheFile,
+            serializer = JsonSerializer(UpdateCheckCache(), UpdateCheckCache.serializer()),
+            scope = backgroundScope,
+        )
+        var installed = "0.1.0"
+        val repo = AppUpdateRepository(
+            httpClient = HttpClient(engine),
+            preferencesFlow = MutableStateFlow(AppPreferences()),
+            cacheStore = cacheStore,
+            updatesDir = temporaryFolder.root.resolve("updates"),
+            supportedAbis = { listOf("arm64-v8a") },
+            installedVersion = { installed },
+            scope = backgroundScope,
+            ioDispatcher = Dispatchers.IO,
+        )
+        val day1 = LocalDate.of(2026, 12, 2)
+        val day2 = LocalDate.of(2026, 12, 3)
+
+        assertTrue(repo.claimAutomaticCheck(day1))
+        assertFalse(repo.claimAutomaticCheck(day1))
+        assertTrue(repo.claimAutomaticCheck(day2))
+
+        repo.cacheAvailability(day2, isAvailable = true)
+        assertTrue(repo.cachedUpdateAvailable(day2))
+        assertFalse(repo.cachedUpdateAvailable(day1))
+
+        installed = "0.2.0"
+        assertFalse(repo.cachedUpdateAvailable(day2))
     }
 
     private fun sha256Hex(bytes: ByteArray): String =

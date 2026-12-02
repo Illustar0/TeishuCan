@@ -35,7 +35,6 @@ data class AboutUpdateUiState(
 sealed interface AboutUpdateEvent {
     data object UpToDate : AboutUpdateEvent
     data object CheckFailed : AboutUpdateEvent
-    data object AssetUnavailable : AboutUpdateEvent
     data class DownloadFailed(val detail: String) : AboutUpdateEvent
 }
 
@@ -68,8 +67,6 @@ class AboutViewModel @Inject constructor(
         viewModelScope.launch {
             updates.downloadEvents.collect { event ->
                 when (event) {
-                    is UpdateDownloadEvent.Finished -> Unit
-                    UpdateDownloadEvent.AssetUnavailable -> mutableEvents.emit(AboutUpdateEvent.AssetUnavailable)
                     is UpdateDownloadEvent.Failed -> {
                         val detail = event.cause.message ?: event.cause.javaClass.simpleName
                         mutableEvents.emit(AboutUpdateEvent.DownloadFailed(detail))
@@ -97,6 +94,7 @@ class AboutViewModel @Inject constructor(
 
     fun startDownload() {
         val release = dialogRelease.value ?: return
+        if (release.asset == null) return
         updates.startDownload(release)
     }
 

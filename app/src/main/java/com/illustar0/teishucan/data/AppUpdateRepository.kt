@@ -71,15 +71,11 @@ private const val Sha256Algorithm = "SHA-256"
 
 private val ManifestJson = Json { ignoreUnknownKeys = true }
 
-class UpdateAssetUnavailableException : IOException("No matching APK asset found for this device")
-
 class UpdateChecksumMismatchException(expected: String, actual: String) :
     IOException("APK SHA-256 mismatch: expected=$expected, actual=$actual")
 
-/** 应用内下载任务结束时的单次事件。 */
+/** 应用内下载任务失败时的单次事件。 */
 sealed interface UpdateDownloadEvent {
-    data class Finished(val version: String, val file: File) : UpdateDownloadEvent
-    data object AssetUnavailable : UpdateDownloadEvent
     data class Failed(val cause: Exception) : UpdateDownloadEvent
 }
 
@@ -215,14 +211,9 @@ class AppUpdateRepository internal constructor(
                     )
                 }
                 mutableDownload.value = UpdateDownload.Ready(version = release.version, file = file)
-                mutableEvents.emit(UpdateDownloadEvent.Finished(release.version, file))
             } catch (cause: CancellationException) {
                 mutableDownload.value = null
                 throw cause
-            } catch (cause: UpdateAssetUnavailableException) {
-                log.w(cause) { "Update asset unavailable for ${release.version}" }
-                mutableDownload.value = null
-                mutableEvents.emit(UpdateDownloadEvent.AssetUnavailable)
             } catch (cause: Exception) {
                 log.e(cause) { "Update download failed for ${release.version}: $cause" }
                 mutableDownload.value = null
@@ -238,7 +229,7 @@ class AppUpdateRepository internal constructor(
         customProxyUrl: String,
         onProgress: suspend (Float?) -> Unit,
     ): File = withContext(ioDispatcher) {
-        val asset = release.asset ?: throw UpdateAssetUnavailableException()
+        val asset = requireNotNull(release.asset) { "Missing APK asset for ${release.version}" }
         if (!updatesDir.exists() && !updatesDir.mkdirs()) {
             throw IOException("Could not create update cache directory: $updatesDir")
         }

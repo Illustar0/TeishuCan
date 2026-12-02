@@ -196,7 +196,6 @@ fun AboutRoute(
             val message = when (event) {
                 AboutUpdateEvent.UpToDate -> resources.getString(R.string.settings_about_update_none)
                 AboutUpdateEvent.CheckFailed -> resources.getString(R.string.settings_about_update_check_failed)
-                AboutUpdateEvent.AssetUnavailable -> resources.getString(R.string.about_update_apk_unavailable)
                 is AboutUpdateEvent.DownloadFailed ->
                     resources.getString(R.string.about_update_download_failed, event.detail)
             }
@@ -522,36 +521,59 @@ private fun UpdateReleaseDialog(
                     )
                 }
             }
+            val canDownloadInApp = shownRelease.asset != null || readyFile != null
+            if (!canDownloadInApp) {
+                Text(
+                    text = stringResource(R.string.about_update_apk_unavailable),
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+            }
             val primaryLabel = when {
                 inProgress != null -> inProgress.progress?.let { "${(it * PercentScale).toInt()}%" }
                     ?: stringResource(R.string.about_update_downloading)
                 readyFile != null -> stringResource(R.string.about_update_install)
                 else -> stringResource(R.string.about_update_download)
             }
+            val hasReleaseUrl = isHttpsUrl(shownRelease.releaseUrl)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(ActionButtonSpacing),
             ) {
-                if (isHttpsUrl(shownRelease.releaseUrl) && !isDownloading) {
+                if (hasReleaseUrl && !isDownloading) {
                     TextButton(
                         text = stringResource(R.string.about_update_open_release),
                         onClick = { uriHandler.tryOpenUri(shownRelease.releaseUrl) },
                         modifier = Modifier.weight(1f),
+                        colors = if (canDownloadInApp) {
+                            ButtonDefaults.textButtonColors()
+                        } else {
+                            ButtonDefaults.textButtonColorsPrimary()
+                        },
                     )
                 }
-                TextButton(
-                    text = primaryLabel,
-                    onClick = {
-                        if (readyFile != null) {
-                            onInstallApk(readyFile)
-                        } else {
-                            onStartDownload()
-                        }
-                    },
-                    modifier = Modifier.weight(1f),
-                    enabled = !isDownloading,
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                )
+                if (canDownloadInApp) {
+                    TextButton(
+                        text = primaryLabel,
+                        onClick = {
+                            if (readyFile != null) {
+                                onInstallApk(readyFile)
+                            } else {
+                                onStartDownload()
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                        enabled = !isDownloading,
+                        colors = ButtonDefaults.textButtonColorsPrimary(),
+                    )
+                } else if (!hasReleaseUrl) {
+                    TextButton(
+                        text = stringResource(R.string.settings_about_open_source_licenses_close),
+                        onClick = onDismissRequest,
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.textButtonColorsPrimary(),
+                    )
+                }
             }
         }
     }

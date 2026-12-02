@@ -76,6 +76,11 @@ jobs:
           echo "::error::Packaged versionName ${{ needs.package.outputs.version }} does not match ${{ needs.prepare.outputs.version }}."
           exit 1
 
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
       - uses: actions/download-artifact@v8
         with:
           pattern: ${{ needs.package.outputs.artifact-pattern }}
@@ -86,11 +91,24 @@ jobs:
         with:
           name: release-notes
 
+      - name: Generate update manifest
+        run: |
+          .github/scripts/generate-latest-manifest.sh \
+            dist \
+            "${{ github.repository }}" \
+            "${{ needs.prepare.outputs.tag }}" \
+            "${{ needs.prepare.outputs.version }}" \
+            "${{ needs.package.outputs.version-code }}" \
+            release-notes.md \
+            dist/latest.json
+
       - uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ needs.prepare.outputs.tag }}
           target_commitish: ${{ github.sha }}
           name: ${{ needs.prepare.outputs.tag }}
           body_path: release-notes.md
-          files: dist/*.apk
+          files: |
+            dist/*.apk
+            dist/latest.json
           fail_on_unmatched_files: true

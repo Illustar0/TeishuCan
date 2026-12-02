@@ -7,6 +7,7 @@ import com.illustar0.teishucan.domain.ColorSpec
 import com.illustar0.teishucan.domain.ConflictChoice
 import com.illustar0.teishucan.domain.ElectricityMeter
 import com.illustar0.teishucan.domain.ExternalLinkMode
+import com.illustar0.teishucan.domain.GithubUpdateChannel
 import com.illustar0.teishucan.domain.MeterLocation
 import com.illustar0.teishucan.domain.PaletteStyle
 import com.illustar0.teishucan.domain.PredictiveBackAnimation
@@ -35,7 +36,8 @@ class StoredFormatTest {
     fun decode_appPreferencesSample_returnsSavedPreferences() {
         val json = """
             {"startDestination":"Timetable","externalLinkMode":"SystemBrowser",
-             "isDiagnosticsEnabled":false,"lastClassroomCampusId":42}
+             "isDiagnosticsEnabled":false,"lastClassroomCampusId":42,
+             "githubUpdateChannel":"Custom","customGithubProxyUrl":"https://proxy.example.com"}
         """
 
         val decoded = StoreJson.decodeFromString(AppPreferences.serializer(), json)
@@ -45,6 +47,8 @@ class StoredFormatTest {
             externalLinkMode = ExternalLinkMode.SystemBrowser,
             isDiagnosticsEnabled = false,
             lastClassroomCampusId = 42L,
+            githubUpdateChannel = GithubUpdateChannel.Custom,
+            customGithubProxyUrl = "https://proxy.example.com",
         )
         assertEquals(expected, decoded)
     }

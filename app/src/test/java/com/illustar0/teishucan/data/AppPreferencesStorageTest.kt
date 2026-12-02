@@ -34,6 +34,8 @@ class AppPreferencesStorageTest {
             isDiagnosticsEnabled = false,
             isFileLoggingEnabled = true,
             lastClassroomCampusId = 42L,
+            isAutoUpdateCheckEnabled = false,
+            isUpdateBadgeEnabled = false,
             githubUpdateChannel = GithubUpdateChannel.Custom,
             customGithubProxyUrl = "https://proxy.example.com/",
         )

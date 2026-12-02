@@ -29,6 +29,8 @@ data class AppPreferences(
     val isDiagnosticsEnabled: Boolean = true,
     val isFileLoggingEnabled: Boolean = false,
     val lastClassroomCampusId: Long? = null,
+    val isAutoUpdateCheckEnabled: Boolean = true,
+    val isUpdateBadgeEnabled: Boolean = true,
     val githubUpdateChannel: GithubUpdateChannel = GithubUpdateChannel.Official,
     val customGithubProxyUrl: String = "",
 )

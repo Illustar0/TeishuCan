@@ -37,6 +37,7 @@ class StoredFormatTest {
         val json = """
             {"startDestination":"Timetable","externalLinkMode":"SystemBrowser",
              "isDiagnosticsEnabled":false,"isFileLoggingEnabled":true,"lastClassroomCampusId":42,
+             "isAutoUpdateCheckEnabled":false,"isUpdateBadgeEnabled":false,
              "githubUpdateChannel":"Custom","customGithubProxyUrl":"https://proxy.example.com"}
         """
 
@@ -48,6 +49,8 @@ class StoredFormatTest {
             isDiagnosticsEnabled = false,
             isFileLoggingEnabled = true,
             lastClassroomCampusId = 42L,
+            isAutoUpdateCheckEnabled = false,
+            isUpdateBadgeEnabled = false,
             githubUpdateChannel = GithubUpdateChannel.Custom,
             customGithubProxyUrl = "https://proxy.example.com",
         )

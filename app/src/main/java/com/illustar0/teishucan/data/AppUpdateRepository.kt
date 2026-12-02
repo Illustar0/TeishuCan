@@ -58,6 +58,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -162,14 +163,19 @@ class AppUpdateRepository internal constructor(
     /** 手动检查更新或后台下载安装包失败时等待界面提示的失败。 */
     val failure = PendingFailure()
 
-    /** 应用进入前台时清理已安装过的旧安装包，并在距离上次成功核对超过 [AutomaticCheckInterval] 时静默检查更新。 */
+    /** 应用进入前台或重新开启自动检查时清理已安装过的旧安装包，并在距离上次成功核对超过 [AutomaticCheckInterval] 时静默检查更新。 */
     fun checkOnForeground(isForeground: Flow<Boolean>) {
         scope.launch {
-            isForeground.distinctUntilChanged().collect { foreground ->
-                if (foreground) {
-                    checkIfStale()
+            combine(
+                isForeground.distinctUntilChanged(),
+                preferencesFlow.map { it.isAutoUpdateCheckEnabled }.distinctUntilChanged(),
+            ) { foreground, autoCheckEnabled -> foreground to autoCheckEnabled }
+                .distinctUntilChanged()
+                .collect { (foreground, _) ->
+                    if (foreground) {
+                        checkIfStale()
+                    }
                 }
-            }
         }
     }
 
@@ -180,7 +186,8 @@ class AppUpdateRepository internal constructor(
             clearStaleCachedManifest()
             cleanupObsoleteFiles(keepVersion = null)
         }
-        if (!isStaleTimestamp(current.checkedAt, clock.now(), AutomaticCheckInterval)) {
+        val isAutoCheckEnabled = preferencesFlow.first().isAutoUpdateCheckEnabled
+        if (!isAutoCheckEnabled || !isStaleTimestamp(current.checkedAt, clock.now(), AutomaticCheckInterval)) {
             if (current.manifest != null || current.checkedAt != null) {
                 cleanupObsoleteFiles(keepVersion = eligible?.version)
             }

@@ -24,6 +24,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -50,6 +51,7 @@ class AppUpdateRepositoryTest {
     private fun createRepository(
         engine: MockEngine,
         preferences: AppPreferences = AppPreferences(),
+        preferencesFlow: Flow<AppPreferences> = MutableStateFlow(preferences),
         installedVersion: () -> String = { "0.1.0" },
         installedVersionCode: () -> Int = { 1000 },
         supportedAbis: List<String> = listOf("arm64-v8a", "armeabi-v7a"),
@@ -64,7 +66,7 @@ class AppUpdateRepositoryTest {
         )
         return AppUpdateRepository(
             httpClient = HttpClient(engine),
-            preferencesFlow = MutableStateFlow(preferences),
+            preferencesFlow = preferencesFlow,
             cacheStore = cacheStore,
             updatesDir = updatesDir,
             supportedAbis = { supportedAbis },
@@ -223,6 +225,91 @@ class AppUpdateRepositoryTest {
 
         clock.now += 25.hours
         repo.checkIfStale()
+        assertEquals(2, requestCount)
+    }
+
+    @Test
+    fun checkIfStale_autoCheckDisabled_skipsNetworkButCleansUpgradedCacheAndAllowsManualCheck() = runTest {
+        var requestCount = 0
+        val manifest = UpdateManifest(version = "0.2.0", versionCode = 1042, tag = "v0.2.0")
+        val engine = MockEngine {
+            requestCount++
+            respond(
+                content = Json.encodeToString(manifest),
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val clock = MutableClock(Instant.parse("2026-12-02T08:00:00Z"))
+        var installed = "0.1.0"
+        val updatesDir = temporaryFolder.root.resolve("updates").apply { mkdirs() }
+        val repo = createRepository(
+            engine = engine,
+            preferences = AppPreferences(isAutoUpdateCheckEnabled = false),
+            installedVersion = { installed },
+            clock = clock,
+            updatesDir = updatesDir,
+            scope = backgroundScope,
+        )
+
+        repo.checkIfStale()
+        assertEquals(0, requestCount)
+        assertFalse(repo.isUpdateAvailable.value)
+
+        assertNotNull(repo.checkForUpdate())
+        assertEquals(1, requestCount)
+        assertTrue(repo.isUpdateAvailable.first { it })
+        updatesDir.resolve("TeishuCan-0.2.0.apk").writeText("installed-apk")
+
+        installed = "0.2.0"
+        clock.now += 25.hours
+        repo.checkIfStale()
+        assertEquals(1, requestCount)
+        assertNull(repo.availableRelease.first { it == null })
+        assertFalse(updatesDir.resolve("TeishuCan-0.2.0.apk").exists())
+    }
+
+    @Test
+    fun checkOnForeground_togglingAutoCheck_skipsWhenDisabledAndChecksWhenReEnabled() = runTest {
+        var requestCount = 0
+        var remoteVersion = "0.2.0"
+        val engine = MockEngine {
+            requestCount++
+            val manifest = UpdateManifest(version = remoteVersion, versionCode = 1042, tag = "v$remoteVersion")
+            respond(
+                content = Json.encodeToString(manifest),
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val clock = MutableClock(Instant.parse("2026-12-02T08:00:00Z"))
+        var installed = "0.1.0"
+        val preferencesState = MutableStateFlow(AppPreferences(isAutoUpdateCheckEnabled = true))
+        val isForeground = MutableStateFlow(true)
+        val repo = createRepository(
+            engine = engine,
+            preferencesFlow = preferencesState,
+            installedVersion = { installed },
+            clock = clock,
+            scope = backgroundScope,
+        )
+
+        repo.checkOnForeground(isForeground)
+        assertEquals("0.2.0", repo.availableRelease.first { it != null }?.version)
+        assertEquals(1, requestCount)
+
+        preferencesState.value = AppPreferences(isAutoUpdateCheckEnabled = false)
+        isForeground.value = false
+        installed = "0.2.0"
+        remoteVersion = "0.3.0"
+        clock.now += 25.hours
+        isForeground.value = true
+
+        assertNull(repo.availableRelease.first { it == null })
+        assertEquals(1, requestCount)
+
+        preferencesState.value = AppPreferences(isAutoUpdateCheckEnabled = true)
+        assertEquals("0.3.0", repo.availableRelease.first { it?.version == "0.3.0" }?.version)
         assertEquals(2, requestCount)
     }
 

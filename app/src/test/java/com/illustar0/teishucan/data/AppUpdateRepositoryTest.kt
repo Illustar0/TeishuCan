@@ -13,13 +13,20 @@ import io.ktor.client.engine.mock.respondError
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
-import java.time.LocalDate
 import java.util.Locale
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
@@ -36,11 +43,18 @@ class AppUpdateRepositoryTest {
     @get:Rule
     val temporaryFolder = TemporaryFolder()
 
+    private class MutableClock(var now: Instant) : Clock {
+        override fun now(): Instant = now
+    }
+
     private fun createRepository(
         engine: MockEngine,
         preferences: AppPreferences = AppPreferences(),
-        installedVersion: String = "0.1.0",
+        installedVersion: () -> String = { "0.1.0" },
+        installedVersionCode: () -> Int = { 1000 },
         supportedAbis: List<String> = listOf("arm64-v8a", "armeabi-v7a"),
+        clock: Clock = MutableClock(Instant.parse("2026-12-02T00:00:00Z")),
+        updatesDir: File = temporaryFolder.root.resolve("updates"),
         scope: CoroutineScope,
     ): AppUpdateRepository {
         val cacheStore = JsonDataStore(
@@ -52,9 +66,11 @@ class AppUpdateRepositoryTest {
             httpClient = HttpClient(engine),
             preferencesFlow = MutableStateFlow(preferences),
             cacheStore = cacheStore,
-            updatesDir = temporaryFolder.root.resolve("updates"),
+            updatesDir = updatesDir,
             supportedAbis = { supportedAbis },
-            installedVersion = { installedVersion },
+            installedVersion = installedVersion,
+            installedVersionCode = installedVersionCode,
+            clock = clock,
             scope = scope,
             ioDispatcher = Dispatchers.IO,
         )
@@ -98,7 +114,7 @@ class AppUpdateRepositoryTest {
         val repo = createRepository(
             engine = engine,
             preferences = AppPreferences(githubUpdateChannel = GithubUpdateChannel.Proxy7ed),
-            installedVersion = "0.1.0",
+            installedVersion = { "0.1.0" },
             scope = backgroundScope,
         )
 
@@ -109,11 +125,12 @@ class AppUpdateRepositoryTest {
         assertEquals("0.2.0", release?.version)
         assertEquals("v0.2.0", release?.displayTag)
         assertEquals("arm64-v8a", release?.asset?.abi)
+        assertTrue(repo.isUpdateAvailable.first { it })
     }
 
     @Test
     fun checkForUpdate_devBuildAheadOfRelease_returnsNull() = runTest {
-        val manifest = UpdateManifest(version = "0.2.0", tag = "v0.2.0")
+        val manifest = UpdateManifest(version = "0.2.0", versionCode = 1020, tag = "v0.2.0")
         val engine = MockEngine {
             respond(
                 content = Json.encodeToString(manifest),
@@ -123,24 +140,117 @@ class AppUpdateRepositoryTest {
         }
         val repo = createRepository(
             engine = engine,
-            installedVersion = "0.3.0-dev.3+gabc1234",
+            installedVersion = { "0.3.0-dev.3+gabc1234" },
             scope = backgroundScope,
         )
 
         assertNull(repo.checkForUpdate())
+        assertFalse(repo.isUpdateAvailable.value)
     }
 
     @Test
-    fun checkForUpdate_httpError_throwsIoException() = runTest {
-        val engine = MockEngine { respondError(HttpStatusCode.ServiceUnavailable) }
+    fun checkForUpdate_httpError_preservesPreviouslyCachedRelease() = runTest {
+        var shouldFail = false
+        val manifest = UpdateManifest(version = "0.2.0", versionCode = 1042, tag = "v0.2.0")
+        val engine = MockEngine {
+            if (shouldFail) {
+                respondError(HttpStatusCode.ServiceUnavailable)
+            } else {
+                respond(
+                    content = Json.encodeToString(manifest),
+                    status = HttpStatusCode.OK,
+                    headers = headersOf(HttpHeaders.ContentType, "application/json"),
+                )
+            }
+        }
         val repo = createRepository(engine = engine, scope = backgroundScope)
 
+        assertNotNull(repo.checkForUpdate())
+        assertTrue(repo.isUpdateAvailable.first { it })
+
+        shouldFail = true
         try {
             repo.checkForUpdate()
             fail("Expected IOException")
         } catch (expected: IOException) {
             assertTrue(expected.message.orEmpty().contains("503"))
         }
+        assertEquals("0.2.0", repo.availableRelease.value?.version)
+    }
+
+    @Test
+    fun checkIfStale_throttlesWithinIntervalAndCleansInstalledApkAfterUpgrade() = runTest {
+        var requestCount = 0
+        val manifest = UpdateManifest(version = "0.2.0", versionCode = 1042, tag = "v0.2.0")
+        val engine = MockEngine {
+            requestCount++
+            respond(
+                content = Json.encodeToString(manifest),
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val clock = MutableClock(Instant.parse("2026-12-02T08:00:00Z"))
+        var installed = "0.1.0"
+        val updatesDir = temporaryFolder.root.resolve("updates").apply {
+            mkdirs()
+            resolve("TeishuCan-0.2.0.apk").writeText("installed-apk")
+            resolve("TeishuCan-0.2.0.apk.part").writeText("stale-part")
+        }
+        val repo = createRepository(
+            engine = engine,
+            installedVersion = { installed },
+            clock = clock,
+            updatesDir = updatesDir,
+            scope = backgroundScope,
+        )
+
+        repo.checkIfStale()
+        assertEquals(1, requestCount)
+        assertTrue(repo.isUpdateAvailable.first { it })
+        assertFalse(updatesDir.resolve("TeishuCan-0.2.0.apk.part").exists())
+        assertTrue(updatesDir.resolve("TeishuCan-0.2.0.apk").exists())
+
+        clock.now += 2.hours
+        repo.checkIfStale()
+        assertEquals(1, requestCount)
+
+        installed = "0.2.0"
+        repo.checkIfStale()
+        assertEquals(1, requestCount)
+        assertNull(repo.availableRelease.first { it == null })
+        assertFalse(updatesDir.resolve("TeishuCan-0.2.0.apk").exists())
+
+        clock.now += 25.hours
+        repo.checkIfStale()
+        assertEquals(2, requestCount)
+    }
+
+    @Test
+    fun checkForUpdate_callerCancelledMidFlight_completesSharedRequestAndPersistsCache() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val started = CompletableDeferred<Unit>()
+        var requestCount = 0
+        val manifest = UpdateManifest(version = "0.2.0", versionCode = 1042, tag = "v0.2.0")
+        val engine = MockEngine {
+            requestCount++
+            started.complete(Unit)
+            gate.await()
+            respond(
+                content = Json.encodeToString(manifest),
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val repo = createRepository(engine = engine, scope = backgroundScope)
+
+        val caller = launch { repo.checkForUpdate() }
+        started.await()
+        caller.cancelAndJoin()
+        gate.complete(Unit)
+
+        assertEquals("0.2.0", repo.availableRelease.first { it != null }?.version)
+        assertEquals(1, requestCount)
     }
 
     @Test
@@ -251,41 +361,6 @@ class AppUpdateRepositoryTest {
             val remaining = temporaryFolder.root.resolve("updates").listFiles().orEmpty()
             assertTrue(remaining.isEmpty())
         }
-    }
-
-    @Test
-    fun automaticCheckCache_claimsOncePerDayAndInvalidatesOnVersionChange() = runTest {
-        val engine = MockEngine { respondError(HttpStatusCode.NotFound) }
-        val cacheFile = temporaryFolder.root.resolve("daily_cache.json")
-        val cacheStore = JsonDataStore(
-            file = cacheFile,
-            serializer = JsonSerializer(UpdateCheckCache(), UpdateCheckCache.serializer()),
-            scope = backgroundScope,
-        )
-        var installed = "0.1.0"
-        val repo = AppUpdateRepository(
-            httpClient = HttpClient(engine),
-            preferencesFlow = MutableStateFlow(AppPreferences()),
-            cacheStore = cacheStore,
-            updatesDir = temporaryFolder.root.resolve("updates"),
-            supportedAbis = { listOf("arm64-v8a") },
-            installedVersion = { installed },
-            scope = backgroundScope,
-            ioDispatcher = Dispatchers.IO,
-        )
-        val day1 = LocalDate.of(2026, 12, 2)
-        val day2 = LocalDate.of(2026, 12, 3)
-
-        assertTrue(repo.claimAutomaticCheck(day1))
-        assertFalse(repo.claimAutomaticCheck(day1))
-        assertTrue(repo.claimAutomaticCheck(day2))
-
-        repo.cacheAvailability(day2, isAvailable = true)
-        assertTrue(repo.cachedUpdateAvailable(day2))
-        assertFalse(repo.cachedUpdateAvailable(day1))
-
-        installed = "0.2.0"
-        assertFalse(repo.cachedUpdateAvailable(day2))
     }
 
     private fun sha256Hex(bytes: ByteArray): String =

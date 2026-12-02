@@ -7,6 +7,7 @@ import co.touchlab.kermit.ExperimentalKermitApi
 import co.touchlab.kermit.Logger
 import co.touchlab.kermit.Severity
 import co.touchlab.kermit.crashlytics.CrashlyticsLogWriter
+import com.illustar0.teishucan.data.AppUpdateRepository
 import com.illustar0.teishucan.data.CampusRefresher
 import com.illustar0.teishucan.data.DiagnosticsController
 import com.illustar0.teishucan.reminder.ClassReminders
@@ -25,6 +26,9 @@ class TeishuCanApplication : Application() {
     @Inject
     lateinit var diagnostics: DiagnosticsController
 
+    @Inject
+    lateinit var updates: AppUpdateRepository
+
     @OptIn(ExperimentalKermitApi::class)
     override fun onCreate() {
         // 要赶在 super.onCreate() 注入依赖之前：单例一构造就可能在后台记日志，比如恢复保存的会话。
@@ -35,8 +39,9 @@ class TeishuCanApplication : Application() {
         diagnostics.syncOnChanges()
         classReminders.syncOnChanges()
         // 监听进程而不是页面生命周期，切换分页、进出子页面和转屏都不算进入前台。
-        refresher.refreshOnForeground(
-            ProcessLifecycleOwner.get().lifecycle.currentStateFlow.map { it.isAtLeast(Lifecycle.State.STARTED) },
-        )
+        val isForeground = ProcessLifecycleOwner.get().lifecycle.currentStateFlow
+            .map { it.isAtLeast(Lifecycle.State.STARTED) }
+        refresher.refreshOnForeground(isForeground)
+        updates.checkOnForeground(isForeground)
     }
 }

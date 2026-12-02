@@ -43,7 +43,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.BlendMode
@@ -88,7 +87,6 @@ import com.illustar0.teishucan.ui.theme.LocalIsDarkTheme
 import com.illustar0.teishucan.ui.theme.blurSource
 import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
 import java.io.File
-import kotlinx.coroutines.flow.first
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -184,13 +182,6 @@ fun AboutRoute(
     val updateState by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val upToDateMessage = stringResource(R.string.settings_about_update_none)
-    val navTransition = LocalNavTransitionScope.current
-
-    // 等页面转场动画完成后再静默检查更新，避免转场掉帧。
-    LaunchedEffect(viewModel, navTransition) {
-        snapshotFlow { !navTransition.isRunning && navTransition.role != NavRole.Covered }.first { it }
-        viewModel.onPageSettled()
-    }
 
     LaunchedEffect(viewModel, context, upToDateMessage) {
         viewModel.upToDateNotices.collect {
@@ -204,7 +195,7 @@ fun AboutRoute(
         appPreferences = appPreferences,
         updateState = updateState,
         onAppPreferencesUpdate = onAppPreferencesUpdate,
-        onCheckUpdate = viewModel::checkManually,
+        onCheckUpdate = viewModel::onUpdateClick,
         onStartDownload = viewModel::startDownload,
         onInstallApk = { apk -> launchUpdateInstall(context = context, apk = apk) },
         onDismissUpdateDialog = viewModel::dismissUpdateDialog,

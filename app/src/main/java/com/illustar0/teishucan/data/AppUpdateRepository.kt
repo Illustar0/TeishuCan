@@ -5,6 +5,7 @@ import android.os.Build
 import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.BuildConfig
 import com.illustar0.teishucan.concurrency.PendingFailure
+import com.illustar0.teishucan.concurrency.RefreshTracker
 import com.illustar0.teishucan.di.ApplicationScope
 import com.illustar0.teishucan.di.IoDispatcher
 import com.illustar0.teishucan.domain.AppPreferences
@@ -38,19 +39,28 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.security.MessageDigest
-import java.time.LocalDate
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -60,6 +70,7 @@ import kotlinx.serialization.json.Json
 
 private val log = Logger.withTag("TeishuCan.Update")
 
+private val AutomaticCheckInterval = 24.hours
 private const val DownloadBufferBytes = 64 * 1024
 private const val PercentScale = 100
 private const val UpdateCacheDirectoryName = "updates"
@@ -79,14 +90,14 @@ class UpdateChecksumMismatchException(expected: String, actual: String) :
 
 @Serializable
 internal data class UpdateCheckCache(
-    val automaticCheckDate: String? = null,
-    val availableForKey: String? = null,
+    val checkedAt: Instant? = null,
+    val manifest: UpdateManifest? = null,
 )
 
 /**
- * 负责通过 Ktor 拉取 `latest.json` 更新清单、校验 SemVer、按 ABI 流式下载 APK 并管理每日自动检查缓存。
+ * 负责拉取 `latest.json` 更新清单、维护已发现的新版本缓存、在应用进入前台时按周期自动检查，以及按 ABI 流式下载和校验 APK。
  *
- * 下载任务运行在应用级 [scope] 中，离开关于页不会中断下载。
+ * 检查与下载任务均运行在应用级 [scope] 中，进出页面不会中断在途请求或丢失已知更新状态。
  */
 @Singleton
 class AppUpdateRepository internal constructor(
@@ -98,6 +109,7 @@ class AppUpdateRepository internal constructor(
     private val installedVersion: () -> String,
     private val installedVersionCode: () -> Int = { 0 },
     private val verifyApkArchive: (File) -> Unit = {},
+    private val clock: Clock = Clock.System,
     private val scope: CoroutineScope,
     private val ioDispatcher: CoroutineDispatcher,
 ) {
@@ -126,106 +138,174 @@ class AppUpdateRepository internal constructor(
         ioDispatcher = ioDispatcher,
     )
 
-    private val autoCheckMutex = Mutex()
+    private val checkMutex = Mutex()
+    private val downloadLock = Any()
+    private val checkTracker = RefreshTracker()
+    private var inFlightCheck: Deferred<AppRelease?>? = null
+    private var downloadJob: Job? = null
+
     private val mutableDownload = MutableStateFlow<UpdateDownload?>(null)
     val downloadState: StateFlow<UpdateDownload?> = mutableDownload.asStateFlow()
+
+    val isChecking: StateFlow<Boolean> = checkTracker.isRefreshing
+
+    /** 当前可升级的目标正式版；已安装最新版本或尚未发现更新时为 `null`。 */
+    val availableRelease: StateFlow<AppRelease?> = cacheStore.data
+        .map { cache -> cache.manifest?.toEligibleReleaseOrNull() }
+        .stateIn(scope, SharingStarted.Eagerly, null)
+
+    val isUpdateAvailable: StateFlow<Boolean> = availableRelease
+        .map { it != null }
+        .stateIn(scope, SharingStarted.Eagerly, false)
 
     /** 手动检查更新或后台下载安装包失败时等待界面提示的失败。 */
     val failure = PendingFailure()
 
-    /** 当天首次进入时认领自动检查配额，避免同一自然日重复请求。 */
-    suspend fun claimAutomaticCheck(date: LocalDate): Boolean = autoCheckMutex.withLock {
-        val dateKey = date.toString()
+    /** 应用进入前台时清理已安装过的旧安装包，并在距离上次成功核对超过 [AutomaticCheckInterval] 时静默检查更新。 */
+    fun checkOnForeground(isForeground: Flow<Boolean>) {
+        scope.launch {
+            isForeground.distinctUntilChanged().collect { foreground ->
+                if (foreground) {
+                    checkIfStale()
+                }
+            }
+        }
+    }
+
+    internal suspend fun checkIfStale() {
         val current = cacheStore.data.first()
-        if (current.automaticCheckDate == dateKey) return false
-        try {
-            cacheStore.update { it.copy(automaticCheckDate = dateKey) }
-        } catch (cause: IOException) {
-            log.w(cause) { "Could not persist automatic update check date: $cause" }
+        val eligible = current.manifest?.toEligibleReleaseOrNull()
+        if (current.manifest != null && eligible == null) {
+            clearStaleCachedManifest()
         }
-        true
-    }
-
-    suspend fun cachedUpdateAvailable(date: LocalDate): Boolean =
-        cacheStore.data.first().availableForKey == availabilityKey(date)
-
-    suspend fun cacheAvailability(date: LocalDate, isAvailable: Boolean) {
-        val nextKey = if (isAvailable) availabilityKey(date) else null
+        cleanupObsoleteFiles(keepVersion = eligible?.version)
+        if (!isStaleTimestamp(current.checkedAt, clock.now(), AutomaticCheckInterval)) return
         try {
-            cacheStore.update { it.copy(availableForKey = nextKey) }
-        } catch (cause: IOException) {
-            log.w(cause) { "Could not persist update availability cache: $cause" }
+            checkForUpdate()
+        } catch (cause: CancellationException) {
+            throw cause
+        } catch (_: Exception) {
+            // 自动检查失败不打扰用户，保留上次已知结果并在下次进入前台时重试。
         }
     }
 
-    /** 拉取并解析最新正式版清单；当远端 SemVer 严格高于本机版本时返回 [AppRelease]，否则返回 `null`。 */
+    /** 拉取并核对最新正式版清单；已有在途检查时直接复用同一请求。 */
     suspend fun checkForUpdate(): AppRelease? {
-        val prefs = preferencesFlow.first()
-        return checkForUpdate(prefs.githubUpdateChannel, prefs.customGithubProxyUrl)
+        val deferred = checkMutex.withLock {
+            inFlightCheck?.takeIf { it.isActive } ?: scope.async {
+                checkTracker.track { fetchAndCacheUpdate() }
+            }.also { inFlightCheck = it }
+        }
+        return deferred.await()
     }
 
     suspend fun checkForUpdate(
         channel: GithubUpdateChannel,
         customProxyUrl: String,
-    ): AppRelease? = withContext(ioDispatcher) {
+    ): AppRelease? = fetchManifest(channel, customProxyUrl).toEligibleReleaseOrNull()
+
+    /** 启动应用内流式下载；若已有下载进行中则忽略重复触发。 */
+    fun startDownload(release: AppRelease) {
+        if (release.asset == null) return
+        synchronized(downloadLock) {
+            if (downloadJob?.isActive == true) return
+            mutableDownload.value = UpdateDownload.InProgress(version = release.version)
+            downloadJob = scope.launch {
+                try {
+                    val prefs = preferencesFlow.first()
+                    val file = downloadApk(
+                        release = release,
+                        channel = prefs.githubUpdateChannel,
+                        customProxyUrl = prefs.customGithubProxyUrl,
+                    ) { fraction ->
+                        mutableDownload.value = UpdateDownload.InProgress(
+                            version = release.version,
+                            progress = fraction,
+                        )
+                    }
+                    mutableDownload.value = UpdateDownload.Ready(version = release.version, file = file)
+                } catch (cause: CancellationException) {
+                    mutableDownload.value = null
+                    throw cause
+                } catch (cause: Exception) {
+                    log.w(cause) { "Could not download update APK for ${release.version}: $cause" }
+                    mutableDownload.value = null
+                    val reported = when (cause) {
+                        is UpdateChecksumMismatchException,
+                        is InvalidUpdateApkException,
+                        -> cause
+
+                        else -> UpdateDownloadException(cause)
+                    }
+                    failure.capture { throw reported }
+                }
+            }
+        }
+    }
+
+    private suspend fun fetchAndCacheUpdate(): AppRelease? {
+        val prefs = preferencesFlow.first()
+        val manifest = try {
+            fetchManifest(prefs.githubUpdateChannel, prefs.customGithubProxyUrl)
+        } catch (cause: CancellationException) {
+            throw cause
+        } catch (cause: Exception) {
+            log.w(cause) { "Could not check for app updates: $cause" }
+            throw cause
+        }
+        val release = manifest.toEligibleReleaseOrNull()
+        val checkedAt = clock.now()
+        try {
+            cacheStore.update { UpdateCheckCache(checkedAt = checkedAt, manifest = manifest.takeIf { release != null }) }
+        } catch (cause: IOException) {
+            log.w(cause) { "Could not save update check cache: $cause" }
+        }
+        cleanupObsoleteFiles(keepVersion = release?.version)
+        return release
+    }
+
+    private suspend fun fetchManifest(
+        channel: GithubUpdateChannel,
+        customProxyUrl: String,
+    ): UpdateManifest = withContext(ioDispatcher) {
         val requestUrl = resolveGithubUrl(UpdateManifestUrl, channel, customProxyUrl)
-        log.i { "Checking app updates via $channel" }
         val response = httpClient.get(requestUrl) {
             header(HttpHeaders.Accept, "application/json")
         }
         ensureSecureSuccess(response)
-        val manifest = ManifestJson.decodeFromString<UpdateManifest>(response.bodyAsText())
-        val currentVersion = installedVersion()
-        if (!isUpdateEligible(manifest, currentVersion, installedVersionCode())) {
-            log.i { "App is up to date: local=$currentVersion, remote=${manifest.version}" }
-            return@withContext null
-        }
-        val asset = selectAssetForAbis(manifest.assets, supportedAbis())
-        log.i { "Update available: local=$currentVersion, remote=${manifest.version}, abi=${asset?.abi}" }
-        AppRelease(
-            version = manifest.version,
-            tag = manifest.tag,
-            notes = manifest.notes,
-            releaseUrl = manifest.releaseUrl,
-            asset = asset,
+        ManifestJson.decodeFromString<UpdateManifest>(response.bodyAsText())
+    }
+
+    private fun UpdateManifest.toEligibleReleaseOrNull(): AppRelease? {
+        if (!isUpdateEligible(this, installedVersion(), installedVersionCode())) return null
+        return AppRelease(
+            version = version,
+            tag = tag,
+            notes = notes,
+            releaseUrl = releaseUrl,
+            asset = selectAssetForAbis(assets, supportedAbis()),
         )
     }
 
-    /** 启动应用内流式下载；若已有下载进行中则忽略重复触发。 */
-    fun startDownload(release: AppRelease): Boolean {
-        if (mutableDownload.value is UpdateDownload.InProgress) return false
-        mutableDownload.value = UpdateDownload.InProgress(version = release.version)
-        scope.launch {
-            try {
-                val prefs = preferencesFlow.first()
-                val file = downloadApk(
-                    release = release,
-                    channel = prefs.githubUpdateChannel,
-                    customProxyUrl = prefs.customGithubProxyUrl,
-                ) { fraction ->
-                    mutableDownload.value = UpdateDownload.InProgress(
-                        version = release.version,
-                        progress = fraction,
-                    )
-                }
-                mutableDownload.value = UpdateDownload.Ready(version = release.version, file = file)
-            } catch (cause: CancellationException) {
-                mutableDownload.value = null
-                throw cause
-            } catch (cause: Exception) {
-                log.e(cause) { "Update download failed for ${release.version}: $cause" }
-                mutableDownload.value = null
-                val reported = when (cause) {
-                    is UpdateChecksumMismatchException,
-                    is InvalidUpdateApkException,
-                    -> cause
+    private suspend fun clearStaleCachedManifest() {
+        try {
+            cacheStore.update { it.copy(manifest = null) }
+        } catch (cause: IOException) {
+            log.w(cause) { "Could not clear stale update manifest: $cause" }
+        }
+    }
 
-                    else -> UpdateDownloadException(cause)
-                }
-                failure.capture { throw reported }
+    private suspend fun cleanupObsoleteFiles(keepVersion: String?) = withContext(ioDispatcher) {
+        val isDownloading = synchronized(downloadLock) { downloadJob?.isActive == true }
+        if (isDownloading || !updatesDir.isDirectory) return@withContext
+        val keepFileName = keepVersion?.let(::safeApkFileName)
+        updatesDir.listFiles()?.forEach { file ->
+            val shouldDelete = file.name.endsWith(PartFileSuffix) ||
+                (file.name.endsWith(ApkFileSuffix) && file.name != keepFileName)
+            if (shouldDelete && file.delete() && mutableDownload.value?.version != keepVersion) {
+                mutableDownload.value = null
             }
         }
-        return true
     }
 
     internal suspend fun downloadApk(
@@ -364,8 +444,6 @@ class AppUpdateRepository internal constructor(
         return runCatching { verifyApkArchive(file) }.isSuccess &&
             sha256Of(file).equals(asset.sha256, ignoreCase = true)
     }
-
-    private fun availabilityKey(date: LocalDate): String = "$date/${installedVersion()}"
 }
 
 private fun ensureSecureSuccess(response: HttpResponse) {

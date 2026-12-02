@@ -2,10 +2,14 @@ package com.illustar0.teishucan.domain
 
 import io.github.z4kn4fein.semver.Version
 import io.github.z4kn4fein.semver.VersionFormatException
+import java.net.URI
 import kotlinx.serialization.Serializable
 
 const val UpdateManifestUrl = "https://github.com/Illustar0/TeishuCan/releases/latest/download/latest.json"
+const val Proxy7edBaseUrl = "https://gh.sevencdn.com/"
 const val UniversalAbi = "universal"
+
+private const val HttpsPrefix = "https://"
 
 @Serializable
 data class UpdateAsset(
@@ -69,4 +73,34 @@ fun selectAssetForAbis(assets: List<UpdateAsset>, supportedAbis: Iterable<String
     return supportedAbis.firstNotNullOfOrNull { abi -> byAbi[abi.lowercase()] }
         ?: byAbi[UniversalAbi]
         ?: assets.firstOrNull { it.name.endsWith(".apk", ignoreCase = true) }
+}
+
+/** 校验用户输入的自定义 GitHub 代理地址是否为合法的 HTTPS URL。 */
+fun isValidCustomProxyUrl(url: String): Boolean {
+    val trimmed = url.trim()
+    if (!trimmed.startsWith(HttpsPrefix, ignoreCase = true)) return false
+    if (trimmed.any(Char::isWhitespace)) return false
+    val parsed = runCatching { URI(trimmed) }.getOrNull() ?: return false
+    return parsed.scheme.equals("https", ignoreCase = true) && !parsed.host.isNullOrBlank()
+}
+
+/**
+ * 按 [channel] 与 [customProxyUrl] 将 GitHub 原始 HTTPS 链接 [rawUrl] 改写为实际请求地址。
+ *
+ * 自定义代理未配置或格式不合法时回退为直连，避免错误配置阻断检查更新。
+ */
+fun resolveGithubUrl(
+    rawUrl: String,
+    channel: GithubUpdateChannel,
+    customProxyUrl: String,
+): String {
+    val trimmedRaw = rawUrl.trim()
+    require(trimmedRaw.startsWith(HttpsPrefix, ignoreCase = true)) { "HTTPS URL required: $rawUrl" }
+    val proxyPrefix = when (channel) {
+        GithubUpdateChannel.Official -> ""
+        GithubUpdateChannel.Proxy7ed -> Proxy7edBaseUrl
+        GithubUpdateChannel.Custom -> customProxyUrl.trim().takeIf(::isValidCustomProxyUrl).orEmpty()
+    }
+    if (proxyPrefix.isEmpty()) return trimmedRaw
+    return "${proxyPrefix.trimEnd('/')}/$trimmedRaw"
 }

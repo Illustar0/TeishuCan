@@ -45,4 +45,33 @@ class AppUpdatePolicyTest {
         assertEquals("universal", selectAssetForAbis(assets, listOf("riscv64"))?.abi)
         assertNull(selectAssetForAbis(emptyList(), listOf("arm64-v8a")))
     }
+
+    @Test
+    fun resolveGithubUrl_appliesChannelAndNormalizesProxySlash() {
+        val raw = "https://github.com/Illustar0/TeishuCan/releases/latest/download/latest.json"
+
+        assertEquals(raw, resolveGithubUrl(raw, GithubUpdateChannel.Official, ""))
+        assertEquals(
+            "https://gh.sevencdn.com/$raw",
+            resolveGithubUrl(raw, GithubUpdateChannel.Proxy7ed, ""),
+        )
+        assertEquals(
+            "https://mirror.example.com/gh/$raw",
+            resolveGithubUrl(raw, GithubUpdateChannel.Custom, "https://mirror.example.com/gh/"),
+        )
+        assertEquals(
+            raw,
+            resolveGithubUrl(raw, GithubUpdateChannel.Custom, "http://insecure.example.com"),
+        )
+    }
+
+    @Test
+    fun isValidCustomProxyUrl_acceptsOnlyHttpsHostsWithoutWhitespace() {
+        assertTrue(isValidCustomProxyUrl("https://gh.example.com"))
+        assertTrue(isValidCustomProxyUrl("https://gh.example.com/prefix/"))
+        assertFalse(isValidCustomProxyUrl(""))
+        assertFalse(isValidCustomProxyUrl("http://gh.example.com"))
+        assertFalse(isValidCustomProxyUrl("https://"))
+        assertFalse(isValidCustomProxyUrl("https://gh.example.com/with space"))
+    }
 }

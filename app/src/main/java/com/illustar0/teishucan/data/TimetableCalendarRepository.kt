@@ -43,6 +43,7 @@ import kotlinx.datetime.toInstant
 private val log = Logger.withTag("TeishuCan.Calendar")
 
 private const val ExportSettingsFileName = "timetable_export_settings.json"
+private const val CustomCalendarAccountName = "TeishuCan"
 private const val CustomCalendarInternalName = "teishucan_timetable"
 private const val MaxLessonsPerBatch = 200
 private const val EnabledFlag = 1
@@ -90,7 +91,7 @@ class TimetableCalendarRepository @Inject constructor(
     suspend fun listWritableCalendars(): List<DeviceCalendar> = withContext(ioDispatcher) {
         if (!hasCalendarPermissions(context)) return@withContext emptyList()
         try {
-            queryWritableDeviceCalendars(context.contentResolver, context.packageName)
+            queryWritableDeviceCalendars(context.contentResolver)
         } catch (cause: Exception) {
             log.w(cause) { "Could not query writable calendars: $cause" }
             emptyList()
@@ -117,7 +118,6 @@ class TimetableCalendarRepository @Inject constructor(
                 val packageName = context.packageName
                 val (calendarId, calendarName) = resolveTargetCalendar(
                     resolver = resolver,
-                    packageName = packageName,
                     targetCalendarId = request.targetCalendarId,
                     customName = request.customCalendarName,
                     customColor = request.customCalendarColor,
@@ -169,10 +169,7 @@ class TimetableCalendarRepository @Inject constructor(
     }
 }
 
-private fun queryWritableDeviceCalendars(
-    resolver: ContentResolver,
-    packageName: String,
-): List<DeviceCalendar> {
+private fun queryWritableDeviceCalendars(resolver: ContentResolver): List<DeviceCalendar> {
     val projection = arrayOf(
         Calendars._ID,
         Calendars.CALENDAR_DISPLAY_NAME,
@@ -191,7 +188,7 @@ private fun queryWritableDeviceCalendars(
             val accountType = cursor.getString(3).orEmpty()
             val internalName = cursor.getString(4).orEmpty()
             val isOwnCustomCalendar = accountType == CalendarContract.ACCOUNT_TYPE_LOCAL &&
-                accountName == packageName &&
+                accountName == CustomCalendarAccountName &&
                 internalName == CustomCalendarInternalName
             if (!isOwnCustomCalendar && displayName.isNotEmpty()) {
                 calendars += DeviceCalendar(id = id, displayName = displayName, accountName = accountName)
@@ -236,27 +233,25 @@ private fun queryCalendarDisplayName(resolver: ContentResolver, calendarId: Long
 
 private fun resolveTargetCalendar(
     resolver: ContentResolver,
-    packageName: String,
     targetCalendarId: Long?,
     customName: String,
     customColor: SeedColor,
 ): Pair<Long, String> {
     if (targetCalendarId != null) {
-        val existing = queryWritableDeviceCalendars(resolver, packageName).find { it.id == targetCalendarId }
+        val existing = queryWritableDeviceCalendars(resolver).find { it.id == targetCalendarId }
         if (existing != null) return existing.id to existing.displayName
     }
-    val customId = ensureCustomLocalCalendar(resolver, packageName, customName, customColor.argb)
+    val customId = ensureCustomLocalCalendar(resolver, customName, customColor.argb)
     return customId to customName
 }
 
 private fun ensureCustomLocalCalendar(
     resolver: ContentResolver,
-    packageName: String,
     displayName: String,
     colorArgb: Int,
 ): Long {
-    val syncUri = syncAdapterCalendarsUri(packageName)
-    val existingId = findCustomLocalCalendarId(resolver, packageName)
+    val syncUri = syncAdapterCalendarsUri()
+    val existingId = findCustomLocalCalendarId(resolver)
     if (existingId != null) {
         val values = ContentValues().apply {
             put(Calendars.CALENDAR_DISPLAY_NAME, displayName)
@@ -269,13 +264,13 @@ private fun ensureCustomLocalCalendar(
     }
 
     val insertValues = ContentValues().apply {
-        put(Calendars.ACCOUNT_NAME, packageName)
+        put(Calendars.ACCOUNT_NAME, CustomCalendarAccountName)
         put(Calendars.ACCOUNT_TYPE, CalendarContract.ACCOUNT_TYPE_LOCAL)
         put(Calendars.NAME, CustomCalendarInternalName)
         put(Calendars.CALENDAR_DISPLAY_NAME, displayName)
         put(Calendars.CALENDAR_COLOR, colorArgb)
         put(Calendars.CALENDAR_ACCESS_LEVEL, Calendars.CAL_ACCESS_OWNER)
-        put(Calendars.OWNER_ACCOUNT, packageName)
+        put(Calendars.OWNER_ACCOUNT, CustomCalendarAccountName)
         put(Calendars.VISIBLE, EnabledFlag)
         put(Calendars.SYNC_EVENTS, EnabledFlag)
         put(Calendars.CALENDAR_TIME_ZONE, CampusZone.id)
@@ -286,20 +281,20 @@ private fun ensureCustomLocalCalendar(
     return ContentUris.parseId(insertedUri)
 }
 
-private fun findCustomLocalCalendarId(resolver: ContentResolver, packageName: String): Long? {
+private fun findCustomLocalCalendarId(resolver: ContentResolver): Long? {
     val selection = "${Calendars.ACCOUNT_TYPE} = ? AND ${Calendars.ACCOUNT_NAME} = ? " +
         "AND ${Calendars.NAME} = ? AND ${Calendars.DELETED} = 0"
-    val args = arrayOf(CalendarContract.ACCOUNT_TYPE_LOCAL, packageName, CustomCalendarInternalName)
+    val args = arrayOf(CalendarContract.ACCOUNT_TYPE_LOCAL, CustomCalendarAccountName, CustomCalendarInternalName)
     resolver.query(Calendars.CONTENT_URI, arrayOf(Calendars._ID), selection, args, null)?.use { cursor ->
         if (cursor.moveToFirst()) return cursor.getLong(0)
     }
     return null
 }
 
-private fun syncAdapterCalendarsUri(accountName: String): Uri =
+private fun syncAdapterCalendarsUri(): Uri =
     Calendars.CONTENT_URI.buildUpon()
         .appendQueryParameter(CalendarContract.CALLER_IS_SYNCADAPTER, "true")
-        .appendQueryParameter(Calendars.ACCOUNT_NAME, accountName)
+        .appendQueryParameter(Calendars.ACCOUNT_NAME, CustomCalendarAccountName)
         .appendQueryParameter(Calendars.ACCOUNT_TYPE, CalendarContract.ACCOUNT_TYPE_LOCAL)
         .build()
 

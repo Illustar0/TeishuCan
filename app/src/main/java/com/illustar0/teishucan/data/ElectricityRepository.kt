@@ -11,10 +11,11 @@ import com.illustar0.teishucan.domain.MeterLocation
 import com.illustar0.teishucan.domain.MeterOption
 import com.illustar0.teishucan.domain.MeterReading
 import com.illustar0.teishucan.domain.MeterRechargeResult
-import com.illustar0.zzu.Decimal
 import com.illustar0.zzu.ZzuException
 import com.illustar0.zzu.ecard.RoomId
+import com.illustar0.zzu.toDecimal
 import java.io.IOException
+import java.math.BigDecimal
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
@@ -115,15 +116,15 @@ class ElectricityRepository @Inject constructor(
     /** 为 [meter] 充值。调用方被取消时也会执行到底，因为中途放弃只会让扣款结果成谜。 */
     suspend fun recharge(
         meter: ElectricityMeter,
-        amountYuan: Int,
+        amountYuan: BigDecimal,
         paymentPassword: String,
     ): MeterRechargeResult {
-        require(amountYuan > 0)
+        require(amountYuan > BigDecimal.ZERO)
         val result = withContext(NonCancellable) {
             try {
                 session.request(CampusFeature.Electricity) {
                     val room = RoomId.parse(meter.location.meterId)
-                    ecard().rechargeEnergy(paymentPassword, Decimal(amountYuan), room)
+                    ecard().rechargeEnergy(paymentPassword, amountYuan.toDecimal(), room)
                 }
                 MeterRechargeResult.Succeeded
             } catch (cause: CampusRequestException) {

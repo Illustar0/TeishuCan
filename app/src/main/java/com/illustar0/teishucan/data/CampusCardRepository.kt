@@ -6,8 +6,8 @@ import com.illustar0.teishucan.domain.BigDecimalAsStringSerializer
 import com.illustar0.teishucan.domain.CampusFeature
 import com.illustar0.teishucan.domain.PaymentChannel
 import com.illustar0.teishucan.domain.RechargeOrder
-import com.illustar0.zzu.Decimal
 import com.illustar0.zzu.toBigDecimal
+import com.illustar0.zzu.toDecimal
 import java.math.BigDecimal
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -57,11 +57,11 @@ class CampusCardRepository @Inject constructor(
         balance.clear()
     }
 
-    suspend fun createRechargeOrder(amountYuan: Int): RechargeOrder {
-        require(amountYuan > 0)
+    suspend fun createRechargeOrder(amountYuan: BigDecimal): RechargeOrder {
+        require(amountYuan > BigDecimal.ZERO)
         val order = session.request(CampusFeature.CampusCard) {
             val card = ecard()
-            val order = card.createRechargeOrder(Decimal(amountYuan))
+            val order = card.createRechargeOrder(amountYuan.toDecimal())
             RechargeOrder(
                 amountYuan = order.amount.toBigDecimal(),
                 channels = card.paymentChannels(order).map { PaymentChannel(it.name, order.checkoutUrlFor(it)) },

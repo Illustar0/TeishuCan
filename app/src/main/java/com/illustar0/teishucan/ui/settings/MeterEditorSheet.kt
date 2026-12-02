@@ -46,6 +46,7 @@ import com.illustar0.teishucan.ui.component.RechargeAmountInput
 import com.illustar0.teishucan.ui.component.SheetActionButton
 import com.illustar0.teishucan.ui.component.formatYuan
 import com.illustar0.teishucan.ui.component.pageSlide
+import com.illustar0.teishucan.ui.component.parseRechargeAmountYuan
 import com.illustar0.teishucan.ui.component.rememberShownContent
 import com.illustar0.teishucan.ui.theme.ActionButtonSpacing
 import java.math.BigDecimal
@@ -137,8 +138,8 @@ class MeterRecharge {
     val paymentPassword = TextFieldState()
     var status by mutableStateOf<RechargeStatus>(RechargeStatus.Idle)
 
-    val amountYuan: Int?
-        get() = amount.text.toString().toIntOrNull()?.takeIf { it > 0 }
+    val amountYuan: BigDecimal?
+        get() = parseRechargeAmountYuan(amount.text)
 
     val canSubmit: Boolean
         get() = amountYuan != null &&
@@ -309,7 +310,7 @@ private fun MeterRechargeForm(
             modifier = Modifier.fillMaxWidth(),
             label = stringResource(R.string.electricity_recharge_amount),
             enabled = !isSubmitting,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             lineLimits = TextFieldLineLimits.SingleLine,
             inputTransformation = RechargeAmountInput,
         )

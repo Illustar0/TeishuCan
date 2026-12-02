@@ -12,7 +12,9 @@ import com.illustar0.teishucan.domain.AccountState
 import com.illustar0.teishucan.domain.RechargeOrder
 import com.illustar0.teishucan.domain.campusReason
 import com.illustar0.teishucan.ui.component.ActionOutcome
+import com.illustar0.teishucan.ui.component.parseRechargeAmountYuan
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.math.BigDecimal
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
@@ -29,8 +31,8 @@ class CampusCardRechargeDraft {
     var hasFailed by mutableStateOf(false)
     var failureReason by mutableStateOf<String?>(null)
 
-    val amountYuan: Int?
-        get() = amount.text.toString().toIntOrNull()?.takeIf { it > 0 }
+    val amountYuan: BigDecimal?
+        get() = parseRechargeAmountYuan(amount.text)
 }
 
 @HiltViewModel

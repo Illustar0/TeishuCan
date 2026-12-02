@@ -122,7 +122,7 @@ private fun RechargeAmountPage(
             modifier = Modifier.fillMaxWidth(),
             label = stringResource(R.string.electricity_recharge_amount),
             enabled = !state.isSubmitting,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             lineLimits = TextFieldLineLimits.SingleLine,
             inputTransformation = RechargeAmountInput,
         )

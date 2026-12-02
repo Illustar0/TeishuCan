@@ -4,6 +4,8 @@
     <string name="destination_services">服务</string>
     <string name="destination_settings">设置</string>
     <string name="navigate_back">返回</string>
+    <string name="navigation_rail_expand">展开侧边栏</string>
+    <string name="navigation_rail_collapse">收起侧边栏</string>
     <string name="services_search_placeholder">搜索服务</string>
     <string name="services_search_cancel">取消</string>
     <string name="services_search_clear">清除</string>

@@ -6,6 +6,8 @@
     <string name="destination_services">サービス</string>
     <string name="destination_settings">設定</string>
     <string name="navigate_back">戻る</string>
+    <string name="navigation_rail_expand">サイドバーを展開</string>
+    <string name="navigation_rail_collapse">サイドバーを折りたたむ</string>
     <string name="services_search_placeholder">サービスを検索</string>
     <string name="services_search_cancel">キャンセル</string>
     <string name="services_search_clear">クリア</string>

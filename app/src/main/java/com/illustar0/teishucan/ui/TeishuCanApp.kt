@@ -73,6 +73,7 @@ import top.yukonga.miuix.kmp.basic.NavigationItem
 import top.yukonga.miuix.kmp.basic.NavigationRail
 import top.yukonga.miuix.kmp.basic.NavigationRailItem
 import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.rememberNavigationRailState
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.GridView
@@ -359,6 +360,7 @@ private fun MainScreen(
     // 只有底栏采样这一层；侧边导航在内容旁边，不在内容之上。
     val isBarBlurEnabled = LocalIsBlurEnabled.current || (isFloatingNavigationBar && LocalIsLiquidGlassEnabled.current)
     val backdrop = rememberBlurBackdrop(isBarBlurEnabled && !isWide)
+    val railState = rememberNavigationRailState()
 
     Scaffold(
         bottomBar = {
@@ -378,7 +380,11 @@ private fun MainScreen(
 
         Row(modifier = Modifier.fillMaxSize().blurSource(backdrop)) {
             if (isWide) {
-                NavigationRail {
+                NavigationRail(
+                    state = railState,
+                    expandContentDescription = stringResource(R.string.navigation_rail_expand),
+                    collapseContentDescription = stringResource(R.string.navigation_rail_collapse),
+                ) {
                     destinations.forEach { destination ->
                         NavigationRailItem(
                             selected = destination == selectedDestination,

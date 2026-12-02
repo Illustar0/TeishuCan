@@ -73,10 +73,12 @@ import com.illustar0.teishucan.domain.AppPreferences
 import com.illustar0.teishucan.domain.AppRelease
 import com.illustar0.teishucan.domain.GithubUpdateChannel
 import com.illustar0.teishucan.domain.UpdateDownload
+import com.illustar0.teishucan.domain.isHttpsUrl
 import com.illustar0.teishucan.domain.isValidCustomProxyUrl
 import com.illustar0.teishucan.platform.UpdateInstallResult
 import com.illustar0.teishucan.platform.installUpdateApk
 import com.illustar0.teishucan.ui.component.effect.BgEffectBackground
+import com.illustar0.teishucan.ui.component.tryOpenUri
 import com.illustar0.teishucan.ui.theme.ActionButtonSpacing
 import com.illustar0.teishucan.ui.theme.BlurredBar
 import com.illustar0.teishucan.ui.theme.CardSpacing
@@ -392,12 +394,12 @@ private fun AboutContent(
                         ArrowPreference(
                             title = stringResource(R.string.settings_about_source_code),
                             summary = stringResource(R.string.settings_about_source_code_summary),
-                            onClick = { uriHandler.openUri(SourceCodeUrl) },
+                            onClick = { uriHandler.tryOpenUri(SourceCodeUrl) },
                         )
                         ArrowPreference(
                             title = stringResource(R.string.settings_about_license),
                             summary = stringResource(R.string.settings_about_license_summary),
-                            onClick = { uriHandler.openUri(LicenseUrl) },
+                            onClick = { uriHandler.tryOpenUri(LicenseUrl) },
                         )
                         ArrowPreference(
                             title = stringResource(R.string.settings_about_open_source_licenses),
@@ -539,10 +541,10 @@ private fun UpdateReleaseDialog(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(ActionButtonSpacing),
             ) {
-                if (shownRelease.releaseUrl.isNotBlank() && !isDownloading) {
+                if (isHttpsUrl(shownRelease.releaseUrl) && !isDownloading) {
                     TextButton(
                         text = stringResource(R.string.about_update_open_release),
-                        onClick = { uriHandler.openUri(shownRelease.releaseUrl) },
+                        onClick = { uriHandler.tryOpenUri(shownRelease.releaseUrl) },
                         modifier = Modifier.weight(1f),
                     )
                 }

@@ -9,6 +9,7 @@ metadata="$apk_dir/output-metadata.json"
 
 mkdir -p "$output_dir"
 version="$(jq -r '.elements[0].versionName' "$metadata")"
+version_code="$(jq -r '.elements[0].versionCode' "$metadata")"
 
 jq -r '.elements[] | [.outputFile, ((.filters[] | select(.filterType == "ABI") | .value) // "universal")] | @tsv' "$metadata" |
   while IFS=$'\t' read -r apk abi; do
@@ -19,4 +20,7 @@ jq -r '.elements[] | [.outputFile, ((.filters[] | select(.filterType == "ABI") |
     cp "$apk_dir/$apk" "$output_dir/TeishuCan-$version-$abi.apk"
   done
 
-echo "version=$version" >> "$GITHUB_OUTPUT"
+{
+  echo "version=$version"
+  echo "version-code=$version_code"
+} >> "$GITHUB_OUTPUT"

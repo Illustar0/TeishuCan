@@ -17,6 +17,8 @@ import com.illustar0.teishucan.domain.StartDestination
 import com.illustar0.teishucan.domain.StudentProfile
 import com.illustar0.teishucan.domain.ThemeMode
 import com.illustar0.teishucan.domain.ThemeSettings
+import com.illustar0.teishucan.domain.TimetableExportReminder
+import com.illustar0.teishucan.domain.TimetableExportSettings
 import com.illustar0.teishucan.reminder.SavedClassReminders
 import com.illustar0.zzu.cas.Tokens
 import kotlinx.datetime.LocalDateTime
@@ -126,6 +128,25 @@ class StoredFormatTest {
         val decoded = StoreJson.decodeFromString(ListSerializer(ConflictChoice.serializer()), json)
 
         assertEquals(listOf(ConflictChoice(classIds = setOf(1L, 2L), frontClassId = 2L)), decoded)
+    }
+
+    @Test
+    fun decode_timetableExportSettingsSample_returnsSavedSettings() {
+        val json = """
+            {"targetCalendarId":9,"customCalendarName":"My Schedule",
+             "customCalendarColor":"Green","reminder":"Minutes30","onlyPinned":false}
+        """
+
+        val decoded = StoreJson.decodeFromString(TimetableExportSettings.serializer(), json)
+
+        val expected = TimetableExportSettings(
+            targetCalendarId = 9L,
+            customCalendarName = "My Schedule",
+            customCalendarColor = SeedColor.Green,
+            reminder = TimetableExportReminder.Minutes30,
+            onlyPinned = false,
+        )
+        assertEquals(expected, decoded)
     }
 
     @Test

@@ -172,6 +172,10 @@ data class TimetableEntry(
 @Serializable
 data class ConflictChoice(val classIds: Set<Long>, val frontClassId: Long)
 
+/** [classIds] 这组冲突教学班里置顶的教学班 ID，没有适用的选择时为 null。 */
+fun List<ConflictChoice>.frontClassIdIn(classIds: Set<Long>): Long? =
+    lastOrNull { it.frontClassId in classIds && it.classIds.containsAll(classIds) }?.frontClassId
+
 /**
  * [conflict] 这组冲突课程里置顶的那门，没有适用的选择时为 null。
  *
@@ -179,9 +183,8 @@ data class ConflictChoice(val classIds: Set<Long>, val frontClassId: Long)
  * 可能与更多课程冲突，按这条规则，在更大的冲突里做的选择也覆盖较小的那组。几个选择都适用时，以最后做的为准。
  */
 fun List<ConflictChoice>.frontIn(conflict: List<TimetableEntry>): TimetableEntry? {
-    val classIds = conflict.mapTo(HashSet()) { it.classId }
-    val choice = lastOrNull { it.frontClassId in classIds && it.classIds.containsAll(classIds) } ?: return null
-    return conflict.first { it.classId == choice.frontClassId }
+    val frontClassId = frontClassIdIn(conflict.mapTo(HashSet(), TimetableEntry::classId)) ?: return null
+    return conflict.first { it.classId == frontClassId }
 }
 
 /** 把 [front] 置顶在 [conflict] 这组课里：替换这组课原有的选择，新选择排在末尾，成为最后做的那个。 */
@@ -286,3 +289,128 @@ private val TimetableEntry.periods: ClassPeriods
     get() = ClassPeriods(startPeriod, periodSpan)
 
 internal fun Char.isAsciiDigit(): Boolean = this in '0'..'9'
+
+/**
+ * 按导出规则筛选本学期要写入日历或 `.ics` 的课程。
+ *
+ * [onlyPinned] 为 true 时，同一天发生节次重叠的冲突只保留置顶的那门（与课表网格的默认叠放及手动置顶一致），
+ * 与获胜课程不直接重叠的其余课程继续保留。
+ */
+fun TimetableTerm.lessonsForExport(
+    conflictChoices: List<ConflictChoice>,
+    onlyPinned: Boolean,
+): List<TimetableEntry> = selectExportedSlots(
+    slots = weeks.flatMap { week ->
+        week.entries.map { entry ->
+            ScheduledSlot(
+                value = entry,
+                date = entry.date,
+                classId = entry.classId,
+                startPeriod = entry.startPeriod,
+                lastPeriod = entry.lastPeriod,
+            )
+        }
+    },
+    conflictChoices = conflictChoices,
+    onlyPinned = onlyPinned,
+)
+
+internal data class ScheduledSlot<T>(
+    val value: T,
+    val date: LocalDate,
+    val classId: Long,
+    val startPeriod: Int,
+    val lastPeriod: Int,
+) {
+    val periodSpan: Int
+        get() = lastPeriod - startPeriod + 1
+
+    fun overlaps(other: ScheduledSlot<*>): Boolean =
+        startPeriod <= other.lastPeriod && other.startPeriod <= lastPeriod
+}
+
+private val SlotOrder = compareBy<ScheduledSlot<*>>({ it.date }, { it.startPeriod }, { -it.periodSpan })
+
+internal fun <T> selectExportedSlots(
+    slots: List<ScheduledSlot<T>>,
+    conflictChoices: List<ConflictChoice>,
+    onlyPinned: Boolean,
+): List<T> {
+    val ordered = slots.sortedWith(SlotOrder)
+    if (!onlyPinned) return ordered.map(ScheduledSlot<T>::value)
+
+    return ordered
+        .groupBy(ScheduledSlot<T>::date)
+        .values
+        .flatMap { daySlots -> resolveDaySlots(daySlots, conflictChoices) }
+        .map(ScheduledSlot<T>::value)
+}
+
+private fun <T> resolveDaySlots(
+    daySlots: List<ScheduledSlot<T>>,
+    conflictChoices: List<ConflictChoice>,
+): List<ScheduledSlot<T>> {
+    val chosen = mutableListOf<ScheduledSlot<T>>()
+    for (cluster in clusterOverlappingSlots(daySlots)) {
+        if (cluster.size == 1) {
+            chosen += cluster.single()
+        } else {
+            val winner = pickClusterFront(cluster, conflictChoices)
+            chosen += winner
+            val nonOverlapping = cluster.filterNot { it.overlaps(winner) }
+            if (nonOverlapping.isNotEmpty()) {
+                chosen += resolveDaySlots(nonOverlapping, conflictChoices)
+            }
+        }
+    }
+    return chosen.sortedWith(SlotOrder)
+}
+
+private fun <T> clusterOverlappingSlots(sortedSlots: List<ScheduledSlot<T>>): List<List<ScheduledSlot<T>>> {
+    val clusters = mutableListOf<List<ScheduledSlot<T>>>()
+    var current = mutableListOf<ScheduledSlot<T>>()
+    var maxLastPeriod = -1
+    for (slot in sortedSlots) {
+        if (current.isEmpty() || slot.startPeriod <= maxLastPeriod) {
+            current += slot
+            maxLastPeriod = maxOf(maxLastPeriod, slot.lastPeriod)
+        } else {
+            clusters += current
+            current = mutableListOf(slot)
+            maxLastPeriod = slot.lastPeriod
+        }
+    }
+    if (current.isNotEmpty()) clusters += current
+    return clusters
+}
+
+private fun <T> pickClusterFront(
+    cluster: List<ScheduledSlot<T>>,
+    conflictChoices: List<ConflictChoice>,
+): ScheduledSlot<T> {
+    val frontClassId = conflictChoices.frontClassIdIn(cluster.mapTo(HashSet(), ScheduledSlot<T>::classId))
+    if (frontClassId != null) {
+        return cluster.first { it.classId == frontClassId }
+    }
+    val first = cluster.first()
+    val isExactOverlap = cluster.all {
+        it.startPeriod == first.startPeriod && it.lastPeriod == first.lastPeriod
+    }
+    if (isExactOverlap) return first
+
+    val laneEnds = mutableListOf<Int>()
+    return cluster
+        .map { slot ->
+            val reusableLane = laneEnds.indexOfFirst { it <= slot.startPeriod }
+            val lane = if (reusableLane >= 0) {
+                laneEnds[reusableLane] = slot.lastPeriod + 1
+                reusableLane
+            } else {
+                laneEnds += slot.lastPeriod + 1
+                laneEnds.lastIndex
+            }
+            slot to lane
+        }
+        .maxWith(compareBy<Pair<ScheduledSlot<T>, Int>> { it.second }.thenBy { it.first.startPeriod })
+        .first
+}

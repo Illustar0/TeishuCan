@@ -32,6 +32,7 @@ class AppPreferencesStorageTest {
             startDestination = StartDestination.Timetable,
             externalLinkMode = ExternalLinkMode.SystemBrowser,
             isDiagnosticsEnabled = false,
+            isFileLoggingEnabled = true,
             lastClassroomCampusId = 42L,
             githubUpdateChannel = GithubUpdateChannel.Custom,
             customGithubProxyUrl = "https://proxy.example.com/",

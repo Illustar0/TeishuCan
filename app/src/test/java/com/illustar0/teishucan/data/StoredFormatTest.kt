@@ -36,7 +36,7 @@ class StoredFormatTest {
     fun decode_appPreferencesSample_returnsSavedPreferences() {
         val json = """
             {"startDestination":"Timetable","externalLinkMode":"SystemBrowser",
-             "isDiagnosticsEnabled":false,"lastClassroomCampusId":42,
+             "isDiagnosticsEnabled":false,"isFileLoggingEnabled":true,"lastClassroomCampusId":42,
              "githubUpdateChannel":"Custom","customGithubProxyUrl":"https://proxy.example.com"}
         """
 
@@ -46,6 +46,7 @@ class StoredFormatTest {
             startDestination = StartDestination.Timetable,
             externalLinkMode = ExternalLinkMode.SystemBrowser,
             isDiagnosticsEnabled = false,
+            isFileLoggingEnabled = true,
             lastClassroomCampusId = 42L,
             githubUpdateChannel = GithubUpdateChannel.Custom,
             customGithubProxyUrl = "https://proxy.example.com",

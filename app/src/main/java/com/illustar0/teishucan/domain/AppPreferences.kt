@@ -27,6 +27,7 @@ data class AppPreferences(
     val startDestination: StartDestination = StartDestination.Home,
     val externalLinkMode: ExternalLinkMode = ExternalLinkMode.InAppCustomTabs,
     val isDiagnosticsEnabled: Boolean = true,
+    val isFileLoggingEnabled: Boolean = false,
     val lastClassroomCampusId: Long? = null,
     val githubUpdateChannel: GithubUpdateChannel = GithubUpdateChannel.Official,
     val customGithubProxyUrl: String = "",

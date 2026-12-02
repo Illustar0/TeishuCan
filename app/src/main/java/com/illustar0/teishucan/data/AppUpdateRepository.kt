@@ -45,6 +45,7 @@ import javax.inject.Singleton
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -180,6 +181,7 @@ class AppUpdateRepository internal constructor(
         }
         cleanupObsoleteFiles(keepVersion = eligible?.version)
         if (!isStaleTimestamp(current.checkedAt, clock.now(), AutomaticCheckInterval)) return
+        log.i { "Checking stale update state: app entered foreground" }
         try {
             checkForUpdate()
         } catch (cause: CancellationException) {
@@ -211,8 +213,9 @@ class AppUpdateRepository internal constructor(
             if (downloadJob?.isActive == true) return
             mutableDownload.value = UpdateDownload.InProgress(version = release.version)
             downloadJob = scope.launch {
+                var prefs = AppPreferences()
                 try {
-                    val prefs = preferencesFlow.first()
+                    prefs = preferencesFlow.first()
                     val file = downloadApk(
                         release = release,
                         channel = prefs.githubUpdateChannel,
@@ -228,7 +231,10 @@ class AppUpdateRepository internal constructor(
                     mutableDownload.value = null
                     throw cause
                 } catch (cause: Exception) {
-                    log.w(cause) { "Could not download update APK for ${release.version}: $cause" }
+                    log.w {
+                        "Could not download update APK for ${release.version} via ${prefs.githubUpdateChannel}: " +
+                            cause.sanitizedSummary(prefs.customGithubProxyUrl)
+                    }
                     mutableDownload.value = null
                     val reported = when (cause) {
                         is UpdateChecksumMismatchException,
@@ -245,15 +251,30 @@ class AppUpdateRepository internal constructor(
 
     private suspend fun fetchAndCacheUpdate(): AppRelease? {
         val prefs = preferencesFlow.first()
+        val startedAt = TimeSource.Monotonic.markNow()
+        log.i { "Started update check via ${prefs.githubUpdateChannel}" }
         val manifest = try {
             fetchManifest(prefs.githubUpdateChannel, prefs.customGithubProxyUrl)
         } catch (cause: CancellationException) {
             throw cause
         } catch (cause: Exception) {
-            log.w(cause) { "Could not check for app updates: $cause" }
+            log.w {
+                "Could not check for app updates via ${prefs.githubUpdateChannel}: " +
+                    cause.sanitizedSummary(prefs.customGithubProxyUrl)
+            }
             throw cause
         }
         val release = manifest.toEligibleReleaseOrNull()
+        val elapsed = startedAt.elapsedNow()
+        if (release != null) {
+            log.i {
+                "Finished update check in $elapsed: found ${release.version} (abi=${release.asset?.abi ?: "none"})"
+            }
+        } else {
+            log.i {
+                "Finished update check in $elapsed: up to date at ${installedVersion()} (remote=${manifest.version})"
+            }
+        }
         val checkedAt = clock.now()
         try {
             cacheStore.update { UpdateCheckCache(checkedAt = checkedAt, manifest = manifest.takeIf { release != null }) }
@@ -290,6 +311,7 @@ class AppUpdateRepository internal constructor(
     private suspend fun clearStaleCachedManifest() {
         try {
             cacheStore.update { it.copy(manifest = null) }
+            log.i { "Cleared stale cached update manifest" }
         } catch (cause: IOException) {
             log.w(cause) { "Could not clear stale update manifest: $cause" }
         }
@@ -302,8 +324,11 @@ class AppUpdateRepository internal constructor(
         updatesDir.listFiles()?.forEach { file ->
             val shouldDelete = file.name.endsWith(PartFileSuffix) ||
                 (file.name.endsWith(ApkFileSuffix) && file.name != keepFileName)
-            if (shouldDelete && file.delete() && mutableDownload.value?.version != keepVersion) {
-                mutableDownload.value = null
+            if (shouldDelete && file.delete()) {
+                log.i { "Deleted obsolete cached update file ${file.name}" }
+                if (mutableDownload.value?.version != keepVersion) {
+                    mutableDownload.value = null
+                }
             }
         }
     }
@@ -316,20 +341,26 @@ class AppUpdateRepository internal constructor(
     ): File = withContext(ioDispatcher) {
         val asset = requireNotNull(release.asset) { "Missing APK asset for ${release.version}" }
         if (!updatesDir.exists() && !updatesDir.mkdirs()) {
-            throw IOException("Could not create update cache directory: $updatesDir")
+            val failure = IOException("Could not create update cache directory")
+            log.e(failure) { "Could not create update cache directory: $failure" }
+            throw failure
         }
         val targetFile = File(updatesDir, safeApkFileName(release.version))
         if (isVerifiedCachedApk(targetFile, asset)) {
+            log.i { "Reused cached update APK for ${release.version} (${asset.abi})" }
             onProgress(1f)
             return@withContext targetFile
         }
 
         val downloadUrl = resolveGithubUrl(asset.url, channel, customProxyUrl)
         val partFile = File(updatesDir, "${targetFile.name}$PartFileSuffix")
+        val startedAt = TimeSource.Monotonic.markNow()
+        log.i { "Started update APK download for ${release.version} (${asset.abi}) via $channel" }
         try {
             streamDownloadAndVerify(downloadUrl, asset, partFile, onProgress)
             verifyApkArchive(partFile)
             replaceWithDownloadedApk(partFile, targetFile)
+            log.i { "Finished update APK download for ${release.version} in ${startedAt.elapsedNow()}" }
             targetFile
         } catch (cause: Exception) {
             partFile.delete()
@@ -475,4 +506,11 @@ internal fun sha256Of(file: File): String {
 
 private fun ByteArray.toLowerHex(): String = joinToString(separator = "") { byte ->
     "%02x".format(Locale.ROOT, byte)
+}
+
+/** 抹除自定义代理地址前缀，避免私有代理域名或路径随网络异常写入日志。 */
+private fun Throwable.sanitizedSummary(customProxyUrl: String): String {
+    val summary = toString()
+    val prefix = customProxyUrl.trim().trimEnd('/')
+    return if (prefix.isNotEmpty()) summary.replace(prefix, "<custom-proxy>") else summary
 }

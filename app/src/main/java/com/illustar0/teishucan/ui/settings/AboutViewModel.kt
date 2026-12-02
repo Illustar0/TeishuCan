@@ -3,6 +3,7 @@ package com.illustar0.teishucan.ui.settings
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.concurrency.PendingFailure
 import com.illustar0.teishucan.data.AppUpdateRepository
 import com.illustar0.teishucan.data.UpdateCheckException
@@ -20,6 +21,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+
+private val log = Logger.withTag("TeishuCan.Update")
 
 @Immutable
 data class AboutUpdateUiState(
@@ -70,6 +73,7 @@ class AboutViewModel @Inject constructor(
 
     fun checkManually() {
         if (updates.isChecking.value) return
+        log.i { "Started manual update check" }
         viewModelScope.launch {
             try {
                 val release = updates.checkForUpdate()

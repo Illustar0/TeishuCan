@@ -11,6 +11,9 @@
     <!-- 提醒是可选功能，按规范用需要用户授予的 SCHEDULE_EXACT_ALARM，而不是 USE_EXACT_ALARM。 -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- 课表日历同步：读取可写日历与已导入状态，按用户操作写入或移除课程日程。 -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
     <!-- 应用内下载更新后拉起系统安装器。 -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 

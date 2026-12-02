@@ -28,3 +28,28 @@ data class TimetableExportSettings(
     fun resolvedCustomCalendarName(defaultName: String): String =
         customCalendarName.trim().ifEmpty { defaultName }
 }
+
+/** 设备上可供写入课程日程的系统日历账户条目。 */
+data class DeviceCalendar(
+    val id: Long,
+    val displayName: String,
+    val accountName: String,
+)
+
+/** 当前学期在系统日历中已导入日程的状态快照。 */
+data class SyncedCalendarStatus(
+    val calendarId: Long,
+    val calendarName: String,
+    val eventCount: Int,
+)
+
+/** 一次课表导入/更新系统日历所需的完整参数。 */
+data class CalendarSyncRequest(
+    val term: TimetableTerm,
+    val lessons: List<TimetableEntry>,
+    val targetCalendarId: Long?,
+    val customCalendarName: String,
+    val customCalendarColor: SeedColor,
+    val reminderMinutes: Int?,
+    val formatPeriod: (startLabel: String, lastLabel: String) -> String,
+)

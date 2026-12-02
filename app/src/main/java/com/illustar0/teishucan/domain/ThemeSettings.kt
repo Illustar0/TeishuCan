@@ -16,7 +16,16 @@ enum class ThemeMode {
     }
 }
 
-enum class SeedColor { Blue, Green, Purple, Yellow, Orange, Pink, Teal, Red }
+enum class SeedColor(val argb: Int) {
+    Blue(0xFF3482FF.toInt()),
+    Green(0xFF36D167.toInt()),
+    Purple(0xFF7C4DFF.toInt()),
+    Yellow(0xFFFFB21D.toInt()),
+    Orange(0xFFFF5722.toInt()),
+    Pink(0xFFE91E63.toInt()),
+    Teal(0xFF00BCD4.toInt()),
+    Red(0xFFE53935.toInt()),
+}
 
 enum class PaletteStyle {
     TonalSpot,

@@ -22,16 +22,7 @@ import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
 val LocalIsDarkTheme = staticCompositionLocalOf { false }
 
 val SeedColor.color: Color
-    get() = when (this) {
-        SeedColor.Blue -> Color(0xFF3482FF)
-        SeedColor.Green -> Color(0xFF36D167)
-        SeedColor.Purple -> Color(0xFF7C4DFF)
-        SeedColor.Yellow -> Color(0xFFFFB21D)
-        SeedColor.Orange -> Color(0xFFFF5722)
-        SeedColor.Pink -> Color(0xFFE91E63)
-        SeedColor.Teal -> Color(0xFF00BCD4)
-        SeedColor.Red -> Color(0xFFE53935)
-    }
+    get() = Color(argb)
 
 private val ThemeSettings.colorSchemeMode: ColorSchemeMode
     get() = when (mode) {

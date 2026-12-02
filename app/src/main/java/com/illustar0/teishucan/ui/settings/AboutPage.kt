@@ -12,7 +12,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -25,7 +24,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -46,11 +44,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.ScaleFactor
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -145,6 +146,12 @@ private val EstimatedHeaderHeight = 300.dp
 private val LogoSize = 88.dp
 private val LogoForegroundSize = 160.dp
 private val AppIconSize = 80.dp
+
+/** 自适应图标前景自带外圈留白，在绘制阶段放大到 [LogoForegroundSize]，避免子项 requiredSize 越界嵌套图层。 */
+private val LogoForegroundScale = object : ContentScale {
+    override fun computeScaleFactor(srcSize: Size, dstSize: Size): ScaleFactor =
+        ContentScale.Fit.computeScaleFactor(srcSize, dstSize) * (LogoForegroundSize / LogoSize)
+}
 private val TextureShape = RoundedCornerShape(16.dp)
 private val ReleaseNotesMaxHeight = 240.dp
 private const val CardBlurRadius = 60f
@@ -767,29 +774,29 @@ private fun AboutHeader(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(
-            modifier = Modifier
-                .size(LogoSize)
-                .fadeOutOnScroll(scrollProgress, start = LogoFadeStart),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (backdrop != null) {
-                Image(
-                    painter = painterResource(R.drawable.ic_launcher_foreground),
-                    contentDescription = null,
-                    modifier = Modifier
-                        .requiredSize(LogoForegroundSize)
-                        .textureBlur(
-                            backdrop = backdrop,
-                            shape = TextureShape,
-                            blurRadius = LogoBlurRadius,
-                            colors = BlurDefaults.blurColors(blendColors = logoBlend),
-                            contentBlendMode = BlendMode.DstIn,
-                        ),
-                )
-            } else {
-                AppIcon(modifier = Modifier.size(AppIconSize))
-            }
+        if (backdrop != null) {
+            Image(
+                painter = painterResource(R.drawable.ic_launcher_foreground),
+                contentDescription = null,
+                contentScale = LogoForegroundScale,
+                modifier = Modifier
+                    .size(LogoSize)
+                    .fadeOutOnScroll(scrollProgress, start = LogoFadeStart)
+                    .textureBlur(
+                        backdrop = backdrop,
+                        shape = TextureShape,
+                        blurRadius = LogoBlurRadius,
+                        colors = BlurDefaults.blurColors(blendColors = logoBlend),
+                        contentBlendMode = BlendMode.DstIn,
+                    ),
+            )
+        } else {
+            AppIcon(
+                modifier = Modifier
+                    .size(LogoSize)
+                    .fadeOutOnScroll(scrollProgress, start = LogoFadeStart)
+                    .padding((LogoSize - AppIconSize) / 2),
+            )
         }
         Text(
             text = stringResource(R.string.app_name),

@@ -9,13 +9,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -27,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -41,15 +38,14 @@ import com.illustar0.teishucan.domain.ColorSpec
 import com.illustar0.teishucan.domain.PaletteStyle
 import com.illustar0.teishucan.domain.PredictiveBackAnimation
 import com.illustar0.teishucan.domain.PredictiveBackExitDirection
-import com.illustar0.teishucan.domain.SeedColor
 import com.illustar0.teishucan.domain.ThemeMode
 import com.illustar0.teishucan.domain.ThemeSettings
 import com.illustar0.teishucan.platform.PlatformCapabilities
+import com.illustar0.teishucan.ui.component.SeedColorPicker
 import com.illustar0.teishucan.ui.theme.BlurredBar
 import com.illustar0.teishucan.ui.theme.CardSpacing
 import com.illustar0.teishucan.ui.theme.TeishuCanTheme
 import com.illustar0.teishucan.ui.theme.blurSource
-import com.illustar0.teishucan.ui.theme.color
 import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
@@ -60,7 +56,6 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.Check
 import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -68,8 +63,6 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
-private const val SwatchesPerRow = 4
-private val SwatchSize = 44.dp
 private val SectionTopPadding = 12.dp
 private val PreviewCardHeight = 112.dp
 private val PreviewFrameRadius = 22.dp
@@ -81,9 +74,6 @@ private const val LinePrimaryFraction = 0.68f
 private const val LineSecondaryFraction = 0.44f
 private const val LineAltPrimaryFraction = 0.52f
 private const val LineAltSecondaryFraction = 0.74f
-
-/** 色块亮度高于此值时勾选标记用黑色，否则用白色。 */
-private const val DarkCheckmarkMinLuminance = 0.4f
 
 private val LightSceneGradient = listOf(Color(0xFF3C6EFF), Color(0xFF55B9FA))
 private val DarkSceneGradient = listOf(Color(0xFF172554), Color(0xFF1E3A8A))
@@ -446,79 +436,6 @@ private fun ColorSpecPreference(
         onSelectedIndexChange = { index -> onUpdate { it.copy(colorSpec = specs[index]) } },
     )
 }
-
-@Composable
-private fun SeedColorPicker(
-    selectedColor: SeedColor,
-    onColorSelect: (SeedColor) -> Unit,
-) {
-    val hapticFeedback = LocalHapticFeedback.current
-
-    FlowRow(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 16.dp)
-            .selectableGroup(),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        maxItemsInEachRow = SwatchesPerRow,
-    ) {
-        SeedColor.entries.forEach { color ->
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .selectable(
-                        selected = color == selectedColor,
-                        role = Role.RadioButton,
-                        onClick = {
-                            if (color != selectedColor) {
-                                onColorSelect(color)
-                                hapticFeedback.performHapticFeedback(HapticFeedbackType.ToggleOn)
-                            }
-                        },
-                    ),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(SwatchSize)
-                        .clip(CircleShape)
-                        .background(color.color),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (color == selectedColor) {
-                        Icon(
-                            imageVector = MiuixIcons.Basic.Check,
-                            contentDescription = null,
-                            tint = if (color.color.luminance() > DarkCheckmarkMinLuminance) {
-                                Color.Black
-                            } else {
-                                Color.White
-                            },
-                        )
-                    }
-                }
-                Text(
-                    text = stringResource(color.labelRes),
-                    modifier = Modifier.padding(top = 6.dp),
-                    style = MiuixTheme.textStyles.footnote1,
-                )
-            }
-        }
-    }
-}
-
-@get:StringRes
-private val SeedColor.labelRes: Int
-    get() = when (this) {
-        SeedColor.Blue -> R.string.seed_color_blue
-        SeedColor.Green -> R.string.seed_color_green
-        SeedColor.Purple -> R.string.seed_color_purple
-        SeedColor.Yellow -> R.string.seed_color_yellow
-        SeedColor.Orange -> R.string.seed_color_orange
-        SeedColor.Pink -> R.string.seed_color_pink
-        SeedColor.Teal -> R.string.seed_color_teal
-        SeedColor.Red -> R.string.seed_color_red
-    }
 
 @get:StringRes
 private val PaletteStyle.labelRes: Int

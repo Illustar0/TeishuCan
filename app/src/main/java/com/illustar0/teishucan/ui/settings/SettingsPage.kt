@@ -77,6 +77,7 @@ import com.illustar0.teishucan.domain.ThemeMode
 import com.illustar0.teishucan.domain.ThemeSettings
 import com.illustar0.teishucan.domain.isValidCustomProxyUrl
 import com.illustar0.teishucan.reminder.missingClassReminderAccess
+import com.illustar0.teishucan.ui.component.DestructiveConfirmDialog
 import com.illustar0.teishucan.ui.component.LabeledDetailRow
 import com.illustar0.teishucan.ui.component.OutcomeHaptics
 import com.illustar0.teishucan.ui.component.rememberShownContent
@@ -841,43 +842,6 @@ private fun AccountDetailSheet(
                 text = stringResource(R.string.settings_logout),
                 onClick = onRequestLogout,
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.textButtonColors(textColor = MiuixTheme.colorScheme.error),
-            )
-        }
-    }
-}
-
-@Composable
-private fun DestructiveConfirmDialog(
-    show: Boolean,
-    title: String,
-    summary: String,
-    confirmText: String,
-    onConfirm: () -> Unit,
-    onDismissRequest: () -> Unit,
-) {
-    OverlayDialog(
-        show = show,
-        title = title,
-        summary = summary,
-        onDismissRequest = onDismissRequest,
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(ActionButtonSpacing),
-        ) {
-            TextButton(
-                text = stringResource(R.string.dialog_cancel),
-                onClick = onDismissRequest,
-                modifier = Modifier.weight(1f),
-            )
-            TextButton(
-                text = confirmText,
-                onClick = {
-                    onConfirm()
-                    onDismissRequest()
-                },
-                modifier = Modifier.weight(1f),
                 colors = ButtonDefaults.textButtonColors(textColor = MiuixTheme.colorScheme.error),
             )
         }

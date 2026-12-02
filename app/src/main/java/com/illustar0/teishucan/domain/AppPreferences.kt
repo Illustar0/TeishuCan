@@ -15,10 +15,19 @@ enum class ExternalLinkMode {
     SystemBrowser,
 }
 
+/** 访问 GitHub 更新清单与 APK 资产时的下载通道。 */
+enum class GithubUpdateChannel {
+    Official,
+    Proxy7ed,
+    Custom,
+}
+
 @Serializable
 data class AppPreferences(
     val startDestination: StartDestination = StartDestination.Home,
     val externalLinkMode: ExternalLinkMode = ExternalLinkMode.InAppCustomTabs,
     val isDiagnosticsEnabled: Boolean = true,
     val lastClassroomCampusId: Long? = null,
+    val githubUpdateChannel: GithubUpdateChannel = GithubUpdateChannel.Official,
+    val customGithubProxyUrl: String = "",
 )

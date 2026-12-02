@@ -2,6 +2,7 @@ package com.illustar0.teishucan.data
 
 import com.illustar0.teishucan.domain.AppPreferences
 import com.illustar0.teishucan.domain.ExternalLinkMode
+import com.illustar0.teishucan.domain.GithubUpdateChannel
 import com.illustar0.teishucan.domain.StartDestination
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,6 +33,8 @@ class AppPreferencesStorageTest {
             externalLinkMode = ExternalLinkMode.SystemBrowser,
             isDiagnosticsEnabled = false,
             lastClassroomCampusId = 42L,
+            githubUpdateChannel = GithubUpdateChannel.Custom,
+            customGithubProxyUrl = "https://proxy.example.com/",
         )
         val output = ByteArrayOutputStream()
 

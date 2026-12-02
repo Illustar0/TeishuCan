@@ -6,6 +6,12 @@
 
 如果你的 Issue 和 PR 文本中出现大段敷衍的 AI Slop 文本，那么你的 PR 和 Issue 可能会被不加解释地直接 Close。如果你无视提醒反复粘贴此类文本，你可能会被 Block。
 
+## 添加 Feature 前请先沟通
+
+当你想要提交 PR 添加某个 Feature 时，最好先通过 Issue 或其他渠道与 Maintainer 充分沟通，毕竟如果你希望添加的 Feature 过于背离 Roadmap，你的 PR 可能会被十分无情地关闭，而我相信我们都不愿意看到这样的事情发生。
+
+当然，如果你十分确定 Maintainer 愿意接受这一 Feature，你也可以大胆地直接 PR，但话又说回来，除非你就是 Maintainer，否则你多半不够确定。
+
 ## 贡献者许可协议（CLA）
 
 首次提交 Pull Request 时，需要阅读并签署 [TeishuCan 贡献者许可协议（CLA）](https://cla-assistant.io/Illustar0/TeishuCan)。这是一份非独占权利许可协议，而非著作权转让协议，你将始终保留自己原创内容的著作权。

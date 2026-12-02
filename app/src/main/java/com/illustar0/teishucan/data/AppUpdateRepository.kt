@@ -199,8 +199,8 @@ class AppUpdateRepository internal constructor(
 
     /** 启动应用内流式下载；若已有下载进行中则忽略重复触发。 */
     fun startDownload(release: AppRelease): Boolean {
-        if (mutableDownload.value?.isDownloading == true) return false
-        mutableDownload.value = UpdateDownload(version = release.version, isDownloading = true)
+        if (mutableDownload.value is UpdateDownload.InProgress) return false
+        mutableDownload.value = UpdateDownload.InProgress(version = release.version)
         scope.launch {
             try {
                 val prefs = preferencesFlow.first()
@@ -209,13 +209,12 @@ class AppUpdateRepository internal constructor(
                     channel = prefs.githubUpdateChannel,
                     customProxyUrl = prefs.customGithubProxyUrl,
                 ) { fraction ->
-                    mutableDownload.value = UpdateDownload(
+                    mutableDownload.value = UpdateDownload.InProgress(
                         version = release.version,
                         progress = fraction,
-                        isDownloading = true,
                     )
                 }
-                mutableDownload.value = UpdateDownload(version = release.version, progress = 1f, file = file)
+                mutableDownload.value = UpdateDownload.Ready(version = release.version, file = file)
                 mutableEvents.emit(UpdateDownloadEvent.Finished(release.version, file))
             } catch (cause: CancellationException) {
                 mutableDownload.value = null

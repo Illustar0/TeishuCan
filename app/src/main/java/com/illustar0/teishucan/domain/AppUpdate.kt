@@ -45,12 +45,19 @@ data class AppRelease(
         get() = tag.ifBlank { "v$version" }
 }
 
-data class UpdateDownload(
-    val version: String,
-    val progress: Float? = null,
-    val isDownloading: Boolean = false,
-    val file: File? = null,
-)
+sealed interface UpdateDownload {
+    val version: String
+
+    data class InProgress(
+        override val version: String,
+        val progress: Float? = null,
+    ) : UpdateDownload
+
+    data class Ready(
+        override val version: String,
+        val file: File,
+    ) : UpdateDownload
+}
 
 /**
  * 判断清单 [manifest] 是否为可安装的更新版本：SemVer 2.0.0 严格高于 [installedVersion]，

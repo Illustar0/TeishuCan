@@ -483,8 +483,9 @@ private fun UpdateReleaseDialog(
     val shownRelease = release ?: return
     val uriHandler = LocalUriHandler.current
     val releaseDownload = download?.takeIf { it.version == shownRelease.version }
-    val readyFile = releaseDownload?.file?.takeIf(File::isFile)
-    val isDownloading = download?.isDownloading == true
+    val inProgress = releaseDownload as? UpdateDownload.InProgress
+    val readyFile = (releaseDownload as? UpdateDownload.Ready)?.file
+    val isDownloading = inProgress != null
 
     OverlayDialog(
         show = isOpen,
@@ -519,7 +520,7 @@ private fun UpdateReleaseDialog(
                 enter = fadeIn() + expandVertically(),
                 exit = fadeOut() + shrinkVertically(),
             ) {
-                val progress = releaseDownload?.progress
+                val progress = inProgress?.progress
                 if (progress != null) {
                     LinearProgressIndicator(
                         progress = { progress },
@@ -532,7 +533,7 @@ private fun UpdateReleaseDialog(
                 }
             }
             val primaryLabel = when {
-                isDownloading -> releaseDownload?.progress?.let { "${(it * PercentScale).toInt()}%" }
+                inProgress != null -> inProgress.progress?.let { "${(it * PercentScale).toInt()}%" }
                     ?: stringResource(R.string.about_update_downloading)
                 readyFile != null -> stringResource(R.string.about_update_install)
                 else -> stringResource(R.string.about_update_download)

@@ -77,6 +77,7 @@ import com.illustar0.teishucan.domain.isValidCustomProxyUrl
 import com.illustar0.teishucan.platform.InvalidUpdateApkException
 import com.illustar0.teishucan.platform.UpdateInstallResult
 import com.illustar0.teishucan.platform.installUpdateApk
+import com.illustar0.teishucan.platform.shareLogFile
 import com.illustar0.teishucan.ui.component.FailureToasts
 import com.illustar0.teishucan.ui.component.effect.BgEffectBackground
 import com.illustar0.teishucan.ui.component.rememberShownContent
@@ -119,11 +120,13 @@ import top.yukonga.miuix.kmp.nav.transition.NavRole
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 private val log = Logger.withTag("TeishuCan.Update")
+private val logsLog = Logger.withTag("TeishuCan.Logs")
 
 private const val SourceCodeUrl = "https://github.com/Illustar0/TeishuCan"
 private const val LicenseUrl = "https://www.gnu.org/licenses/gpl-3.0.html"
@@ -185,10 +188,21 @@ fun AboutRoute(
     val updateState by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val upToDateMessage = stringResource(R.string.settings_about_update_none)
+    val emptyLogsMessage = stringResource(R.string.settings_about_export_logs_empty)
+    val exportChooserTitle = stringResource(R.string.settings_about_export_logs)
 
     LaunchedEffect(viewModel, context, upToDateMessage) {
         viewModel.upToDateNotices.collect {
             Toast.makeText(context, upToDateMessage, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    LaunchedEffect(viewModel, context, emptyLogsMessage, exportChooserTitle) {
+        viewModel.logExportEvents.collect { event ->
+            when (event) {
+                LogExportEvent.Empty -> Toast.makeText(context, emptyLogsMessage, Toast.LENGTH_SHORT).show()
+                is LogExportEvent.Ready -> launchLogShare(context, event.file, exportChooserTitle)
+            }
         }
     }
 
@@ -202,6 +216,7 @@ fun AboutRoute(
         onStartDownload = viewModel::startDownload,
         onInstallApk = { apk -> launchUpdateInstall(context = context, apk = apk) },
         onDismissUpdateDialog = viewModel::dismissUpdateDialog,
+        onExportLogs = viewModel::exportLogs,
         onBack = onBack,
         onOpenOpenSourceLicenses = onOpenOpenSourceLicenses,
     )
@@ -217,6 +232,7 @@ fun AboutPage(
     onStartDownload: () -> Unit,
     onInstallApk: (File) -> Unit,
     onDismissUpdateDialog: () -> Unit,
+    onExportLogs: () -> Unit,
     onBack: () -> Unit,
     onOpenOpenSourceLicenses: () -> Unit,
 ) {
@@ -267,6 +283,7 @@ fun AboutPage(
             onCheckUpdate = onCheckUpdate,
             onOpenCustomProxyDialog = { isCustomProxyDialogVisible = true },
             onOpenOpenSourceLicenses = onOpenOpenSourceLicenses,
+            onExportLogs = onExportLogs,
             modifier = Modifier.blurSource(topBarBackdrop),
         )
         UpdateReleaseDialog(
@@ -300,6 +317,7 @@ private fun AboutContent(
     onCheckUpdate: () -> Unit,
     onOpenCustomProxyDialog: () -> Unit,
     onOpenOpenSourceLicenses: () -> Unit,
+    onExportLogs: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val uriHandler = LocalUriHandler.current
@@ -389,6 +407,18 @@ private fun AboutContent(
                         )
                     }
                     Spacer(modifier = Modifier.height(CardSpacing))
+                    SmallTitle(text = stringResource(R.string.settings_about_debug_section))
+                    AboutCard(backdrop = backdrop) {
+                        DebugLogsSection(
+                            isFileLoggingEnabled = appPreferences.isFileLoggingEnabled,
+                            isExportingLogs = updateState.isExportingLogs,
+                            onFileLoggingChange = { isEnabled ->
+                                onAppPreferencesUpdate { it.copy(isFileLoggingEnabled = isEnabled) }
+                            },
+                            onExportLogs = onExportLogs,
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(CardSpacing))
                 }
             }
         }
@@ -460,6 +490,35 @@ private fun UpdateCheckSection(
                     stringResource(R.string.settings_about_custom_proxy_unset)
                 },
                 onClick = onOpenCustomProxyDialog,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DebugLogsSection(
+    isFileLoggingEnabled: Boolean,
+    isExportingLogs: Boolean,
+    onFileLoggingChange: (Boolean) -> Unit,
+    onExportLogs: () -> Unit,
+) {
+    Column {
+        SwitchPreference(
+            checked = isFileLoggingEnabled,
+            onCheckedChange = onFileLoggingChange,
+            title = stringResource(R.string.settings_about_save_logs),
+            summary = stringResource(R.string.settings_about_save_logs_summary),
+        )
+        AnimatedVisibility(
+            visible = isFileLoggingEnabled,
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically(),
+        ) {
+            ArrowPreference(
+                title = stringResource(R.string.settings_about_export_logs),
+                summary = stringResource(R.string.settings_about_export_logs_summary),
+                enabled = !isExportingLogs,
+                onClick = onExportLogs,
             )
         }
     }
@@ -674,6 +733,23 @@ private fun launchUpdateInstall(
         Toast.makeText(
             context,
             context.getString(R.string.about_update_install_failed),
+            Toast.LENGTH_LONG,
+        ).show()
+    }
+}
+
+private fun launchLogShare(
+    context: Context,
+    logFile: File,
+    chooserTitle: String,
+) {
+    try {
+        shareLogFile(context = context, logFile = logFile, chooserTitle = chooserTitle)
+    } catch (cause: Exception) {
+        logsLog.e(cause) { "Could not share log file ${logFile.name}: $cause" }
+        Toast.makeText(
+            context,
+            context.getString(R.string.settings_about_export_logs_failed),
             Toast.LENGTH_LONG,
         ).show()
     }

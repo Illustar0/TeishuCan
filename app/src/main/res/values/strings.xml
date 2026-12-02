@@ -286,6 +286,13 @@
     <string name="about_update_install_permission">「不明なアプリのインストール」を許可してからもう一度お試しください</string>
     <string name="about_update_install_failed">インストーラーを起動できませんでした</string>
     <string name="about_update_open_release">ブラウザで表示</string>
+    <string name="settings_about_debug_section">デバッグ</string>
+    <string name="settings_about_save_logs">ログファイルを保存</string>
+    <string name="settings_about_save_logs_summary">デバッグ用にログを端末内に保存します</string>
+    <string name="settings_about_export_logs">ログをエクスポート</string>
+    <string name="settings_about_export_logs_summary">アプリのログをエクスポートします</string>
+    <string name="settings_about_export_logs_empty">エクスポートできるログがありません</string>
+    <string name="settings_about_export_logs_failed">ログをエクスポートできませんでした</string>
     <string name="settings_section_campus">キャンパス</string>
     <string name="settings_section_general">一般</string>
     <string name="settings_section_data">データ</string>

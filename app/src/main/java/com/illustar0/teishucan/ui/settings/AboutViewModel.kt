@@ -5,11 +5,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.concurrency.PendingFailure
+import com.illustar0.teishucan.data.AppLogRepository
 import com.illustar0.teishucan.data.AppUpdateRepository
 import com.illustar0.teishucan.data.UpdateCheckException
 import com.illustar0.teishucan.domain.AppRelease
 import com.illustar0.teishucan.domain.UpdateDownload
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.io.File
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
@@ -24,12 +26,19 @@ import kotlinx.coroutines.launch
 
 private val log = Logger.withTag("TeishuCan.Update")
 
+sealed interface LogExportEvent {
+    data class Ready(val file: File) : LogExportEvent
+
+    data object Empty : LogExportEvent
+}
+
 @Immutable
 data class AboutUpdateUiState(
     val isChecking: Boolean = false,
     val availableRelease: AppRelease? = null,
     val isDialogVisible: Boolean = false,
     val download: UpdateDownload? = null,
+    val isExportingLogs: Boolean = false,
 ) {
     val isUpdateAvailable: Boolean
         get() = availableRelease != null
@@ -41,24 +50,30 @@ data class AboutUpdateUiState(
 @HiltViewModel
 class AboutViewModel @Inject constructor(
     private val updates: AppUpdateRepository,
+    private val logs: AppLogRepository,
 ) : ViewModel() {
     private val isDialogVisible = MutableStateFlow(false)
+    private val isExportingLogs = MutableStateFlow(false)
     private val upToDateChannel = Channel<Unit>(Channel.CONFLATED)
+    private val logExportChannel = Channel<LogExportEvent>(Channel.CONFLATED)
 
     val failure: PendingFailure = updates.failure
     val upToDateNotices: Flow<Unit> = upToDateChannel.receiveAsFlow()
+    val logExportEvents: Flow<LogExportEvent> = logExportChannel.receiveAsFlow()
 
     val state: StateFlow<AboutUpdateUiState> = combine(
         updates.isChecking,
         updates.availableRelease,
         isDialogVisible,
         updates.downloadState,
-    ) { checking, release, dialogVisible, download ->
+        isExportingLogs,
+    ) { checking, release, dialogVisible, download, exportingLogs ->
         AboutUpdateUiState(
             isChecking = checking,
             availableRelease = release,
             isDialogVisible = dialogVisible && release != null,
             download = download,
+            isExportingLogs = exportingLogs,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AboutUpdateUiState())
 
@@ -97,5 +112,23 @@ class AboutViewModel @Inject constructor(
 
     fun dismissUpdateDialog() {
         isDialogVisible.value = false
+    }
+
+    fun exportLogs() {
+        if (isExportingLogs.value) return
+        isExportingLogs.value = true
+        viewModelScope.launch {
+            try {
+                val exportedFile = logs.export()
+                val event = if (exportedFile == null) LogExportEvent.Empty else LogExportEvent.Ready(exportedFile)
+                logExportChannel.trySend(event)
+            } catch (cause: CancellationException) {
+                throw cause
+            } catch (cause: Exception) {
+                failure.capture { throw cause }
+            } finally {
+                isExportingLogs.value = false
+            }
+        }
     }
 }

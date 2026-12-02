@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.illustar0.teishucan.R
 import com.illustar0.teishucan.concurrency.PendingFailure
+import com.illustar0.teishucan.data.LogExportException
 import com.illustar0.teishucan.data.UpdateCheckException
 import com.illustar0.teishucan.data.UpdateChecksumMismatchException
 import com.illustar0.teishucan.data.UpdateDownloadException
@@ -49,6 +50,7 @@ private val Exception.messageRes: Int?
         -> R.string.about_update_verification_failed
 
         is UpdateDownloadException -> R.string.about_update_download_failed
+        is LogExportException -> R.string.settings_about_export_logs_failed
         is CampusRequestException -> when (feature) {
             CampusFeature.Account -> R.string.login_failed
             CampusFeature.Profile -> R.string.profile_refresh_failed

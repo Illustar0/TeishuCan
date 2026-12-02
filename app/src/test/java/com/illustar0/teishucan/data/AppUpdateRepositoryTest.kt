@@ -220,6 +220,40 @@ class AppUpdateRepositoryTest {
     }
 
     @Test
+    fun downloadApk_blankSha256_rejectsUnverifiedPayload() = runTest {
+        val payload = "unverified-apk".encodeToByteArray()
+        val engine = MockEngine {
+            respond(
+                content = payload,
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentLength, payload.size.toString()),
+            )
+        }
+        val repo = createRepository(engine = engine, scope = backgroundScope)
+        val release = AppRelease(
+            version = "0.2.0",
+            tag = "v0.2.0",
+            notes = "",
+            releaseUrl = "",
+            asset = UpdateAsset(
+                abi = "arm64-v8a",
+                name = "TeishuCan-0.2.0-arm64-v8a.apk",
+                url = "https://github.com/Illustar0/TeishuCan/releases/download/v0.2.0/TeishuCan-0.2.0-arm64-v8a.apk",
+                sha256 = "",
+                size = payload.size.toLong(),
+            ),
+        )
+
+        try {
+            repo.downloadApk(release, GithubUpdateChannel.Official, "") {}
+            fail("Expected UpdateChecksumMismatchException")
+        } catch (_: UpdateChecksumMismatchException) {
+            val remaining = temporaryFolder.root.resolve("updates").listFiles().orEmpty()
+            assertTrue(remaining.isEmpty())
+        }
+    }
+
+    @Test
     fun automaticCheckCache_claimsOncePerDayAndInvalidatesOnVersionChange() = runTest {
         val engine = MockEngine { respondError(HttpStatusCode.NotFound) }
         val cacheFile = temporaryFolder.root.resolve("daily_cache.json")

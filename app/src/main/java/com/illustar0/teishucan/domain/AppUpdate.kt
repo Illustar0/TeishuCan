@@ -12,6 +12,7 @@ const val Proxy7edBaseUrl = "https://gh.sevencdn.com/"
 const val UniversalAbi = "universal"
 
 private const val HttpsPrefix = "https://"
+private val Sha256HexPattern = Regex("^[0-9a-fA-F]{64}$")
 
 @Serializable
 data class UpdateAsset(
@@ -50,6 +51,20 @@ data class UpdateDownload(
     val isDownloading: Boolean = false,
     val file: File? = null,
 )
+
+/**
+ * 判断清单 [manifest] 是否为可安装的更新版本：SemVer 2.0.0 严格高于 [installedVersion]，
+ * 且声明了正数 `versionCode` 时不低于 [installedVersionCode]（避免系统安装器因版本倒退拒绝安装）。
+ */
+fun isUpdateEligible(
+    manifest: UpdateManifest,
+    installedVersion: String,
+    installedVersionCode: Int,
+): Boolean = isNewerSemVer(manifest.version, installedVersion) &&
+    (manifest.versionCode <= 0 || manifest.versionCode >= installedVersionCode)
+
+/** 校验字符串是否为 64 位十六进制 SHA-256 摘要。 */
+fun isValidSha256Hex(value: String): Boolean = Sha256HexPattern.matches(value)
 
 /**
  * 按 SemVer 2.0.0 规则判断 [remoteVersion] 是否严格高于 [installedVersion]。

@@ -13,9 +13,11 @@ import com.illustar0.teishucan.domain.UpdateAsset
 import com.illustar0.teishucan.domain.UpdateDownload
 import com.illustar0.teishucan.domain.UpdateManifest
 import com.illustar0.teishucan.domain.UpdateManifestUrl
-import com.illustar0.teishucan.domain.isNewerSemVer
+import com.illustar0.teishucan.domain.isUpdateEligible
+import com.illustar0.teishucan.domain.isValidSha256Hex
 import com.illustar0.teishucan.domain.resolveGithubUrl
 import com.illustar0.teishucan.domain.selectAssetForAbis
+import com.illustar0.teishucan.platform.verifyUpdateApkArchive
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
@@ -100,6 +102,8 @@ class AppUpdateRepository internal constructor(
     private val updatesDir: File,
     private val supportedAbis: () -> List<String>,
     private val installedVersion: () -> String,
+    private val installedVersionCode: () -> Int = { 0 },
+    private val verifyApkArchive: (File) -> Unit = {},
     private val scope: CoroutineScope,
     private val ioDispatcher: CoroutineDispatcher,
 ) {
@@ -122,6 +126,8 @@ class AppUpdateRepository internal constructor(
         updatesDir = File(context.cacheDir, UpdateCacheDirectoryName),
         supportedAbis = { Build.SUPPORTED_ABIS.toList() },
         installedVersion = { BuildConfig.VERSION_NAME },
+        installedVersionCode = { BuildConfig.VERSION_CODE },
+        verifyApkArchive = { apk -> verifyUpdateApkArchive(context, apk) },
         scope = scope,
         ioDispatcher = ioDispatcher,
     )
@@ -176,7 +182,7 @@ class AppUpdateRepository internal constructor(
         ensureSecureSuccess(response)
         val manifest = ManifestJson.decodeFromString<UpdateManifest>(response.bodyAsText())
         val currentVersion = installedVersion()
-        if (!isNewerSemVer(manifest.version, currentVersion)) {
+        if (!isUpdateEligible(manifest, currentVersion, installedVersionCode())) {
             log.i { "App is up to date: local=$currentVersion, remote=${manifest.version}" }
             return@withContext null
         }
@@ -247,6 +253,7 @@ class AppUpdateRepository internal constructor(
         val partFile = File(updatesDir, "${targetFile.name}$PartFileSuffix")
         try {
             streamDownloadAndVerify(downloadUrl, asset, partFile, onProgress)
+            verifyApkArchive(partFile)
             replaceWithDownloadedApk(partFile, targetFile)
             targetFile
         } catch (cause: Exception) {
@@ -266,21 +273,21 @@ class AppUpdateRepository internal constructor(
             header(HttpHeaders.AcceptEncoding, "identity")
         }.execute { response ->
             ensureSecureSuccess(response)
-            val totalBytes = response.contentLength()?.takeIf { it > 0L }
-                ?: asset.size.takeIf { it > 0L }
-            onProgress(if (totalBytes != null) 0f else null)
+            val expectedBytes = asset.size.takeIf { it > 0L }
+                ?: response.contentLength()?.takeIf { it > 0L }
+            onProgress(if (expectedBytes != null) 0f else null)
 
             val digest = MessageDigest.getInstance(Sha256Algorithm)
             val received = copyChannelToFile(
                 channel = response.bodyAsChannel(),
                 partFile = partFile,
                 digest = digest,
-                totalBytes = totalBytes,
+                totalBytes = expectedBytes,
                 onProgress = onProgress,
             )
             verifyDownloadedApk(
                 received = received,
-                totalBytes = totalBytes,
+                expectedBytes = expectedBytes,
                 expectedSha256 = asset.sha256,
                 digest = digest,
             )
@@ -329,18 +336,16 @@ class AppUpdateRepository internal constructor(
 
     private fun verifyDownloadedApk(
         received: Long,
-        totalBytes: Long?,
+        expectedBytes: Long?,
         expectedSha256: String,
         digest: MessageDigest,
     ) {
-        if (totalBytes != null && received != totalBytes) {
-            throw IOException("Incomplete APK download: received=$received, expected=$totalBytes")
+        if (expectedBytes != null && received != expectedBytes) {
+            throw IOException("Incomplete APK download: received=$received, expected=$expectedBytes")
         }
-        if (expectedSha256.isNotBlank()) {
-            val actual = digest.digest().toLowerHex()
-            if (!actual.equals(expectedSha256, ignoreCase = true)) {
-                throw UpdateChecksumMismatchException(expected = expectedSha256, actual = actual)
-            }
+        val actual = digest.digest().toLowerHex()
+        if (!isValidSha256Hex(expectedSha256) || !actual.equals(expectedSha256, ignoreCase = true)) {
+            throw UpdateChecksumMismatchException(expected = expectedSha256, actual = actual)
         }
     }
 
@@ -360,8 +365,9 @@ class AppUpdateRepository internal constructor(
     private fun isVerifiedCachedApk(file: File, asset: UpdateAsset): Boolean {
         if (!file.isFile) return false
         if (asset.size > 0L && file.length() != asset.size) return false
-        if (asset.sha256.isBlank()) return false
-        return sha256Of(file).equals(asset.sha256, ignoreCase = true)
+        if (!isValidSha256Hex(asset.sha256)) return false
+        return runCatching { verifyApkArchive(file) }.isSuccess &&
+            sha256Of(file).equals(asset.sha256, ignoreCase = true)
     }
 
     private fun availabilityKey(date: LocalDate): String = "$date/${installedVersion()}"

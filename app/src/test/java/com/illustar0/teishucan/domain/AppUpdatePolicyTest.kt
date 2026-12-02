@@ -48,6 +48,23 @@ class AppUpdatePolicyTest {
     }
 
     @Test
+    fun isUpdateEligible_rejectsVersionCodeDowngrades() {
+        val newerManifest = UpdateManifest(version = "0.2.0", versionCode = 1050)
+        val downgradedManifest = UpdateManifest(version = "0.2.0", versionCode = 1030)
+
+        assertTrue(isUpdateEligible(newerManifest, installedVersion = "0.1.0", installedVersionCode = 1040))
+        assertFalse(isUpdateEligible(downgradedManifest, installedVersion = "0.2.0-dev.1", installedVersionCode = 1040))
+    }
+
+    @Test
+    fun isValidSha256Hex_requires64HexCharacters() {
+        assertTrue(isValidSha256Hex("0123456789abcdef0123456789ABCDEF0123456789abcdef0123456789abcdef"))
+        assertFalse(isValidSha256Hex(""))
+        assertFalse(isValidSha256Hex("abc123"))
+        assertFalse(isValidSha256Hex("zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"))
+    }
+
+    @Test
     fun resolveGithubUrl_appliesChannelAndNormalizesProxySlash() {
         val raw = "https://github.com/Illustar0/TeishuCan/releases/latest/download/latest.json"
 

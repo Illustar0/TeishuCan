@@ -3,3 +3,5 @@
 -keepnames class com.illustar0.zzu.ZzuException
 -keepnames class com.illustar0.zzu.ZzuException$*
 -keepnames class androidx.credentials.exceptions.**
+-keepnames class com.illustar0.teishucan.data.UpdateChecksumMismatchException
+-keepnames class com.illustar0.teishucan.platform.InvalidUpdateApkException

@@ -2,8 +2,9 @@ package com.illustar0.teishucan.domain
 
 import io.github.z4kn4fein.semver.Version
 import io.github.z4kn4fein.semver.VersionFormatException
+import io.ktor.http.URLProtocol
+import io.ktor.http.parseUrl
 import java.io.File
-import java.net.URI
 import kotlinx.serialization.Serializable
 
 const val UpdateManifestUrl = "https://github.com/Illustar0/TeishuCan/releases/latest/download/latest.json"
@@ -82,13 +83,22 @@ fun selectAssetForAbis(assets: List<UpdateAsset>, supportedAbis: Iterable<String
         ?: byAbi[UniversalAbi]
 }
 
-/** 校验用户输入的自定义 GitHub 代理地址是否为合法的 HTTPS URL。 */
-fun isValidCustomProxyUrl(url: String): Boolean {
+/** 校验链接是否为不含凭据与空白字符的合法 HTTPS URL。 */
+fun isHttpsUrl(url: String): Boolean {
     val trimmed = url.trim()
     if (!trimmed.startsWith(HttpsPrefix, ignoreCase = true)) return false
     if (trimmed.any(Char::isWhitespace)) return false
-    val parsed = runCatching { URI(trimmed) }.getOrNull() ?: return false
-    return parsed.scheme.equals("https", ignoreCase = true) && !parsed.host.isNullOrBlank()
+    val parsed = parseUrl(trimmed) ?: return false
+    return parsed.protocolOrNull == URLProtocol.HTTPS &&
+        parsed.host.isNotBlank() &&
+        parsed.user == null &&
+        parsed.password == null
+}
+
+/** 校验用户输入的自定义 GitHub 代理前缀是否为不含查询参数与锚点的 HTTPS URL。 */
+fun isValidCustomProxyUrl(url: String): Boolean {
+    val trimmed = url.trim()
+    return isHttpsUrl(trimmed) && '?' !in trimmed && '#' !in trimmed
 }
 
 /**
@@ -102,7 +112,7 @@ fun resolveGithubUrl(
     customProxyUrl: String,
 ): String {
     val trimmedRaw = rawUrl.trim()
-    require(trimmedRaw.startsWith(HttpsPrefix, ignoreCase = true)) { "HTTPS URL required: $rawUrl" }
+    require(isHttpsUrl(trimmedRaw)) { "HTTPS URL required" }
     val proxyPrefix = when (channel) {
         GithubUpdateChannel.Official -> ""
         GithubUpdateChannel.Proxy7ed -> Proxy7edBaseUrl

@@ -67,12 +67,15 @@ class AppUpdatePolicyTest {
     }
 
     @Test
-    fun isValidCustomProxyUrl_acceptsOnlyHttpsHostsWithoutWhitespace() {
+    fun isValidCustomProxyUrl_acceptsOnlyHttpsBaseUrlsWithoutQueryFragmentOrCredentials() {
         assertTrue(isValidCustomProxyUrl("https://gh.example.com"))
         assertTrue(isValidCustomProxyUrl("https://gh.example.com/prefix/"))
         assertFalse(isValidCustomProxyUrl(""))
         assertFalse(isValidCustomProxyUrl("http://gh.example.com"))
         assertFalse(isValidCustomProxyUrl("https://"))
         assertFalse(isValidCustomProxyUrl("https://gh.example.com/with space"))
+        assertFalse(isValidCustomProxyUrl("https://user:pass@gh.example.com"))
+        assertFalse(isValidCustomProxyUrl("https://gh.example.com/?url="))
+        assertFalse(isValidCustomProxyUrl("https://gh.example.com#section"))
     }
 }

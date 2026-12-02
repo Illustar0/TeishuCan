@@ -3,7 +3,12 @@ package com.illustar0.teishucan.domain
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class StudentProfile(val name: String, val faculty: String, val identityType: String)
+data class StudentProfile(
+    val name: String,
+    val faculty: String,
+    val identityType: String,
+    val uid: String? = null,
+)
 
 sealed interface AccountState {
     /** 正在读取本机保存的会话，此时还不知道是否已登录。 */

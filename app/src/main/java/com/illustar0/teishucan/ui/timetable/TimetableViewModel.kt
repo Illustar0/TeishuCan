@@ -48,6 +48,7 @@ import com.illustar0.teishucan.domain.TimetableEntry
 import com.illustar0.teishucan.domain.TimetableExportSettings
 import com.illustar0.teishucan.domain.TimetableTerm
 import com.illustar0.teishucan.domain.defaultTerm
+import com.illustar0.teishucan.domain.fromEnrollmentOf
 import com.illustar0.teishucan.domain.lessonsForExport
 import com.illustar0.teishucan.ui.component.ActionOutcome
 import com.illustar0.teishucan.ui.component.FailureToasts
@@ -135,6 +136,17 @@ class TimetableViewModel @Inject constructor(
     /** 默认学期与本周都以今天为准，跨过零点时随之更新。 */
     private val today = campusDateTicks()
 
+    private val studentId = session.account
+        .map { account ->
+            val signedIn = account as? AccountState.SignedIn ?: return@map null
+            signedIn.profile.uid?.takeIf(String::isNotBlank) ?: signedIn.account
+        }
+        .distinctUntilChanged()
+
+    private val visibleTerms = combine(timetable.terms, studentId, today) { terms, studentId, today ->
+        terms.fromEnrollmentOf(studentId = studentId, today = today)
+    }
+
     private val exportUiState: Flow<TimetableExportUiState> = combine(
         isExportSheetOpen,
         calendar.settings,
@@ -155,7 +167,7 @@ class TimetableViewModel @Inject constructor(
     }
 
     val state: StateFlow<TimetableState> = combine(
-        timetable.terms,
+        visibleTerms,
         selectedTermId,
         termLoads,
         isRefreshing,

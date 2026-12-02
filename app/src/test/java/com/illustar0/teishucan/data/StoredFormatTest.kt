@@ -154,7 +154,7 @@ class StoredFormatTest {
         val json = """
             {"signInId":"sign-in-1","account":"20260001","password":"password",
              "tokens":{"userToken":"user-token","refreshToken":"refresh-token"},
-             "profile":{"name":"Student","faculty":"Faculty","identityType":"Undergraduate"},
+             "profile":{"name":"Student","faculty":"Faculty","identityType":"Undergraduate","uid":"20260001"},
              "profileFetchedAt":"2026-11-29T12:00:00Z"}
         """
 
@@ -165,9 +165,28 @@ class StoredFormatTest {
             account = "20260001",
             password = "password",
             tokens = Tokens(userToken = "user-token", refreshToken = "refresh-token"),
-            profile = StudentProfile(name = "Student", faculty = "Faculty", identityType = "Undergraduate"),
+            profile = StudentProfile(
+                name = "Student",
+                faculty = "Faculty",
+                identityType = "Undergraduate",
+                uid = "20260001",
+            ),
             profileFetchedAt = Instant.parse("2026-11-29T12:00:00Z"),
         )
         assertEquals(expected, decoded)
+    }
+
+    @Test
+    fun decode_sessionWithoutProfileUid_defaultsUidToNull() {
+        val json = """
+            {"signInId":"sign-in-1","account":"20260001","password":"password",
+             "tokens":{"userToken":"user-token","refreshToken":"refresh-token"},
+             "profile":{"name":"Student","faculty":"Faculty","identityType":"Undergraduate"},
+             "profileFetchedAt":"2026-11-29T12:00:00Z"}
+        """
+
+        val decoded = StoreJson.decodeFromString(StoredSession.serializer(), json)
+
+        assertEquals(null, decoded.profile.uid)
     }
 }

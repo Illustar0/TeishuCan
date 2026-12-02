@@ -428,6 +428,11 @@ class ZzuSession @Inject constructor(
         withContext(NonCancellable) { transitionLock.withLock { block() } }
 }
 
-private fun PersonalInfo.toStudentProfile() = StudentProfile(name, organizationName, identityTypeName)
+private fun PersonalInfo.toStudentProfile() = StudentProfile(
+    name = name,
+    faculty = organizationName,
+    identityType = identityTypeName,
+    uid = uid.trim().takeIf(String::isNotEmpty),
+)
 
 private fun String?.normalizedPhone(): String? = this?.trim()?.takeIf(String::isNotEmpty)

@@ -66,6 +66,7 @@ import com.illustar0.teishucan.ui.timetable.TimetableRoute
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
+import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.NavigationBar
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.basic.NavigationItem
@@ -327,6 +328,7 @@ private fun MainScreen(
 ) {
     val appViewModel = hiltViewModel<AppViewModel>()
     val accountViewModel = hiltViewModel<AccountViewModel>()
+    val isUpdateAvailable by appViewModel.isUpdateAvailable.collectAsStateWithLifecycle()
     // 启动屏等到会话恢复完才放行，这里不会再看到 Restoring。
     val account by accountViewModel.account.collectAsStateWithLifecycle()
     val signedIn = account as? AccountState.SignedIn
@@ -365,6 +367,7 @@ private fun MainScreen(
                     selectedDestination = selectedDestination,
                     onDestinationSelect = onDestinationSelect,
                     isFloating = isFloatingNavigationBar,
+                    isUpdateAvailable = isUpdateAvailable,
                     backdrop = backdrop,
                 )
             }
@@ -381,6 +384,7 @@ private fun MainScreen(
                             onClick = { onDestinationSelect(destination) },
                             icon = destination.icon,
                             label = stringResource(destination.labelRes),
+                            badge = destination.updateBadgeOrNull(isUpdateAvailable),
                         )
                     }
                 }
@@ -420,6 +424,7 @@ private fun MainScreen(
                         signedIn = signedIn,
                         themeMode = themeMode,
                         appPreferences = appPreferences,
+                        isUpdateAvailable = isUpdateAvailable,
                         onAppPreferencesUpdate = onAppPreferencesUpdate,
                         onLoginClick = onLoginClick,
                         onLogout = accountViewModel::logout,
@@ -432,8 +437,9 @@ private fun MainScreen(
                 }
             }
         }
-        // 全应用刷新的失败与当前在哪一页无关。
+        // 全应用刷新与后台下载更新的失败都与当前在哪一页无关。
         FailureToasts(appViewModel.refreshFailure)
+        FailureToasts(appViewModel.updateFailure)
         FailureToasts(accountViewModel.logoutFailure, fallbackMessage = R.string.logout_failed)
         // 放在分页器之上，因为登录成功后打开它的页面会被替换。
         OutcomeHaptics(accountViewModel.loginOutcomes)
@@ -457,6 +463,7 @@ private fun AppBottomBar(
     selectedDestination: AppDestination,
     onDestinationSelect: (AppDestination) -> Unit,
     isFloating: Boolean,
+    isUpdateAvailable: Boolean,
     backdrop: LayerBackdrop?,
 ) {
     if (isFloating) {
@@ -468,6 +475,7 @@ private fun AppBottomBar(
                 onItemClick = { index -> onDestinationSelect(destinations[index]) },
                 backdrop = backdrop,
                 isLiquidGlass = backdrop != null && LocalIsLiquidGlassEnabled.current,
+                badge = { index -> destinations[index].updateBadgeOrNull(isUpdateAvailable) },
             )
         }
     } else {
@@ -479,12 +487,18 @@ private fun AppBottomBar(
                         onClick = { onDestinationSelect(destination) },
                         icon = destination.icon,
                         label = stringResource(destination.labelRes),
+                        badge = destination.updateBadgeOrNull(isUpdateAvailable),
                     )
                 }
             }
         }
     }
 }
+
+private val UpdateDotBadge: @Composable () -> Unit = { Badge() }
+
+private fun AppDestination.updateBadgeOrNull(isUpdateAvailable: Boolean): (@Composable () -> Unit)? =
+    if (this == AppDestination.Settings && isUpdateAvailable) UpdateDotBadge else null
 
 @Composable
 private fun AppPager(

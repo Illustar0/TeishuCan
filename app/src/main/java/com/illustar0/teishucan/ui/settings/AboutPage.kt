@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -83,10 +84,12 @@ import com.illustar0.teishucan.ui.component.tryOpenUri
 import com.illustar0.teishucan.ui.theme.ActionButtonSpacing
 import com.illustar0.teishucan.ui.theme.BlurredBar
 import com.illustar0.teishucan.ui.theme.CardSpacing
+import com.illustar0.teishucan.ui.theme.InlineBadgeSpacing
 import com.illustar0.teishucan.ui.theme.LocalIsDarkTheme
 import com.illustar0.teishucan.ui.theme.blurSource
 import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
 import java.io.File
+import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -407,19 +410,33 @@ private fun UpdateCheckSection(
     onCheckUpdate: () -> Unit,
     onOpenCustomProxyDialog: () -> Unit,
 ) {
+    val releaseDownload = updateState.download?.takeIf { it.version == updateState.availableRelease?.version }
+    val inProgress = releaseDownload as? UpdateDownload.InProgress
+    val isReadyToInstall = releaseDownload is UpdateDownload.Ready
     val statusLabel = when {
+        inProgress != null -> inProgress.progress?.let { "${(it * PercentScale).toInt()}%" }
+            ?: stringResource(R.string.about_update_downloading)
+        isReadyToInstall -> stringResource(R.string.about_update_install)
         updateState.isChecking -> stringResource(R.string.settings_about_update_checking)
         updateState.isUpdateAvailable -> stringResource(R.string.settings_about_update_available)
         else -> null
     }
+    val showBadge = !updateState.isChecking && inProgress == null && updateState.isUpdateAvailable
     Column {
         ArrowPreference(
             title = stringResource(R.string.settings_about_check_update),
             enabled = !updateState.isChecking,
             endActions = {
+                if (showBadge) {
+                    Badge(modifier = Modifier.align(Alignment.CenterVertically))
+                    if (statusLabel != null) {
+                        Spacer(modifier = Modifier.width(InlineBadgeSpacing))
+                    }
+                }
                 if (statusLabel != null) {
                     Text(
                         text = statusLabel,
+                        modifier = Modifier.align(Alignment.CenterVertically),
                         style = MiuixTheme.textStyles.body2,
                         color = MiuixTheme.colorScheme.onSurfaceVariantActions,
                     )

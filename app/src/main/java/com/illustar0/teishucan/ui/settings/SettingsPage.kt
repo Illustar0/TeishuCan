@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -70,9 +71,11 @@ import com.illustar0.teishucan.ui.component.rememberShownContent
 import com.illustar0.teishucan.ui.theme.ActionButtonSpacing
 import com.illustar0.teishucan.ui.theme.BlurredBar
 import com.illustar0.teishucan.ui.theme.CardSpacing
+import com.illustar0.teishucan.ui.theme.InlineBadgeSpacing
 import com.illustar0.teishucan.ui.theme.TeishuCanTheme
 import com.illustar0.teishucan.ui.theme.blurSource
 import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
+import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -124,6 +127,7 @@ fun SettingsRoute(
     signedIn: AccountState.SignedIn?,
     themeMode: ThemeMode,
     appPreferences: AppPreferences,
+    isUpdateAvailable: Boolean,
     onAppPreferencesUpdate: ((AppPreferences) -> AppPreferences) -> Unit,
     onLoginClick: () -> Unit,
     onLogout: () -> Unit,
@@ -171,6 +175,7 @@ fun SettingsRoute(
         signedIn = accountSummary,
         themeMode = themeMode,
         appPreferences = appPreferences,
+        isUpdateAvailable = isUpdateAvailable,
         onAppPreferencesUpdate = onAppPreferencesUpdate,
         appLanguage = appLanguage,
         onAppLanguageChange = ::applyAppLanguage,
@@ -194,6 +199,7 @@ fun SettingsPage(
     signedIn: SignedInAccountSummary?,
     themeMode: ThemeMode,
     appPreferences: AppPreferences,
+    isUpdateAvailable: Boolean,
     onAppPreferencesUpdate: ((AppPreferences) -> AppPreferences) -> Unit,
     appLanguage: AppLanguage,
     onAppLanguageChange: (AppLanguage) -> Unit,
@@ -293,6 +299,7 @@ fun SettingsPage(
                         title = stringResource(R.string.settings_about),
                         summary = stringResource(R.string.settings_about_summary),
                         value = displayVersion,
+                        showBadge = isUpdateAvailable,
                         onClick = onOpenAbout,
                     )
                 }
@@ -604,10 +611,11 @@ private fun ValueArrowPreference(
     title: String,
     summary: String? = null,
     value: String? = null,
+    showBadge: Boolean = false,
     enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
-    if (value == null) {
+    if (value == null && !showBadge) {
         ArrowPreference(
             title = title,
             summary = summary,
@@ -620,18 +628,27 @@ private fun ValueArrowPreference(
             summary = summary,
             enabled = enabled,
             endActions = {
-                Text(
-                    text = value,
-                    style = MiuixTheme.textStyles.body2,
-                    color = if (enabled) {
-                        MiuixTheme.colorScheme.onSurfaceVariantActions
-                    } else {
-                        MiuixTheme.colorScheme.disabledOnSecondaryVariant
-                    },
-                    textAlign = TextAlign.End,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                if (showBadge) {
+                    Badge(modifier = Modifier.align(Alignment.CenterVertically))
+                    if (value != null) {
+                        Spacer(modifier = Modifier.width(InlineBadgeSpacing))
+                    }
+                }
+                if (value != null) {
+                    Text(
+                        text = value,
+                        modifier = Modifier.align(Alignment.CenterVertically),
+                        style = MiuixTheme.textStyles.body2,
+                        color = if (enabled) {
+                            MiuixTheme.colorScheme.onSurfaceVariantActions
+                        } else {
+                            MiuixTheme.colorScheme.disabledOnSecondaryVariant
+                        },
+                        textAlign = TextAlign.End,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             },
             onClick = onClick,
         )
@@ -783,6 +800,7 @@ private fun SettingsPagePreview() {
             ),
             themeMode = ThemeMode.System,
             appPreferences = AppPreferences(),
+            isUpdateAvailable = false,
             onAppPreferencesUpdate = {},
             appLanguage = AppLanguage.System,
             onAppLanguageChange = {},

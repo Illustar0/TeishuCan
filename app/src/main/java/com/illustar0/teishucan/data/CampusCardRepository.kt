@@ -6,6 +6,7 @@ import com.illustar0.teishucan.domain.BigDecimalAsStringSerializer
 import com.illustar0.teishucan.domain.CampusFeature
 import com.illustar0.teishucan.domain.PaymentChannel
 import com.illustar0.teishucan.domain.RechargeOrder
+import com.illustar0.zzu.Decimal
 import com.illustar0.zzu.toBigDecimal
 import java.math.BigDecimal
 import javax.inject.Inject
@@ -60,9 +61,9 @@ class CampusCardRepository @Inject constructor(
         require(amountYuan > 0)
         val order = session.request(CampusFeature.CampusCard) {
             val card = ecard()
-            val order = card.createRechargeOrder(amountYuan)
+            val order = card.createRechargeOrder(Decimal(amountYuan))
             RechargeOrder(
-                amountYuan = order.amount,
+                amountYuan = order.amount.toBigDecimal(),
                 channels = card.paymentChannels(order).map { PaymentChannel(it.name, order.checkoutUrlFor(it)) },
             )
         }

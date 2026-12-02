@@ -11,6 +11,7 @@ import com.illustar0.teishucan.domain.MeterLocation
 import com.illustar0.teishucan.domain.MeterOption
 import com.illustar0.teishucan.domain.MeterReading
 import com.illustar0.teishucan.domain.MeterRechargeResult
+import com.illustar0.zzu.Decimal
 import com.illustar0.zzu.ZzuException
 import com.illustar0.zzu.ecard.RoomId
 import java.io.IOException
@@ -122,7 +123,7 @@ class ElectricityRepository @Inject constructor(
             try {
                 session.request(CampusFeature.Electricity) {
                     val room = RoomId.parse(meter.location.meterId)
-                    ecard().rechargeEnergy(paymentPassword, amountYuan, room)
+                    ecard().rechargeEnergy(paymentPassword, Decimal(amountYuan), room)
                 }
                 MeterRechargeResult.Succeeded
             } catch (cause: CampusRequestException) {

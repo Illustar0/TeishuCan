@@ -28,8 +28,11 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -287,6 +290,8 @@ private fun Modifier.liquidGlass(
     )
 }
 
+private val MaxFloatingBarWidth = 440.dp
+
 @Composable
 internal fun LiquidGlassNavigationBar(
     items: List<NavigationItem>,
@@ -472,11 +477,17 @@ internal fun LiquidGlassNavigationBar(
         }
     }
 
-    Column(modifier = modifier.fillMaxWidth()) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+        horizontalAlignment = CenterHorizontally,
+    ) {
         Box(
             modifier = Modifier
-                .padding(bottom = bottomPaddingValue, start = 24.dp, end = 24.dp)
-                .fillMaxWidth(),
+                .widthIn(max = MaxFloatingBarWidth)
+                .fillMaxWidth()
+                .padding(bottom = bottomPaddingValue, start = 24.dp, end = 24.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
             CompositionLocalProvider(LocalContentColor provides tabContentColor) {

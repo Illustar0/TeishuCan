@@ -354,21 +354,21 @@ private fun MainScreen(
     val selectedDestination = destinations[pagerState.targetPage.coerceAtMost(destinations.lastIndex)]
     var isServiceSearchActive by remember { mutableStateOf(false) }
     val isPagerSwipeEnabled = !(selectedDestination == AppDestination.Services && isServiceSearchActive)
-    val isWide = isWideWindow()
+    val useNavigationRail = isWideWindow() && !isFloatingNavigationBar
     val onDestinationSelect: (AppDestination) -> Unit = { destination ->
         val page = destinations.indexOf(destination)
         coroutineScope.launch {
-            if (isWide) pagerState.scrollToPage(page) else pagerState.springAnimateToPage(page)
+            if (useNavigationRail) pagerState.scrollToPage(page) else pagerState.springAnimateToPage(page)
         }
     }
     // 只有底栏采样这一层；侧边导航在内容旁边，不在内容之上。
     val isBarBlurEnabled = LocalIsBlurEnabled.current || (isFloatingNavigationBar && LocalIsLiquidGlassEnabled.current)
-    val backdrop = rememberBlurBackdrop(isBarBlurEnabled && !isWide)
+    val backdrop = rememberBlurBackdrop(isBarBlurEnabled && !useNavigationRail)
     val railState = rememberNavigationRailState()
 
     Scaffold(
         bottomBar = {
-            if (!isWide) {
+            if (!useNavigationRail) {
                 AppBottomBar(
                     destinations = destinations,
                     selectedDestination = selectedDestination,
@@ -383,7 +383,7 @@ private fun MainScreen(
         val bottomPadding = innerPadding.calculateBottomPadding()
 
         Row(modifier = Modifier.fillMaxSize().blurSource(backdrop)) {
-            if (isWide) {
+            if (useNavigationRail) {
                 NavigationRail(
                     state = railState,
                     expandContentDescription = stringResource(R.string.navigation_rail_expand),
@@ -406,9 +406,9 @@ private fun MainScreen(
                 isUserScrollEnabled = isPagerSwipeEnabled,
                 modifier = Modifier
                     .weight(1f)
-                    // 宽窗口下起始侧安全区由侧边导航消费，避免子页面顶栏重复避让。
+                    // 侧边导航覆盖起始侧安全区，显式消费掉避免子页面顶栏重复避让。
                     .then(
-                        if (isWide) {
+                        if (useNavigationRail) {
                             Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))
                         } else {
                             Modifier
@@ -416,7 +416,7 @@ private fun MainScreen(
                     )
                     .windowInsetsPadding(
                         WindowInsets.safeDrawing.only(
-                            if (isWide) WindowInsetsSides.End else WindowInsetsSides.Horizontal,
+                            if (useNavigationRail) WindowInsetsSides.End else WindowInsetsSides.Horizontal,
                         ),
                     ),
             ) { destination ->

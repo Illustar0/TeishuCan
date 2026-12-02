@@ -49,7 +49,7 @@ import com.illustar0.teishucan.ui.home.SignedOutHomePage
 import com.illustar0.teishucan.ui.services.NativeService
 import com.illustar0.teishucan.ui.services.ServicesRoute
 import com.illustar0.teishucan.ui.services.UndergradEasRoute
-import com.illustar0.teishucan.ui.settings.AboutPage
+import com.illustar0.teishucan.ui.settings.AboutRoute
 import com.illustar0.teishucan.ui.settings.AccountViewModel
 import com.illustar0.teishucan.ui.settings.ClassReminderSettingsRoute
 import com.illustar0.teishucan.ui.settings.ElectricitySettingsRoute
@@ -287,7 +287,7 @@ internal fun TeishuCanApp(
                 enabled = isPredictiveBackDisabled,
                 onCommit = { navController.pop() },
             )
-            AboutPage(
+            AboutRoute(
                 appPreferences = appPreferences,
                 onAppPreferencesUpdate = onAppPreferencesUpdate,
                 onBack = { navController.pop() },

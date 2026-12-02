@@ -2,7 +2,14 @@
 
 package com.illustar0.teishucan.ui.settings
 
+import android.content.Context
+import android.widget.Toast
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,16 +23,19 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -33,6 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.BlendMode
@@ -44,6 +55,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -52,11 +64,18 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.BuildConfig
 import com.illustar0.teishucan.R
 import com.illustar0.teishucan.domain.AppPreferences
+import com.illustar0.teishucan.domain.AppRelease
 import com.illustar0.teishucan.domain.GithubUpdateChannel
+import com.illustar0.teishucan.domain.UpdateDownload
 import com.illustar0.teishucan.domain.isValidCustomProxyUrl
+import com.illustar0.teishucan.platform.UpdateInstallResult
+import com.illustar0.teishucan.platform.installUpdateApk
 import com.illustar0.teishucan.ui.component.effect.BgEffectBackground
 import com.illustar0.teishucan.ui.theme.ActionButtonSpacing
 import com.illustar0.teishucan.ui.theme.BlurredBar
@@ -64,11 +83,14 @@ import com.illustar0.teishucan.ui.theme.CardSpacing
 import com.illustar0.teishucan.ui.theme.LocalIsDarkTheme
 import com.illustar0.teishucan.ui.theme.blurSource
 import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
+import java.io.File
+import kotlinx.coroutines.flow.first
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
@@ -96,9 +118,12 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
+private val log = Logger.withTag("TeishuCan.Update")
+
 private const val SourceCodeUrl = "https://github.com/Illustar0/TeishuCan"
 private const val LicenseUrl = "https://www.gnu.org/licenses/gpl-3.0.html"
 private const val LogoSpacerKey = "logoSpacer"
+private const val PercentScale = 100
 
 /** 头部与标题栏之间的留白。 */
 private val HeaderTopPadding = 92.dp
@@ -113,6 +138,7 @@ private val LogoSize = 88.dp
 private val LogoForegroundSize = 160.dp
 private val AppIconSize = 80.dp
 private val TextureShape = RoundedCornerShape(16.dp)
+private val ReleaseNotesMaxHeight = 240.dp
 private const val CardBlurRadius = 60f
 private const val LogoBlurRadius = 200f
 private const val TitleBlurRadius = 150f
@@ -143,11 +169,69 @@ private val LogoBlendDark = listOf(
     BlendColorEntry(Color(0xff1af500), BlurBlendMode.Lab),
 )
 
+@Composable
+fun AboutRoute(
+    appPreferences: AppPreferences,
+    onAppPreferencesUpdate: ((AppPreferences) -> AppPreferences) -> Unit,
+    onBack: () -> Unit,
+    onOpenOpenSourceLicenses: () -> Unit,
+) {
+    val viewModel = hiltViewModel<AboutViewModel>()
+    val updateState by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val navTransition = LocalNavTransitionScope.current
+
+    // 等页面转场动画完成后再静默检查更新，避免转场掉帧。
+    LaunchedEffect(viewModel, navTransition) {
+        snapshotFlow { !navTransition.isRunning && navTransition.role != NavRole.Covered }.first { it }
+        viewModel.onPageSettled()
+    }
+
+    LaunchedEffect(viewModel, context, resources) {
+        viewModel.events.collect { event ->
+            val message = when (event) {
+                AboutUpdateEvent.UpToDate -> resources.getString(R.string.settings_about_update_none)
+                AboutUpdateEvent.CheckFailed -> resources.getString(R.string.settings_about_update_check_failed)
+                AboutUpdateEvent.AssetUnavailable -> resources.getString(R.string.about_update_apk_unavailable)
+                is AboutUpdateEvent.DownloadFailed ->
+                    resources.getString(R.string.about_update_download_failed, event.detail)
+            }
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    AboutPage(
+        appPreferences = appPreferences,
+        updateState = updateState,
+        onAppPreferencesUpdate = onAppPreferencesUpdate,
+        onCheckUpdate = viewModel::checkManually,
+        onStartDownload = viewModel::startDownload,
+        onInstallApk = { apk ->
+            launchUpdateInstall(
+                context = context,
+                apk = apk,
+                onInstalled = viewModel::dismissUpdateDialog,
+            )
+        },
+        onDismissUpdateDialog = viewModel::dismissUpdateDialog,
+        onClearUpdateDialog = viewModel::onUpdateDialogDismissFinished,
+        onBack = onBack,
+        onOpenOpenSourceLicenses = onOpenOpenSourceLicenses,
+    )
+}
+
 /** 仿照 InstallerX Revived 的关于页：动态背景上的大标题随滚动淡出，标题栏随之浮现。 */
 @Composable
 fun AboutPage(
     appPreferences: AppPreferences,
+    updateState: AboutUpdateUiState,
     onAppPreferencesUpdate: ((AppPreferences) -> AppPreferences) -> Unit,
+    onCheckUpdate: () -> Unit,
+    onStartDownload: () -> Unit,
+    onInstallApk: (File) -> Unit,
+    onDismissUpdateDialog: () -> Unit,
+    onClearUpdateDialog: () -> Unit,
     onBack: () -> Unit,
     onOpenOpenSourceLicenses: () -> Unit,
 ) {
@@ -193,10 +277,21 @@ fun AboutPage(
             scrollBehavior = scrollBehavior,
             scrollProgress = { scrollProgress },
             appPreferences = appPreferences,
+            updateState = updateState,
             onAppPreferencesUpdate = onAppPreferencesUpdate,
+            onCheckUpdate = onCheckUpdate,
             onOpenCustomProxyDialog = { isCustomProxyDialogVisible = true },
             onOpenOpenSourceLicenses = onOpenOpenSourceLicenses,
             modifier = Modifier.blurSource(topBarBackdrop),
+        )
+        UpdateReleaseDialog(
+            release = updateState.dialogRelease,
+            isOpen = updateState.isDialogOpen,
+            download = updateState.download,
+            onStartDownload = onStartDownload,
+            onInstallApk = onInstallApk,
+            onDismissRequest = onDismissUpdateDialog,
+            onDismissFinished = onClearUpdateDialog,
         )
         CustomProxyDialog(
             show = isCustomProxyDialogVisible,
@@ -217,7 +312,9 @@ private fun AboutContent(
     scrollBehavior: ScrollBehavior,
     scrollProgress: () -> Float,
     appPreferences: AppPreferences,
+    updateState: AboutUpdateUiState,
     onAppPreferencesUpdate: ((AppPreferences) -> AppPreferences) -> Unit,
+    onCheckUpdate: () -> Unit,
     onOpenCustomProxyDialog: () -> Unit,
     onOpenOpenSourceLicenses: () -> Unit,
     modifier: Modifier = Modifier,
@@ -278,7 +375,9 @@ private fun AboutContent(
                     AboutCard(backdrop = backdrop) {
                         UpdateCheckSection(
                             appPreferences = appPreferences,
+                            updateState = updateState,
                             onAppPreferencesUpdate = onAppPreferencesUpdate,
+                            onCheckUpdate = onCheckUpdate,
                             onOpenCustomProxyDialog = onOpenCustomProxyDialog,
                         )
                     }
@@ -318,10 +417,31 @@ private fun AboutContent(
 @Composable
 private fun UpdateCheckSection(
     appPreferences: AppPreferences,
+    updateState: AboutUpdateUiState,
     onAppPreferencesUpdate: ((AppPreferences) -> AppPreferences) -> Unit,
+    onCheckUpdate: () -> Unit,
     onOpenCustomProxyDialog: () -> Unit,
 ) {
+    val statusLabel = when {
+        updateState.isChecking -> stringResource(R.string.settings_about_update_checking)
+        updateState.isUpdateAvailable -> stringResource(R.string.settings_about_update_available)
+        else -> null
+    }
     Column {
+        ArrowPreference(
+            title = stringResource(R.string.settings_about_check_update),
+            enabled = !updateState.isChecking,
+            endActions = {
+                if (statusLabel != null) {
+                    Text(
+                        text = statusLabel,
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                    )
+                }
+            },
+            onClick = onCheckUpdate,
+        )
         OverlayDropdownPreference(
             title = stringResource(R.string.settings_about_update_channel),
             items = GithubUpdateChannel.entries.map { stringResource(it.labelRes) },
@@ -339,6 +459,102 @@ private fun UpdateCheckSection(
                 },
                 onClick = onOpenCustomProxyDialog,
             )
+        }
+    }
+}
+
+@Composable
+private fun UpdateReleaseDialog(
+    release: AppRelease?,
+    isOpen: Boolean,
+    download: UpdateDownload?,
+    onStartDownload: () -> Unit,
+    onInstallApk: (File) -> Unit,
+    onDismissRequest: () -> Unit,
+    onDismissFinished: () -> Unit,
+) {
+    val shownRelease = release ?: return
+    val uriHandler = LocalUriHandler.current
+    val releaseDownload = download?.takeIf { it.version == shownRelease.version }
+    val readyFile = releaseDownload?.file?.takeIf(File::isFile)
+    val isDownloading = download?.isDownloading == true
+
+    OverlayDialog(
+        show = isOpen,
+        title = stringResource(R.string.about_update_dialog_title, shownRelease.displayTag),
+        onDismissRequest = onDismissRequest,
+        onDismissFinished = onDismissFinished,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            AnimatedVisibility(
+                visible = !isDownloading,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically(),
+            ) {
+                if (shownRelease.notes.isBlank()) {
+                    Text(
+                        text = stringResource(R.string.about_update_no_notes),
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                } else {
+                    ReleaseNotes(
+                        notes = shownRelease.notes,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = ReleaseNotesMaxHeight)
+                            .verticalScroll(rememberScrollState()),
+                    )
+                }
+            }
+            AnimatedVisibility(
+                visible = isDownloading,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically(),
+            ) {
+                val progress = releaseDownload?.progress
+                if (progress != null) {
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    )
+                } else {
+                    LinearProgressIndicator(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    )
+                }
+            }
+            val primaryLabel = when {
+                isDownloading -> releaseDownload?.progress?.let { "${(it * PercentScale).toInt()}%" }
+                    ?: stringResource(R.string.about_update_downloading)
+                readyFile != null -> stringResource(R.string.about_update_install)
+                else -> stringResource(R.string.about_update_download)
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(ActionButtonSpacing),
+            ) {
+                if (shownRelease.releaseUrl.isNotBlank() && !isDownloading) {
+                    TextButton(
+                        text = stringResource(R.string.about_update_open_release),
+                        onClick = { uriHandler.openUri(shownRelease.releaseUrl) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                TextButton(
+                    text = primaryLabel,
+                    onClick = {
+                        if (readyFile != null) {
+                            onInstallApk(readyFile)
+                        } else {
+                            onStartDownload()
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                    enabled = !isDownloading,
+                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                )
+            }
         }
     }
 }
@@ -404,6 +620,32 @@ private fun CustomProxyDialog(
                 )
             }
         }
+    }
+}
+
+private fun launchUpdateInstall(
+    context: Context,
+    apk: File,
+    onInstalled: () -> Unit,
+) {
+    try {
+        when (installUpdateApk(context, apk)) {
+            UpdateInstallResult.PermissionRequired -> Toast.makeText(
+                context,
+                context.getString(R.string.about_update_install_permission),
+                Toast.LENGTH_LONG,
+            ).show()
+
+            UpdateInstallResult.InstallerOpened -> onInstalled()
+        }
+    } catch (cause: Exception) {
+        log.e(cause) { "Could not open installer for ${apk.name}: $cause" }
+        val detail = cause.message ?: cause.javaClass.simpleName
+        Toast.makeText(
+            context,
+            context.getString(R.string.about_update_install_failed, detail),
+            Toast.LENGTH_LONG,
+        ).show()
     }
 }
 

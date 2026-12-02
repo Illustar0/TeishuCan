@@ -261,6 +261,11 @@
     <string name="settings_about_open_source_licenses_website">ホームページ</string>
     <string name="settings_about_open_source_licenses_close">閉じる</string>
     <string name="settings_about_updates_section">アップデート</string>
+    <string name="settings_about_check_update">アップデートを確認</string>
+    <string name="settings_about_update_available">新しいバージョンがあります</string>
+    <string name="settings_about_update_checking">確認中…</string>
+    <string name="settings_about_update_none">最新バージョンを使用しています</string>
+    <string name="settings_about_update_check_failed">アップデートの確認に失敗しました</string>
     <string name="settings_about_update_channel">ダウンロード元</string>
     <string name="update_channel_official">GitHub 公式</string>
     <string name="update_channel_proxy_7ed">7ed ミラー</string>
@@ -270,6 +275,16 @@
     <string name="settings_about_custom_proxy_placeholder" translatable="false">https://gh-proxy.example.com</string>
     <string name="settings_about_custom_proxy_invalid">https:// から始まる有効な URL を入力してください</string>
     <string name="settings_about_custom_proxy_save">保存</string>
+    <string name="about_update_dialog_title">バージョン %1$s</string>
+    <string name="about_update_no_notes">更新内容の説明はありません</string>
+    <string name="about_update_download">ダウンロード</string>
+    <string name="about_update_downloading">ダウンロード中…</string>
+    <string name="about_update_install">インストール</string>
+    <string name="about_update_apk_unavailable">この端末に対応する APK が見つかりませんでした</string>
+    <string name="about_update_download_failed">ダウンロードに失敗しました：%1$s</string>
+    <string name="about_update_install_permission">「不明なアプリのインストール」を許可してからもう一度お試しください</string>
+    <string name="about_update_install_failed">インストーラーを起動できませんでした：%1$s</string>
+    <string name="about_update_open_release">ブラウザで表示</string>
     <string name="settings_section_campus">キャンパス</string>
     <string name="settings_section_general">一般</string>
     <string name="settings_section_data">データ</string>

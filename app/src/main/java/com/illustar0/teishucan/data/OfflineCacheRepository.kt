@@ -15,6 +15,7 @@ private const val EmptySnapshotBytes = 4L
 
 private val SnapshotFileNames = listOf(
     TimetableSnapshotFileName,
+    TimetableRawSnapshotFileName,
     ClassroomsSnapshotFileName,
     CampusCardSnapshotFileName,
     ElectricitySnapshotFileName,

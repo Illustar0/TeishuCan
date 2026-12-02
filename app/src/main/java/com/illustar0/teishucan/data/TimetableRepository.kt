@@ -3,26 +3,32 @@ package com.illustar0.teishucan.data
 import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.concurrency.RefreshTracker
 import com.illustar0.teishucan.di.ApplicationScope
+import com.illustar0.teishucan.di.IoDispatcher
 import com.illustar0.teishucan.domain.CampusFeature
 import com.illustar0.teishucan.domain.ConflictChoice
 import com.illustar0.teishucan.domain.ScheduleDayPart
 import com.illustar0.teishucan.domain.ScheduleUnit
+import com.illustar0.teishucan.domain.ScheduledSlot
 import com.illustar0.teishucan.domain.TimetableEntry
 import com.illustar0.teishucan.domain.TimetableTerm
 import com.illustar0.teishucan.domain.TimetableWeek
 import com.illustar0.teishucan.domain.isAsciiDigit
+import com.illustar0.teishucan.domain.selectExportedSlots
 import com.illustar0.teishucan.domain.withFront
+import com.illustar0.zzu.eas.CalendarExportOptions
 import com.illustar0.zzu.eas.CourseUnit
 import com.illustar0.zzu.eas.DayPart
 import com.illustar0.zzu.eas.Semester
 import com.illustar0.zzu.eas.SemesterId
 import com.illustar0.zzu.eas.SessionTeacher
 import com.illustar0.zzu.eas.SessionView
+import com.illustar0.zzu.eas.TeachingClass
 import com.illustar0.zzu.eas.Timetable
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
@@ -33,6 +39,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -46,6 +53,7 @@ import kotlin.time.Duration
 import kotlin.time.Instant
 
 internal const val TimetableSnapshotFileName = "timetable_snapshot.json"
+internal const val TimetableRawSnapshotFileName = "timetable_raw_snapshot.json"
 
 private val log = Logger.withTag("TeishuCan.Timetable")
 
@@ -54,11 +62,18 @@ class TimetableRepository @Inject constructor(
     private val session: ZzuSession,
     stores: JsonDataStoreFactory,
     @ApplicationScope private val scope: CoroutineScope,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
     private val cache = stores.createSnapshotStore(
         name = TimetableSnapshotFileName,
         initial = emptyList(),
         serializer = serializer<List<TimetableTerm>>(),
+        session = session.state,
+    )
+    private val rawCache = stores.createSnapshotStore(
+        name = TimetableRawSnapshotFileName,
+        initial = emptyMap(),
+        serializer = serializer<Map<String, Timetable>>(),
         session = session.state,
     )
     private val refreshTracker = RefreshTracker()
@@ -98,6 +113,7 @@ class TimetableRepository @Inject constructor(
 
     suspend fun clearCache() {
         cache.clear()
+        rawCache.clear()
     }
 
     private class SharedRefresh(val owner: ZzuClients, val result: Deferred<Unit>)
@@ -137,6 +153,8 @@ class TimetableRepository @Inject constructor(
             listedSemesters.await() to timetable.await()
         }
         val semesters = (listedSemesters + current).distinctBy { it.id }.sortedBy { it.startDate }
+        val currentId = current.id.value.toString()
+        val validIds = semesters.mapTo(HashSet()) { it.id.value.toString() }
         cache.update(clients, refreshVersion) { terms ->
             val loaded = terms.associateBy { it.id }
             semesters.map { semester ->
@@ -147,6 +165,9 @@ class TimetableRepository @Inject constructor(
                 }
             }
         }
+        rawCache.update(clients, refreshVersion) { loaded ->
+            (loaded + (currentId to timetable)).filterKeys(validIds::contains)
+        }
     }
 
     suspend fun loadTerm(termId: String) = session.request(CampusFeature.Timetable) {
@@ -156,7 +177,82 @@ class TimetableRepository @Inject constructor(
                 if (term.id != termId) term else timetable.semester.toTerm(timetable)
             }
         }
+        rawCache.amend(this) { it + (termId to timetable) }
     }
+
+    /**
+     * 将 [termId] 对应的课表导出为 RFC 5545 `.ics` 文本。
+     *
+     * 优先使用本机离线快照中的原始课表在 IO 调度器上本地生成；若旧版本升级后尚未缓存原始课表，则补拉一次并写入缓存。
+     */
+    suspend fun exportICalendar(
+        termId: String,
+        onlyPinned: Boolean,
+        reminderMinutes: Int?,
+        calendarName: String?,
+    ): String {
+        val raw = rawCache.value.value[termId] ?: fetchAndCacheRawTimetable(termId)
+        val choices = conflictChoices.value
+        return withContext(ioDispatcher) {
+            val prepared = prepareICalendarExport(
+                timetable = raw,
+                conflictChoices = choices,
+                onlyPinned = onlyPinned,
+                reminderMinutes = reminderMinutes,
+                calendarName = calendarName,
+            )
+            prepared.timetable.toICalendar(prepared.options)
+        }
+    }
+
+    private suspend fun fetchAndCacheRawTimetable(termId: String): Timetable =
+        session.request(CampusFeature.Timetable) {
+            eas().timetable(SemesterId(termId.toLong())).also { timetable ->
+                rawCache.amend(this) { it + (termId to timetable) }
+            }
+        }
+}
+
+internal data class PreparedICalendarExport(
+    val timetable: Timetable,
+    val options: CalendarExportOptions,
+)
+
+internal fun prepareICalendarExport(
+    timetable: Timetable,
+    conflictChoices: List<ConflictChoice>,
+    onlyPinned: Boolean,
+    reminderMinutes: Int?,
+    calendarName: String?,
+): PreparedICalendarExport {
+    val classIds = timetable.classes.mapTo(HashSet(), TeachingClass::id)
+    val selectedSessions = selectExportedSlots(
+        slots = timetable.sessions
+            .filter { it.classId in classIds }
+            .map { session ->
+                ScheduledSlot(
+                    value = session,
+                    date = session.date,
+                    classId = session.classId,
+                    startPeriod = session.startUnit,
+                    lastPeriod = session.endUnit,
+                )
+            },
+        conflictChoices = conflictChoices,
+        onlyPinned = onlyPinned,
+    )
+    return PreparedICalendarExport(
+        timetable = Timetable(
+            semester = timetable.semester,
+            units = timetable.units,
+            classes = timetable.classes,
+            sessions = selectedSessions,
+        ),
+        options = CalendarExportOptions(
+            alarmMinutesBefore = reminderMinutes?.let(::listOf).orEmpty(),
+            calendarName = calendarName?.trim()?.takeIf(String::isNotEmpty),
+        ),
+    )
 }
 
 internal fun Semester.toTerm(timetable: Timetable? = null): TimetableTerm {

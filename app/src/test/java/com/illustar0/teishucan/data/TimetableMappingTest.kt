@@ -1,7 +1,9 @@
 package com.illustar0.teishucan.data
 
+import com.illustar0.teishucan.domain.ConflictChoice
 import com.illustar0.teishucan.domain.ScheduleDayPart
 import com.illustar0.teishucan.domain.ScheduleUnit
+import com.illustar0.zzu.eas.CalendarExportOptions
 import com.illustar0.zzu.eas.ClassOrigin
 import com.illustar0.zzu.eas.ClassSession
 import com.illustar0.zzu.eas.Course
@@ -23,6 +25,7 @@ import kotlin.time.Instant
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import kotlinx.serialization.serializer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -247,4 +250,81 @@ class TimetableMappingTest {
         startTime = start,
         endTime = end,
     )
+
+    private fun sampleSession(
+        classId: Long,
+        groupId: Long,
+        date: LocalDate = LocalDate(2026, 9, 7),
+        kind: SessionKind = SessionKind.THEORY,
+    ) = ClassSession(
+        classId = classId,
+        scheduleGroupId = groupId,
+        weekIndex = 1,
+        date = date,
+        weekday = date.dayOfWeek,
+        startTime = Instant.parse("${date}T00:00:00Z"),
+        endTime = Instant.parse("${date}T01:40:00Z"),
+        startUnit = 1,
+        endUnit = 2,
+        kind = kind,
+    )
+
+    @Test
+    fun rawTimetableSnapshot_roundTripsThroughStoreJson() {
+        val rawById = mapOf(
+            "194" to Timetable(
+                semester = semester,
+                classes = listOf(regularClass),
+                sessions = listOf(sampleSession(classId = regularClass.id, groupId = 1)),
+            ),
+        )
+        val mapSerializer = serializer<Map<String, Timetable>>()
+
+        val encoded = StoreJson.encodeToString(mapSerializer, rawById)
+        val decoded = StoreJson.decodeFromString(mapSerializer, encoded)
+
+        assertEquals(rawById, decoded)
+    }
+
+    @Test
+    fun prepareICalendarExport_filtersConflictingSessionsAndBuildsSdkOptions() {
+        val regularSession = sampleSession(classId = regularClass.id, groupId = 1)
+        val conflictingExperiment = sampleSession(
+            classId = experimentClass.id,
+            groupId = 2,
+            kind = SessionKind.EXPERIMENT,
+        )
+        val orphanSession = sampleSession(classId = 9999, groupId = 3, date = LocalDate(2026, 9, 8))
+        val timetable = Timetable(
+            semester = semester,
+            classes = listOf(regularClass, experimentClass),
+            sessions = listOf(regularSession, conflictingExperiment, orphanSession),
+        )
+        val pinExperiment = listOf(ConflictChoice(setOf(regularClass.id, experimentClass.id), experimentClass.id))
+
+        val pinned = prepareICalendarExport(
+            timetable = timetable,
+            conflictChoices = pinExperiment,
+            onlyPinned = true,
+            reminderMinutes = 15,
+            calendarName = " 大三课表 ",
+        )
+
+        assertEquals(listOf(conflictingExperiment), pinned.timetable.sessions)
+        assertEquals(
+            CalendarExportOptions(alarmMinutesBefore = listOf(15), calendarName = "大三课表"),
+            pinned.options,
+        )
+
+        val unfiltered = prepareICalendarExport(
+            timetable = timetable,
+            conflictChoices = pinExperiment,
+            onlyPinned = false,
+            reminderMinutes = null,
+            calendarName = "   ",
+        )
+
+        assertEquals(listOf(regularSession, conflictingExperiment), unfiltered.timetable.sessions)
+        assertEquals(CalendarExportOptions(), unfiltered.options)
+    }
 }

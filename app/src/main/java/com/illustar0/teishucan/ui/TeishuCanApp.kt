@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
@@ -402,7 +403,14 @@ private fun MainScreen(
                 isUserScrollEnabled = isPagerSwipeEnabled,
                 modifier = Modifier
                     .weight(1f)
-                    // 侧边导航已经覆盖了窗口的起始侧。
+                    // 宽窗口下起始侧安全区由侧边导航消费，避免子页面顶栏重复避让。
+                    .then(
+                        if (isWide) {
+                            Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))
+                        } else {
+                            Modifier
+                        },
+                    )
                     .windowInsetsPadding(
                         WindowInsets.safeDrawing.only(
                             if (isWide) WindowInsetsSides.End else WindowInsetsSides.Horizontal,

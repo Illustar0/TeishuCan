@@ -78,6 +78,7 @@ import com.illustar0.teishucan.domain.isValidCustomProxyUrl
 import com.illustar0.teishucan.platform.UpdateInstallResult
 import com.illustar0.teishucan.platform.installUpdateApk
 import com.illustar0.teishucan.ui.component.effect.BgEffectBackground
+import com.illustar0.teishucan.ui.component.rememberShownContent
 import com.illustar0.teishucan.ui.component.tryOpenUri
 import com.illustar0.teishucan.ui.theme.ActionButtonSpacing
 import com.illustar0.teishucan.ui.theme.BlurredBar
@@ -209,15 +210,8 @@ fun AboutRoute(
         onAppPreferencesUpdate = onAppPreferencesUpdate,
         onCheckUpdate = viewModel::checkManually,
         onStartDownload = viewModel::startDownload,
-        onInstallApk = { apk ->
-            launchUpdateInstall(
-                context = context,
-                apk = apk,
-                onInstalled = viewModel::dismissUpdateDialog,
-            )
-        },
+        onInstallApk = { apk -> launchUpdateInstall(context = context, apk = apk) },
         onDismissUpdateDialog = viewModel::dismissUpdateDialog,
-        onClearUpdateDialog = viewModel::onUpdateDialogDismissFinished,
         onBack = onBack,
         onOpenOpenSourceLicenses = onOpenOpenSourceLicenses,
     )
@@ -233,7 +227,6 @@ fun AboutPage(
     onStartDownload: () -> Unit,
     onInstallApk: (File) -> Unit,
     onDismissUpdateDialog: () -> Unit,
-    onClearUpdateDialog: () -> Unit,
     onBack: () -> Unit,
     onOpenOpenSourceLicenses: () -> Unit,
 ) {
@@ -288,12 +281,10 @@ fun AboutPage(
         )
         UpdateReleaseDialog(
             release = updateState.dialogRelease,
-            isOpen = updateState.isDialogOpen,
             download = updateState.download,
             onStartDownload = onStartDownload,
             onInstallApk = onInstallApk,
             onDismissRequest = onDismissUpdateDialog,
-            onDismissFinished = onClearUpdateDialog,
         )
         CustomProxyDialog(
             show = isCustomProxyDialogVisible,
@@ -473,14 +464,13 @@ private fun UpdateCheckSection(
 @Composable
 private fun UpdateReleaseDialog(
     release: AppRelease?,
-    isOpen: Boolean,
     download: UpdateDownload?,
     onStartDownload: () -> Unit,
     onInstallApk: (File) -> Unit,
     onDismissRequest: () -> Unit,
-    onDismissFinished: () -> Unit,
 ) {
-    val shownRelease = release ?: return
+    val dialog = rememberShownContent(release)
+    val shownRelease = dialog.value ?: return
     val uriHandler = LocalUriHandler.current
     val releaseDownload = download?.takeIf { it.version == shownRelease.version }
     val inProgress = releaseDownload as? UpdateDownload.InProgress
@@ -488,10 +478,10 @@ private fun UpdateReleaseDialog(
     val isDownloading = inProgress != null
 
     OverlayDialog(
-        show = isOpen,
+        show = release != null,
         title = stringResource(R.string.about_update_dialog_title, shownRelease.displayTag),
         onDismissRequest = onDismissRequest,
-        onDismissFinished = onDismissFinished,
+        onDismissFinished = dialog.release,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             AnimatedVisibility(
@@ -634,7 +624,6 @@ private fun CustomProxyDialog(
 private fun launchUpdateInstall(
     context: Context,
     apk: File,
-    onInstalled: () -> Unit,
 ) {
     try {
         when (installUpdateApk(context, apk)) {
@@ -644,7 +633,7 @@ private fun launchUpdateInstall(
                 Toast.LENGTH_LONG,
             ).show()
 
-            UpdateInstallResult.InstallerOpened -> onInstalled()
+            UpdateInstallResult.InstallerOpened -> Unit
         }
     } catch (cause: Exception) {
         log.e(cause) { "Could not open installer for ${apk.name}: $cause" }

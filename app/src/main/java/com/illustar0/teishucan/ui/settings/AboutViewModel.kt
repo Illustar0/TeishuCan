@@ -29,7 +29,6 @@ data class AboutUpdateUiState(
     val isChecking: Boolean = false,
     val isUpdateAvailable: Boolean = false,
     val dialogRelease: AppRelease? = null,
-    val isDialogOpen: Boolean = false,
     val download: UpdateDownload? = null,
 )
 
@@ -47,7 +46,6 @@ class AboutViewModel @Inject constructor(
     private val isChecking = MutableStateFlow(false)
     private val isUpdateAvailable = MutableStateFlow(false)
     private val dialogRelease = MutableStateFlow<AppRelease?>(null)
-    private val isDialogOpen = MutableStateFlow(false)
 
     private val mutableEvents = MutableSharedFlow<AboutUpdateEvent>(extraBufferCapacity = 1)
     val events: SharedFlow<AboutUpdateEvent> = mutableEvents.asSharedFlow()
@@ -56,14 +54,12 @@ class AboutViewModel @Inject constructor(
         isChecking,
         isUpdateAvailable,
         dialogRelease,
-        isDialogOpen,
         updates.downloadState,
-    ) { checking, available, release, dialogOpen, download ->
+    ) { checking, available, release, download ->
         AboutUpdateUiState(
             isChecking = checking,
             isUpdateAvailable = available,
             dialogRelease = release,
-            isDialogOpen = dialogOpen,
             download = download,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AboutUpdateUiState())
@@ -105,13 +101,7 @@ class AboutViewModel @Inject constructor(
     }
 
     fun dismissUpdateDialog() {
-        isDialogOpen.value = false
-    }
-
-    fun onUpdateDialogDismissFinished() {
-        if (!isDialogOpen.value) {
-            dialogRelease.value = null
-        }
+        dialogRelease.value = null
     }
 
     private suspend fun check(isManual: Boolean, date: LocalDate) {
@@ -127,7 +117,6 @@ class AboutViewModel @Inject constructor(
                     mutableEvents.emit(AboutUpdateEvent.UpToDate)
                 } else {
                     dialogRelease.value = release
-                    isDialogOpen.value = true
                 }
             }
         } catch (cause: CancellationException) {

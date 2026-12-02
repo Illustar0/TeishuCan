@@ -2,6 +2,7 @@ package com.illustar0.teishucan.domain
 
 import io.github.z4kn4fein.semver.Version
 import io.github.z4kn4fein.semver.VersionFormatException
+import java.io.File
 import java.net.URI
 import kotlinx.serialization.Serializable
 
@@ -41,6 +42,13 @@ data class AppRelease(
     val displayTag: String
         get() = tag.ifBlank { "v$version" }
 }
+
+data class UpdateDownload(
+    val version: String,
+    val progress: Float? = null,
+    val isDownloading: Boolean = false,
+    val file: File? = null,
+)
 
 /**
  * 按 SemVer 2.0.0 规则判断 [remoteVersion] 是否严格高于 [installedVersion]。

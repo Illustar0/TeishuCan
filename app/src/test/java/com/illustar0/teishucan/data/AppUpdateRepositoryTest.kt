@@ -1,6 +1,7 @@
 package com.illustar0.teishucan.data
 
 import com.illustar0.teishucan.domain.AppPreferences
+import com.illustar0.teishucan.domain.AppRelease
 import com.illustar0.teishucan.domain.GithubUpdateChannel
 import com.illustar0.teishucan.domain.UpdateAsset
 import com.illustar0.teishucan.domain.UpdateManifest
@@ -13,6 +14,9 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import java.io.IOException
+import java.security.MessageDigest
+import java.util.Locale
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
@@ -22,19 +26,27 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 class AppUpdateRepositoryTest {
+    @get:Rule
+    val temporaryFolder = TemporaryFolder()
+
     private fun createRepository(
         engine: MockEngine,
         preferences: AppPreferences = AppPreferences(),
         installedVersion: String = "0.1.0",
         supportedAbis: List<String> = listOf("arm64-v8a", "armeabi-v7a"),
+        scope: CoroutineScope,
     ): AppUpdateRepository = AppUpdateRepository(
         httpClient = HttpClient(engine),
         preferencesFlow = MutableStateFlow(preferences),
+        updatesDir = temporaryFolder.root.resolve("updates"),
         supportedAbis = { supportedAbis },
         installedVersion = { installedVersion },
+        scope = scope,
         ioDispatcher = Dispatchers.IO,
     )
 
@@ -77,6 +89,7 @@ class AppUpdateRepositoryTest {
             engine = engine,
             preferences = AppPreferences(githubUpdateChannel = GithubUpdateChannel.Proxy7ed),
             installedVersion = "0.1.0",
+            scope = backgroundScope,
         )
 
         val release = repo.checkForUpdate()
@@ -101,6 +114,7 @@ class AppUpdateRepositoryTest {
         val repo = createRepository(
             engine = engine,
             installedVersion = "0.3.0-dev.3+gabc1234",
+            scope = backgroundScope,
         )
 
         assertNull(repo.checkForUpdate())
@@ -109,7 +123,7 @@ class AppUpdateRepositoryTest {
     @Test
     fun checkForUpdate_httpError_throwsIoException() = runTest {
         val engine = MockEngine { respondError(HttpStatusCode.ServiceUnavailable) }
-        val repo = createRepository(engine = engine)
+        val repo = createRepository(engine = engine, scope = backgroundScope)
 
         try {
             repo.checkForUpdate()
@@ -118,4 +132,83 @@ class AppUpdateRepositoryTest {
             assertTrue(expected.message.orEmpty().contains("503"))
         }
     }
+
+    @Test
+    fun downloadApk_validSha256_streamsAndReusesCachedFile() = runTest {
+        val payload = "fake-apk-binary-content".encodeToByteArray()
+        val expectedSha = sha256Hex(payload)
+        var requestCount = 0
+        val engine = MockEngine {
+            requestCount++
+            respond(
+                content = payload,
+                status = HttpStatusCode.OK,
+                headers = headersOf(
+                    HttpHeaders.ContentType to listOf("application/octet-stream"),
+                    HttpHeaders.ContentLength to listOf(payload.size.toString()),
+                ),
+            )
+        }
+        val repo = createRepository(engine = engine, scope = backgroundScope)
+        val release = AppRelease(
+            version = "0.2.0",
+            tag = "v0.2.0",
+            notes = "",
+            releaseUrl = "",
+            asset = UpdateAsset(
+                abi = "arm64-v8a",
+                name = "TeishuCan-0.2.0-arm64-v8a.apk",
+                url = "https://github.com/Illustar0/TeishuCan/releases/download/v0.2.0/TeishuCan-0.2.0-arm64-v8a.apk",
+                sha256 = expectedSha,
+                size = payload.size.toLong(),
+            ),
+        )
+        val progress = mutableListOf<Float?>()
+
+        val downloaded = repo.downloadApk(release, GithubUpdateChannel.Official, "") { progress += it }
+        val reused = repo.downloadApk(release, GithubUpdateChannel.Official, "") {}
+
+        assertEquals(1, requestCount)
+        assertEquals(downloaded, reused)
+        assertTrue(downloaded.isFile)
+        assertEquals(payload.toList(), downloaded.readBytes().toList())
+        assertEquals(1f, progress.last())
+    }
+
+    @Test
+    fun downloadApk_checksumMismatch_deletesPartialFileAndThrows() = runTest {
+        val payload = "tampered-apk".encodeToByteArray()
+        val engine = MockEngine {
+            respond(
+                content = payload,
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentLength, payload.size.toString()),
+            )
+        }
+        val repo = createRepository(engine = engine, scope = backgroundScope)
+        val release = AppRelease(
+            version = "0.2.0",
+            tag = "v0.2.0",
+            notes = "",
+            releaseUrl = "",
+            asset = UpdateAsset(
+                abi = "arm64-v8a",
+                name = "TeishuCan-0.2.0-arm64-v8a.apk",
+                url = "https://github.com/Illustar0/TeishuCan/releases/download/v0.2.0/TeishuCan-0.2.0-arm64-v8a.apk",
+                sha256 = "0000000000000000000000000000000000000000000000000000000000000000",
+                size = payload.size.toLong(),
+            ),
+        )
+
+        try {
+            repo.downloadApk(release, GithubUpdateChannel.Official, "") {}
+            fail("Expected UpdateChecksumMismatchException")
+        } catch (_: UpdateChecksumMismatchException) {
+            val remaining = temporaryFolder.root.resolve("updates").listFiles().orEmpty()
+            assertTrue(remaining.isEmpty())
+        }
+    }
+
+    private fun sha256Hex(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(Locale.ROOT, it) }
 }

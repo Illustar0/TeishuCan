@@ -179,6 +179,7 @@ dependencies {
     implementation(libs.aboutlibraries.core)
     implementation(libs.kermit)
     implementation(libs.kermit.crashlytics)
+    implementation(libs.kermit.io)
     implementation(libs.zzu)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.datetime)

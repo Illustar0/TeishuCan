@@ -262,10 +262,13 @@
     <string name="settings_about_open_source_licenses_close">閉じる</string>
     <string name="settings_about_updates_section">アップデート</string>
     <string name="settings_about_check_update">アップデートを確認</string>
-    <string name="settings_about_update_available">新しいバージョンがあります</string>
     <string name="settings_about_update_checking">確認中…</string>
     <string name="settings_about_update_none">最新バージョンを使用しています</string>
     <string name="settings_about_update_check_failed">アップデートの確認に失敗しました</string>
+    <string name="settings_auto_check_update">アップデートを自動確認</string>
+    <string name="settings_auto_check_update_summary">アプリを開いたときに新しいバージョンを自動で確認します</string>
+    <string name="settings_show_update_badge">アップデートバッジを表示</string>
+    <string name="settings_show_update_badge_summary">新しいバージョンがあるときにナビゲーションバーなどにバッジを表示します</string>
     <string name="settings_about_update_channel">ダウンロード元</string>
     <string name="update_channel_official">GitHub 公式</string>
     <string name="update_channel_proxy_7ed">7ed ミラー</string>

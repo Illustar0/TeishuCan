@@ -4,7 +4,6 @@ package com.illustar0.teishucan.ui.settings
 
 import android.content.Context
 import android.widget.Toast
-import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -31,9 +30,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -60,7 +56,6 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
@@ -71,10 +66,8 @@ import com.illustar0.teishucan.BuildConfig
 import com.illustar0.teishucan.R
 import com.illustar0.teishucan.domain.AppPreferences
 import com.illustar0.teishucan.domain.AppRelease
-import com.illustar0.teishucan.domain.GithubUpdateChannel
 import com.illustar0.teishucan.domain.UpdateDownload
 import com.illustar0.teishucan.domain.isHttpsUrl
-import com.illustar0.teishucan.domain.isValidCustomProxyUrl
 import com.illustar0.teishucan.platform.InvalidUpdateApkException
 import com.illustar0.teishucan.platform.UpdateInstallResult
 import com.illustar0.teishucan.platform.installUpdateApk
@@ -105,7 +98,6 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
@@ -120,7 +112,6 @@ import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.nav.transition.NavRole
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -256,7 +247,6 @@ fun AboutPage(
     // 只在越过阈值时翻转，标题栏不必每帧重组。
     val isCollapsed by remember { derivedStateOf { scrollProgress == 1f } }
     val topBarBackdrop = rememberBlurBackdrop()
-    var isCustomProxyDialogVisible by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -288,7 +278,6 @@ fun AboutPage(
             updateState = updateState,
             onAppPreferencesUpdate = onAppPreferencesUpdate,
             onCheckUpdate = onCheckUpdate,
-            onOpenCustomProxyDialog = { isCustomProxyDialogVisible = true },
             onOpenOpenSourceLicenses = onOpenOpenSourceLicenses,
             onExportLogs = onExportLogs,
             modifier = Modifier.blurSource(topBarBackdrop),
@@ -299,15 +288,6 @@ fun AboutPage(
             onStartDownload = onStartDownload,
             onInstallApk = onInstallApk,
             onDismissRequest = onDismissUpdateDialog,
-        )
-        CustomProxyDialog(
-            show = isCustomProxyDialogVisible,
-            initialUrl = appPreferences.customGithubProxyUrl,
-            onSave = { url ->
-                onAppPreferencesUpdate { it.copy(customGithubProxyUrl = url) }
-                isCustomProxyDialogVisible = false
-            },
-            onDismissRequest = { isCustomProxyDialogVisible = false },
         )
     }
 }
@@ -322,7 +302,6 @@ private fun AboutContent(
     updateState: AboutUpdateUiState,
     onAppPreferencesUpdate: ((AppPreferences) -> AppPreferences) -> Unit,
     onCheckUpdate: () -> Unit,
-    onOpenCustomProxyDialog: () -> Unit,
     onOpenOpenSourceLicenses: () -> Unit,
     onExportLogs: () -> Unit,
     modifier: Modifier = Modifier,
@@ -386,12 +365,10 @@ private fun AboutContent(
                 ) {
                     SmallTitle(text = stringResource(R.string.settings_about_updates_section))
                     AboutCard(backdrop = backdrop) {
-                        UpdateCheckSection(
-                            appPreferences = appPreferences,
+                        UpdateCheckRow(
                             updateState = updateState,
-                            onAppPreferencesUpdate = onAppPreferencesUpdate,
+                            isUpdateBadgeEnabled = appPreferences.isUpdateBadgeEnabled,
                             onCheckUpdate = onCheckUpdate,
-                            onOpenCustomProxyDialog = onOpenCustomProxyDialog,
                         )
                     }
                     Spacer(modifier = Modifier.height(CardSpacing))
@@ -440,14 +417,13 @@ private fun AboutContent(
 }
 
 @Composable
-private fun UpdateCheckSection(
-    appPreferences: AppPreferences,
+private fun UpdateCheckRow(
     updateState: AboutUpdateUiState,
-    onAppPreferencesUpdate: ((AppPreferences) -> AppPreferences) -> Unit,
+    isUpdateBadgeEnabled: Boolean,
     onCheckUpdate: () -> Unit,
-    onOpenCustomProxyDialog: () -> Unit,
 ) {
-    val releaseDownload = updateState.download?.takeIf { it.version == updateState.availableRelease?.version }
+    val availableRelease = updateState.availableRelease
+    val releaseDownload = updateState.download?.takeIf { it.version == availableRelease?.version }
     val inProgress = releaseDownload as? UpdateDownload.InProgress
     val isReadyToInstall = releaseDownload is UpdateDownload.Ready
     val statusLabel = when {
@@ -455,51 +431,34 @@ private fun UpdateCheckSection(
             ?: stringResource(R.string.about_update_downloading)
         isReadyToInstall -> stringResource(R.string.about_update_install)
         updateState.isChecking -> stringResource(R.string.settings_about_update_checking)
-        updateState.isUpdateAvailable -> stringResource(R.string.settings_about_update_available)
+        availableRelease != null -> availableRelease.displayTag
         else -> null
     }
-    val showBadge = !updateState.isChecking && inProgress == null && updateState.isUpdateAvailable
-    Column {
-        ArrowPreference(
-            title = stringResource(R.string.settings_about_check_update),
-            enabled = !updateState.isChecking,
-            endActions = {
-                if (showBadge) {
-                    Badge(modifier = Modifier.align(Alignment.CenterVertically))
-                    if (statusLabel != null) {
-                        Spacer(modifier = Modifier.width(InlineBadgeSpacing))
-                    }
-                }
+    val showBadge = isUpdateBadgeEnabled &&
+        !updateState.isChecking &&
+        inProgress == null &&
+        availableRelease != null
+    ArrowPreference(
+        title = stringResource(R.string.settings_about_check_update),
+        enabled = !updateState.isChecking,
+        endActions = {
+            if (showBadge) {
+                Badge(modifier = Modifier.align(Alignment.CenterVertically))
                 if (statusLabel != null) {
-                    Text(
-                        text = statusLabel,
-                        modifier = Modifier.align(Alignment.CenterVertically),
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantActions,
-                    )
+                    Spacer(modifier = Modifier.width(InlineBadgeSpacing))
                 }
-            },
-            onClick = onCheckUpdate,
-        )
-        OverlayDropdownPreference(
-            title = stringResource(R.string.settings_about_update_channel),
-            items = GithubUpdateChannel.entries.map { stringResource(it.labelRes) },
-            selectedIndex = appPreferences.githubUpdateChannel.ordinal,
-            onSelectedIndexChange = { index ->
-                val selected = GithubUpdateChannel.entries[index]
-                onAppPreferencesUpdate { it.copy(githubUpdateChannel = selected) }
-            },
-        )
-        if (appPreferences.githubUpdateChannel == GithubUpdateChannel.Custom) {
-            ArrowPreference(
-                title = stringResource(R.string.settings_about_custom_proxy),
-                summary = appPreferences.customGithubProxyUrl.ifBlank {
-                    stringResource(R.string.settings_about_custom_proxy_unset)
-                },
-                onClick = onOpenCustomProxyDialog,
-            )
-        }
-    }
+            }
+            if (statusLabel != null) {
+                Text(
+                    text = statusLabel,
+                    modifier = Modifier.align(Alignment.CenterVertically),
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                )
+            }
+        },
+        onClick = onCheckUpdate,
+    )
 }
 
 @Composable
@@ -645,70 +604,6 @@ private fun UpdateReleaseDialog(
                         colors = ButtonDefaults.textButtonColorsPrimary(),
                     )
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CustomProxyDialog(
-    show: Boolean,
-    initialUrl: String,
-    onSave: (String) -> Unit,
-    onDismissRequest: () -> Unit,
-) {
-    val inputState = rememberTextFieldState(initialText = initialUrl)
-    var hasValidationError by remember { mutableStateOf(false) }
-
-    LaunchedEffect(show, initialUrl) {
-        if (show) {
-            inputState.edit { replace(0, length, initialUrl) }
-            hasValidationError = false
-        }
-    }
-
-    OverlayDialog(
-        show = show,
-        title = stringResource(R.string.settings_about_custom_proxy),
-        onDismissRequest = onDismissRequest,
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            TextField(
-                state = inputState,
-                modifier = Modifier.fillMaxWidth(),
-                label = stringResource(R.string.settings_about_custom_proxy_placeholder),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                lineLimits = TextFieldLineLimits.SingleLine,
-            )
-            if (hasValidationError) {
-                Text(
-                    text = stringResource(R.string.settings_about_custom_proxy_invalid),
-                    style = MiuixTheme.textStyles.footnote1,
-                    color = MiuixTheme.colorScheme.error,
-                )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(ActionButtonSpacing),
-            ) {
-                TextButton(
-                    text = stringResource(R.string.dialog_cancel),
-                    onClick = onDismissRequest,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(
-                    text = stringResource(R.string.settings_about_custom_proxy_save),
-                    onClick = {
-                        val trimmed = inputState.text.toString().trim()
-                        if (trimmed.isEmpty() || isValidCustomProxyUrl(trimmed)) {
-                            onSave(trimmed)
-                        } else {
-                            hasValidationError = true
-                        }
-                    },
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                )
             }
         }
     }
@@ -874,11 +769,3 @@ private fun AboutCard(backdrop: LayerBackdrop?, content: @Composable () -> Unit)
         content()
     }
 }
-
-@get:StringRes
-private val GithubUpdateChannel.labelRes: Int
-    get() = when (this) {
-        GithubUpdateChannel.Official -> R.string.update_channel_official
-        GithubUpdateChannel.Proxy7ed -> R.string.update_channel_proxy_7ed
-        GithubUpdateChannel.Custom -> R.string.update_channel_custom
-    }

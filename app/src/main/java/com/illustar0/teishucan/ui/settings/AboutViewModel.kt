@@ -40,9 +40,6 @@ data class AboutUpdateUiState(
     val download: UpdateDownload? = null,
     val isExportingLogs: Boolean = false,
 ) {
-    val isUpdateAvailable: Boolean
-        get() = availableRelease != null
-
     val dialogRelease: AppRelease?
         get() = availableRelease.takeIf { isDialogVisible }
 }

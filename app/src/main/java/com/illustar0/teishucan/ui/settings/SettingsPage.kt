@@ -2,6 +2,11 @@ package com.illustar0.teishucan.ui.settings
 
 import android.text.format.Formatter
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -25,8 +30,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +54,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -60,10 +70,12 @@ import com.illustar0.teishucan.domain.AccountState
 import com.illustar0.teishucan.domain.AppPreferences
 import com.illustar0.teishucan.domain.ClassReminderLeadTime
 import com.illustar0.teishucan.domain.ExternalLinkMode
+import com.illustar0.teishucan.domain.GithubUpdateChannel
 import com.illustar0.teishucan.domain.StartDestination
 import com.illustar0.teishucan.domain.StudentProfile
 import com.illustar0.teishucan.domain.ThemeMode
 import com.illustar0.teishucan.domain.ThemeSettings
+import com.illustar0.teishucan.domain.isValidCustomProxyUrl
 import com.illustar0.teishucan.reminder.missingClassReminderAccess
 import com.illustar0.teishucan.ui.component.LabeledDetailRow
 import com.illustar0.teishucan.ui.component.OutcomeHaptics
@@ -87,6 +99,7 @@ import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.basic.ArrowRight
@@ -221,6 +234,7 @@ fun SettingsPage(
     var isAccountSheetVisible by remember { mutableStateOf(false) }
     var isLogoutVisible by remember { mutableStateOf(false) }
     var isClearCacheVisible by remember { mutableStateOf(false) }
+    var isCustomProxyDialogVisible by remember { mutableStateOf(false) }
     val displayVersion = remember { BuildConfig.VERSION_NAME.substringBefore('+') }
 
     Scaffold(
@@ -293,13 +307,20 @@ fun SettingsPage(
                     onClearCache = { isClearCacheVisible = true },
                 )
             }
+            item(key = "updates") {
+                UpdateSettingsSection(
+                    appPreferences = appPreferences,
+                    onAppPreferencesUpdate = onAppPreferencesUpdate,
+                    onOpenCustomProxyDialog = { isCustomProxyDialogVisible = true },
+                )
+            }
             item(key = "other") {
                 SettingsSection(title = R.string.settings_section_other) {
                     ValueArrowPreference(
                         title = stringResource(R.string.settings_about),
                         summary = stringResource(R.string.settings_about_summary),
                         value = displayVersion,
-                        showBadge = isUpdateAvailable,
+                        showBadge = isUpdateAvailable && appPreferences.isUpdateBadgeEnabled,
                         onClick = onOpenAbout,
                     )
                 }
@@ -328,6 +349,15 @@ fun SettingsPage(
             confirmText = stringResource(R.string.clear_cache_confirm),
             onConfirm = onClearCache,
             onDismissRequest = { isClearCacheVisible = false },
+        )
+        CustomProxyDialog(
+            show = isCustomProxyDialogVisible,
+            initialUrl = appPreferences.customGithubProxyUrl,
+            onSave = { url ->
+                onAppPreferencesUpdate { it.copy(customGithubProxyUrl = url) }
+                isCustomProxyDialogVisible = false
+            },
+            onDismissRequest = { isCustomProxyDialogVisible = false },
         )
     }
 }
@@ -607,6 +637,118 @@ private fun DataSettingsSection(
 }
 
 @Composable
+private fun UpdateSettingsSection(
+    appPreferences: AppPreferences,
+    onAppPreferencesUpdate: ((AppPreferences) -> AppPreferences) -> Unit,
+    onOpenCustomProxyDialog: () -> Unit,
+) {
+    SettingsSection(title = R.string.settings_about_updates_section) {
+        SwitchPreference(
+            checked = appPreferences.isAutoUpdateCheckEnabled,
+            onCheckedChange = { isEnabled ->
+                onAppPreferencesUpdate { it.copy(isAutoUpdateCheckEnabled = isEnabled) }
+            },
+            title = stringResource(R.string.settings_auto_check_update),
+            summary = stringResource(R.string.settings_auto_check_update_summary),
+        )
+        SwitchPreference(
+            checked = appPreferences.isUpdateBadgeEnabled,
+            onCheckedChange = { isEnabled ->
+                onAppPreferencesUpdate { it.copy(isUpdateBadgeEnabled = isEnabled) }
+            },
+            title = stringResource(R.string.settings_show_update_badge),
+            summary = stringResource(R.string.settings_show_update_badge_summary),
+        )
+        OverlayDropdownPreference(
+            title = stringResource(R.string.settings_about_update_channel),
+            items = GithubUpdateChannel.entries.map { stringResource(it.labelRes) },
+            selectedIndex = appPreferences.githubUpdateChannel.ordinal,
+            onSelectedIndexChange = { index ->
+                val selected = GithubUpdateChannel.entries[index]
+                onAppPreferencesUpdate { it.copy(githubUpdateChannel = selected) }
+            },
+        )
+        AnimatedVisibility(
+            visible = appPreferences.githubUpdateChannel == GithubUpdateChannel.Custom,
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically(),
+        ) {
+            ArrowPreference(
+                title = stringResource(R.string.settings_about_custom_proxy),
+                summary = appPreferences.customGithubProxyUrl.ifBlank {
+                    stringResource(R.string.settings_about_custom_proxy_unset)
+                },
+                onClick = onOpenCustomProxyDialog,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CustomProxyDialog(
+    show: Boolean,
+    initialUrl: String,
+    onSave: (String) -> Unit,
+    onDismissRequest: () -> Unit,
+) {
+    val inputState = rememberTextFieldState(initialText = initialUrl)
+    var hasValidationError by remember { mutableStateOf(false) }
+
+    LaunchedEffect(show, initialUrl) {
+        if (show) {
+            inputState.edit { replace(0, length, initialUrl) }
+            hasValidationError = false
+        }
+    }
+
+    OverlayDialog(
+        show = show,
+        title = stringResource(R.string.settings_about_custom_proxy),
+        onDismissRequest = onDismissRequest,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(CardSpacing)) {
+            TextField(
+                state = inputState,
+                modifier = Modifier.fillMaxWidth(),
+                label = stringResource(R.string.settings_about_custom_proxy_placeholder),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                lineLimits = TextFieldLineLimits.SingleLine,
+            )
+            if (hasValidationError) {
+                Text(
+                    text = stringResource(R.string.settings_about_custom_proxy_invalid),
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.error,
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(ActionButtonSpacing),
+            ) {
+                TextButton(
+                    text = stringResource(R.string.dialog_cancel),
+                    onClick = onDismissRequest,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(
+                    text = stringResource(R.string.settings_about_custom_proxy_save),
+                    onClick = {
+                        val trimmed = inputState.text.toString().trim()
+                        if (trimmed.isEmpty() || isValidCustomProxyUrl(trimmed)) {
+                            onSave(trimmed)
+                        } else {
+                            hasValidationError = true
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun ValueArrowPreference(
     title: String,
     summary: String? = null,
@@ -775,6 +917,14 @@ private val ExternalLinkMode.labelRes: Int
     get() = when (this) {
         ExternalLinkMode.InAppCustomTabs -> R.string.external_links_in_app
         ExternalLinkMode.SystemBrowser -> R.string.external_links_system_browser
+    }
+
+@get:StringRes
+private val GithubUpdateChannel.labelRes: Int
+    get() = when (this) {
+        GithubUpdateChannel.Official -> R.string.update_channel_official
+        GithubUpdateChannel.Proxy7ed -> R.string.update_channel_proxy_7ed
+        GithubUpdateChannel.Custom -> R.string.update_channel_custom
     }
 
 @get:StringRes

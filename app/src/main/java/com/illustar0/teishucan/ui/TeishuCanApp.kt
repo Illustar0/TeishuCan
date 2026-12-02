@@ -329,6 +329,7 @@ private fun MainScreen(
     val appViewModel = hiltViewModel<AppViewModel>()
     val accountViewModel = hiltViewModel<AccountViewModel>()
     val isUpdateAvailable by appViewModel.isUpdateAvailable.collectAsStateWithLifecycle()
+    val showUpdateBadge = isUpdateAvailable && appPreferences.isUpdateBadgeEnabled
     // 启动屏等到会话恢复完才放行，这里不会再看到 Restoring。
     val account by accountViewModel.account.collectAsStateWithLifecycle()
     val signedIn = account as? AccountState.SignedIn
@@ -367,7 +368,7 @@ private fun MainScreen(
                     selectedDestination = selectedDestination,
                     onDestinationSelect = onDestinationSelect,
                     isFloating = isFloatingNavigationBar,
-                    isUpdateAvailable = isUpdateAvailable,
+                    showUpdateBadge = showUpdateBadge,
                     backdrop = backdrop,
                 )
             }
@@ -384,7 +385,7 @@ private fun MainScreen(
                             onClick = { onDestinationSelect(destination) },
                             icon = destination.icon,
                             label = stringResource(destination.labelRes),
-                            badge = destination.updateBadgeOrNull(isUpdateAvailable),
+                            badge = destination.updateBadgeOrNull(showUpdateBadge),
                         )
                     }
                 }
@@ -463,7 +464,7 @@ private fun AppBottomBar(
     selectedDestination: AppDestination,
     onDestinationSelect: (AppDestination) -> Unit,
     isFloating: Boolean,
-    isUpdateAvailable: Boolean,
+    showUpdateBadge: Boolean,
     backdrop: LayerBackdrop?,
 ) {
     if (isFloating) {
@@ -475,7 +476,7 @@ private fun AppBottomBar(
                 onItemClick = { index -> onDestinationSelect(destinations[index]) },
                 backdrop = backdrop,
                 isLiquidGlass = backdrop != null && LocalIsLiquidGlassEnabled.current,
-                badge = { index -> destinations[index].updateBadgeOrNull(isUpdateAvailable) },
+                badge = { index -> destinations[index].updateBadgeOrNull(showUpdateBadge) },
             )
         }
     } else {
@@ -487,7 +488,7 @@ private fun AppBottomBar(
                         onClick = { onDestinationSelect(destination) },
                         icon = destination.icon,
                         label = stringResource(destination.labelRes),
-                        badge = destination.updateBadgeOrNull(isUpdateAvailable),
+                        badge = destination.updateBadgeOrNull(showUpdateBadge),
                     )
                 }
             }
@@ -497,8 +498,8 @@ private fun AppBottomBar(
 
 private val UpdateDotBadge: @Composable () -> Unit = { Badge() }
 
-private fun AppDestination.updateBadgeOrNull(isUpdateAvailable: Boolean): (@Composable () -> Unit)? =
-    if (this == AppDestination.Settings && isUpdateAvailable) UpdateDotBadge else null
+private fun AppDestination.updateBadgeOrNull(showUpdateBadge: Boolean): (@Composable () -> Unit)? =
+    if (this == AppDestination.Settings && showUpdateBadge) UpdateDotBadge else null
 
 @Composable
 private fun AppPager(

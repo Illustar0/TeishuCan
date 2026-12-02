@@ -255,10 +255,13 @@
     <string name="settings_about_open_source_licenses_close">关闭</string>
     <string name="settings_about_updates_section">更新</string>
     <string name="settings_about_check_update">检查更新</string>
-    <string name="settings_about_update_available">有新版本</string>
     <string name="settings_about_update_checking">正在检查…</string>
     <string name="settings_about_update_none">已是最新版本</string>
     <string name="settings_about_update_check_failed">检查更新失败</string>
+    <string name="settings_auto_check_update">自动检查更新</string>
+    <string name="settings_auto_check_update_summary">进入前台时自动检查新版本</string>
+    <string name="settings_show_update_badge">显示更新角标</string>
+    <string name="settings_show_update_badge_summary">发现新版本时在导航栏与入口显示红点</string>
     <string name="settings_about_update_channel">更新源</string>
     <string name="update_channel_official">GitHub 官方</string>
     <string name="update_channel_proxy_7ed">7ed 镜像</string>

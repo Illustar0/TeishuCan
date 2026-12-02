@@ -11,6 +11,8 @@
     <!-- 提醒是可选功能，按规范用需要用户授予的 SCHEDULE_EXACT_ALARM，而不是 USE_EXACT_ALARM。 -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- 应用内下载更新后拉起系统安装器。 -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- Analytics 依赖合并进来的这些权限只用于广告和 Play 安装来源归因，App 都用不上。 -->
     <uses-permission

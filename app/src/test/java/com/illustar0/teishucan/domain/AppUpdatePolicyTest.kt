@@ -43,6 +43,7 @@ class AppUpdatePolicyTest {
         assertEquals("arm64-v8a", selectAssetForAbis(assets, listOf("arm64-v8a", "armeabi-v7a"))?.abi)
         assertEquals("armeabi-v7a", selectAssetForAbis(assets, listOf("x86_64", "armeabi-v7a"))?.abi)
         assertEquals("universal", selectAssetForAbis(assets, listOf("riscv64"))?.abi)
+        assertNull(selectAssetForAbis(assets.filterNot { it.abi == "universal" }, listOf("x86_64")))
         assertNull(selectAssetForAbis(emptyList(), listOf("arm64-v8a")))
     }
 

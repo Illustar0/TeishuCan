@@ -73,14 +73,13 @@ internal fun parseSemVerOrNull(raw: String): Version? {
 
 /**
  * 按设备支持的 [supportedAbis] 优先级从 [assets] 中选出最匹配的 APK；
- * 均不命中时回退到 `universal`，仍无匹配则取首个可用 APK 资产。
+ * 均不命中时仅回退到 `universal`，绝不误选其他不兼容 CPU 架构的包。
  */
 fun selectAssetForAbis(assets: List<UpdateAsset>, supportedAbis: Iterable<String>): UpdateAsset? {
     if (assets.isEmpty()) return null
     val byAbi = assets.associateBy { it.abi.lowercase() }
     return supportedAbis.firstNotNullOfOrNull { abi -> byAbi[abi.lowercase()] }
         ?: byAbi[UniversalAbi]
-        ?: assets.firstOrNull { it.name.endsWith(".apk", ignoreCase = true) }
 }
 
 /** 校验用户输入的自定义 GitHub 代理地址是否为合法的 HTTPS URL。 */

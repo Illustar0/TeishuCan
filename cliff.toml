@@ -97,7 +97,4 @@ sort_commits = "oldest"
 recurse_submodules = false
 
 [bump]
-# Keep the 0.x series: breaking changes and features bump the minor version, other commits bump the patch version.
-features_always_bump_minor = true
-breaking_always_bump_major = false
-initial_tag = "v0.1.0"
+initial_tag = "v1.0.0"

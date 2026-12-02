@@ -4,21 +4,22 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
+import com.illustar0.teishucan.concurrency.PendingFailure
 import com.illustar0.teishucan.data.AppUpdateRepository
-import com.illustar0.teishucan.data.UpdateDownloadEvent
+import com.illustar0.teishucan.data.UpdateCheckException
 import com.illustar0.teishucan.domain.AppRelease
 import com.illustar0.teishucan.domain.UpdateDownload
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -32,12 +33,6 @@ data class AboutUpdateUiState(
     val download: UpdateDownload? = null,
 )
 
-sealed interface AboutUpdateEvent {
-    data object UpToDate : AboutUpdateEvent
-    data object CheckFailed : AboutUpdateEvent
-    data class DownloadFailed(val detail: String) : AboutUpdateEvent
-}
-
 @HiltViewModel
 class AboutViewModel @Inject constructor(
     private val updates: AppUpdateRepository,
@@ -45,9 +40,10 @@ class AboutViewModel @Inject constructor(
     private val isChecking = MutableStateFlow(false)
     private val isUpdateAvailable = MutableStateFlow(false)
     private val dialogRelease = MutableStateFlow<AppRelease?>(null)
+    private val upToDateChannel = Channel<Unit>(Channel.CONFLATED)
 
-    private val mutableEvents = MutableSharedFlow<AboutUpdateEvent>(extraBufferCapacity = 1)
-    val events: SharedFlow<AboutUpdateEvent> = mutableEvents.asSharedFlow()
+    val failure: PendingFailure = updates.failure
+    val upToDateNotices: Flow<Unit> = upToDateChannel.receiveAsFlow()
 
     val state: StateFlow<AboutUpdateUiState> = combine(
         isChecking,
@@ -62,19 +58,6 @@ class AboutViewModel @Inject constructor(
             download = download,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AboutUpdateUiState())
-
-    init {
-        viewModelScope.launch {
-            updates.downloadEvents.collect { event ->
-                when (event) {
-                    is UpdateDownloadEvent.Failed -> {
-                        val detail = event.cause.message ?: event.cause.javaClass.simpleName
-                        mutableEvents.emit(AboutUpdateEvent.DownloadFailed(detail))
-                    }
-                }
-            }
-        }
-    }
 
     /** 关于页导航转场完成后触发：读取当日缓存，每天最多静默检查一次。 */
     fun onPageSettled(today: LocalDate = LocalDate.now()) {
@@ -112,7 +95,7 @@ class AboutViewModel @Inject constructor(
             updates.cacheAvailability(date, available)
             if (isManual) {
                 if (release == null) {
-                    mutableEvents.emit(AboutUpdateEvent.UpToDate)
+                    upToDateChannel.trySend(Unit)
                 } else {
                     dialogRelease.value = release
                 }
@@ -124,7 +107,7 @@ class AboutViewModel @Inject constructor(
             isUpdateAvailable.value = false
             updates.cacheAvailability(date, isAvailable = false)
             if (isManual) {
-                mutableEvents.emit(AboutUpdateEvent.CheckFailed)
+                failure.capture { throw UpdateCheckException(cause) }
             }
         } finally {
             isChecking.value = false

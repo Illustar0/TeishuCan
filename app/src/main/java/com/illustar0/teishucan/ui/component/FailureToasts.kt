@@ -10,10 +10,14 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.illustar0.teishucan.R
 import com.illustar0.teishucan.concurrency.PendingFailure
+import com.illustar0.teishucan.data.UpdateCheckException
+import com.illustar0.teishucan.data.UpdateChecksumMismatchException
+import com.illustar0.teishucan.data.UpdateDownloadException
 import com.illustar0.teishucan.domain.CampusFeature
 import com.illustar0.teishucan.domain.CampusRequestException
 import com.illustar0.teishucan.domain.InvalidMeterLocationException
 import com.illustar0.teishucan.domain.campusReason
+import com.illustar0.teishucan.platform.InvalidUpdateApkException
 
 /**
  * 用 Toast 提示 [failures] 里待提示的失败，提示后确认它。
@@ -39,6 +43,12 @@ fun FailureToasts(failures: PendingFailure, @StringRes fallbackMessage: Int = R.
 private val Exception.messageRes: Int?
     get() = when (this) {
         is InvalidMeterLocationException -> R.string.electricity_meter_reselect_location
+        is UpdateCheckException -> R.string.settings_about_update_check_failed
+        is UpdateChecksumMismatchException,
+        is InvalidUpdateApkException,
+        -> R.string.about_update_verification_failed
+
+        is UpdateDownloadException -> R.string.about_update_download_failed
         is CampusRequestException -> when (feature) {
             CampusFeature.Account -> R.string.login_failed
             CampusFeature.Profile -> R.string.profile_refresh_failed

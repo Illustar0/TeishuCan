@@ -55,7 +55,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -75,8 +74,10 @@ import com.illustar0.teishucan.domain.GithubUpdateChannel
 import com.illustar0.teishucan.domain.UpdateDownload
 import com.illustar0.teishucan.domain.isHttpsUrl
 import com.illustar0.teishucan.domain.isValidCustomProxyUrl
+import com.illustar0.teishucan.platform.InvalidUpdateApkException
 import com.illustar0.teishucan.platform.UpdateInstallResult
 import com.illustar0.teishucan.platform.installUpdateApk
+import com.illustar0.teishucan.ui.component.FailureToasts
 import com.illustar0.teishucan.ui.component.effect.BgEffectBackground
 import com.illustar0.teishucan.ui.component.rememberShownContent
 import com.illustar0.teishucan.ui.component.tryOpenUri
@@ -182,7 +183,7 @@ fun AboutRoute(
     val viewModel = hiltViewModel<AboutViewModel>()
     val updateState by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val resources = LocalResources.current
+    val upToDateMessage = stringResource(R.string.settings_about_update_none)
     val navTransition = LocalNavTransitionScope.current
 
     // 等页面转场动画完成后再静默检查更新，避免转场掉帧。
@@ -191,17 +192,13 @@ fun AboutRoute(
         viewModel.onPageSettled()
     }
 
-    LaunchedEffect(viewModel, context, resources) {
-        viewModel.events.collect { event ->
-            val message = when (event) {
-                AboutUpdateEvent.UpToDate -> resources.getString(R.string.settings_about_update_none)
-                AboutUpdateEvent.CheckFailed -> resources.getString(R.string.settings_about_update_check_failed)
-                is AboutUpdateEvent.DownloadFailed ->
-                    resources.getString(R.string.about_update_download_failed, event.detail)
-            }
-            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+    LaunchedEffect(viewModel, context, upToDateMessage) {
+        viewModel.upToDateNotices.collect {
+            Toast.makeText(context, upToDateMessage, Toast.LENGTH_SHORT).show()
         }
     }
+
+    FailureToasts(viewModel.failure)
 
     AboutPage(
         appPreferences = appPreferences,
@@ -657,12 +654,18 @@ private fun launchUpdateInstall(
 
             UpdateInstallResult.InstallerOpened -> Unit
         }
-    } catch (cause: Exception) {
-        log.e(cause) { "Could not open installer for ${apk.name}: $cause" }
-        val detail = cause.message ?: cause.javaClass.simpleName
+    } catch (cause: InvalidUpdateApkException) {
+        log.w(cause) { "Rejected invalid update APK ${apk.name}: $cause" }
         Toast.makeText(
             context,
-            context.getString(R.string.about_update_install_failed, detail),
+            context.getString(R.string.about_update_verification_failed),
+            Toast.LENGTH_LONG,
+        ).show()
+    } catch (cause: Exception) {
+        log.e(cause) { "Could not open system installer for ${apk.name}: $cause" }
+        Toast.makeText(
+            context,
+            context.getString(R.string.about_update_install_failed),
             Toast.LENGTH_LONG,
         ).show()
     }

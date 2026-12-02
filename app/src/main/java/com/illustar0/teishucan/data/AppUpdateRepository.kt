@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.BuildConfig
+import com.illustar0.teishucan.concurrency.PendingFailure
 import com.illustar0.teishucan.di.ApplicationScope
 import com.illustar0.teishucan.di.IoDispatcher
 import com.illustar0.teishucan.domain.AppPreferences
@@ -17,6 +18,7 @@ import com.illustar0.teishucan.domain.isUpdateEligible
 import com.illustar0.teishucan.domain.isValidSha256Hex
 import com.illustar0.teishucan.domain.resolveGithubUrl
 import com.illustar0.teishucan.domain.selectAssetForAbis
+import com.illustar0.teishucan.platform.InvalidUpdateApkException
 import com.illustar0.teishucan.platform.verifyUpdateApkArchive
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.ktor.client.HttpClient
@@ -45,11 +47,8 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -71,13 +70,12 @@ private const val Sha256Algorithm = "SHA-256"
 
 private val ManifestJson = Json { ignoreUnknownKeys = true }
 
+class UpdateCheckException(cause: Throwable) : IOException(cause)
+
+class UpdateDownloadException(cause: Throwable) : IOException(cause)
+
 class UpdateChecksumMismatchException(expected: String, actual: String) :
     IOException("APK SHA-256 mismatch: expected=$expected, actual=$actual")
-
-/** 应用内下载任务失败时的单次事件。 */
-sealed interface UpdateDownloadEvent {
-    data class Failed(val cause: Exception) : UpdateDownloadEvent
-}
 
 @Serializable
 internal data class UpdateCheckCache(
@@ -132,8 +130,8 @@ class AppUpdateRepository internal constructor(
     private val mutableDownload = MutableStateFlow<UpdateDownload?>(null)
     val downloadState: StateFlow<UpdateDownload?> = mutableDownload.asStateFlow()
 
-    private val mutableEvents = MutableSharedFlow<UpdateDownloadEvent>(extraBufferCapacity = 1)
-    val downloadEvents: SharedFlow<UpdateDownloadEvent> = mutableEvents.asSharedFlow()
+    /** 手动检查更新或后台下载安装包失败时等待界面提示的失败。 */
+    val failure = PendingFailure()
 
     /** 当天首次进入时认领自动检查配额，避免同一自然日重复请求。 */
     suspend fun claimAutomaticCheck(date: LocalDate): Boolean = autoCheckMutex.withLock {
@@ -217,7 +215,14 @@ class AppUpdateRepository internal constructor(
             } catch (cause: Exception) {
                 log.e(cause) { "Update download failed for ${release.version}: $cause" }
                 mutableDownload.value = null
-                mutableEvents.emit(UpdateDownloadEvent.Failed(cause))
+                val reported = when (cause) {
+                    is UpdateChecksumMismatchException,
+                    is InvalidUpdateApkException,
+                    -> cause
+
+                    else -> UpdateDownloadException(cause)
+                }
+                failure.capture { throw reported }
             }
         }
         return true

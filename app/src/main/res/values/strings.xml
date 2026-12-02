@@ -281,9 +281,10 @@
     <string name="about_update_downloading">ダウンロード中…</string>
     <string name="about_update_install">インストール</string>
     <string name="about_update_apk_unavailable">この端末に対応する APK が見つかりませんでした</string>
-    <string name="about_update_download_failed">ダウンロードに失敗しました：%1$s</string>
+    <string name="about_update_download_failed">ダウンロードに失敗しました。しばらくしてからもう一度お試しください</string>
+    <string name="about_update_verification_failed">ダウンロードしたパッケージの検証に失敗しました</string>
     <string name="about_update_install_permission">「不明なアプリのインストール」を許可してからもう一度お試しください</string>
-    <string name="about_update_install_failed">インストーラーを起動できませんでした：%1$s</string>
+    <string name="about_update_install_failed">インストーラーを起動できませんでした</string>
     <string name="about_update_open_release">ブラウザで表示</string>
     <string name="settings_section_campus">キャンパス</string>
     <string name="settings_section_general">一般</string>

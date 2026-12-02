@@ -354,10 +354,13 @@ private fun MainScreen(
     val selectedDestination = destinations[pagerState.targetPage.coerceAtMost(destinations.lastIndex)]
     var isServiceSearchActive by remember { mutableStateOf(false) }
     val isPagerSwipeEnabled = !(selectedDestination == AppDestination.Services && isServiceSearchActive)
-    val onDestinationSelect: (AppDestination) -> Unit = { destination ->
-        coroutineScope.launch { pagerState.springAnimateToPage(destinations.indexOf(destination)) }
-    }
     val isWide = isWideWindow()
+    val onDestinationSelect: (AppDestination) -> Unit = { destination ->
+        val page = destinations.indexOf(destination)
+        coroutineScope.launch {
+            if (isWide) pagerState.scrollToPage(page) else pagerState.springAnimateToPage(page)
+        }
+    }
     // 只有底栏采样这一层；侧边导航在内容旁边，不在内容之上。
     val isBarBlurEnabled = LocalIsBlurEnabled.current || (isFloatingNavigationBar && LocalIsLiquidGlassEnabled.current)
     val backdrop = rememberBlurBackdrop(isBarBlurEnabled && !isWide)

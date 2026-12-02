@@ -328,6 +328,7 @@ private fun AboutContent(
     val navTransition = LocalNavTransitionScope.current
     val isCovered by remember(navTransition) { derivedStateOf { navTransition.role == NavRole.Covered } }
     var headerHeight by remember { mutableStateOf(EstimatedHeaderHeight) }
+    var viewportHeight by remember { mutableStateOf(0.dp) }
     val listPadding = PaddingValues(
         start = padding.calculateStartPadding(layoutDirection),
         top = padding.calculateTopPadding(),
@@ -355,6 +356,10 @@ private fun AboutContent(
             state = lazyListState,
             modifier = Modifier
                 .fillMaxSize()
+                .onSizeChanged { size ->
+                    viewportHeight = (with(density) { size.height.toDp() } - listPadding.calculateTopPadding())
+                        .coerceAtLeast(0.dp)
+                }
                 .scrollEndHaptic()
                 .overScrollVertical()
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -368,7 +373,7 @@ private fun AboutContent(
             item(key = "about") {
                 Column(
                     modifier = Modifier
-                        .fillParentMaxHeight()
+                        .heightIn(min = viewportHeight)
                         .padding(bottom = padding.calculateBottomPadding()),
                 ) {
                     SmallTitle(text = stringResource(R.string.settings_about_updates_section))

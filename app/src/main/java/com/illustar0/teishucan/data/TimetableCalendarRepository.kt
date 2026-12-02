@@ -137,6 +137,7 @@ class TimetableCalendarRepository @Inject constructor(
                     reminderMinutes = request.reminderMinutes,
                     formatPeriod = request.formatPeriod,
                 )
+                deleteEmptyCustomLocalCalendar(resolver)
                 log.i { "Synced ${request.lessons.size} lessons of term ${request.term.id} to calendar $calendarId" }
                 SyncedCalendarStatus(
                     calendarId = calendarId,
@@ -156,7 +157,9 @@ class TimetableCalendarRepository @Inject constructor(
     suspend fun removeTermEvents(termId: String): Int = syncMutex.withLock {
         withContext(ioDispatcher) {
             try {
-                val deleted = deleteTermEvents(context.contentResolver, context.packageName, termId)
+                val resolver = context.contentResolver
+                val deleted = deleteTermEvents(resolver, context.packageName, termId)
+                deleteEmptyCustomLocalCalendar(resolver)
                 log.i { "Removed $deleted synced lessons for term $termId" }
                 deleted
             } catch (cause: CancellationException) {
@@ -289,6 +292,20 @@ private fun findCustomLocalCalendarId(resolver: ContentResolver): Long? {
         if (cursor.moveToFirst()) return cursor.getLong(0)
     }
     return null
+}
+
+private fun deleteEmptyCustomLocalCalendar(resolver: ContentResolver) {
+    val calendarId = findCustomLocalCalendarId(resolver) ?: return
+    val hasRemainingEvents = resolver.query(
+        Events.CONTENT_URI,
+        arrayOf(Events._ID),
+        "${Events.CALENDAR_ID} = ? AND ${Events.DELETED} = 0",
+        arrayOf(calendarId.toString()),
+        null,
+    )?.use { it.moveToFirst() } ?: false
+    if (!hasRemainingEvents) {
+        resolver.delete(ContentUris.withAppendedId(syncAdapterCalendarsUri(), calendarId), null, null)
+    }
 }
 
 private fun syncAdapterCalendarsUri(): Uri =

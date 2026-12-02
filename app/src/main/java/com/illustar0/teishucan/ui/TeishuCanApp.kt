@@ -288,6 +288,8 @@ internal fun TeishuCanApp(
                 onCommit = { navController.pop() },
             )
             AboutPage(
+                appPreferences = appPreferences,
+                onAppPreferencesUpdate = onAppPreferencesUpdate,
                 onBack = { navController.pop() },
                 onOpenOpenSourceLicenses = { navigate(Route.OpenSourceLicenses) },
             )

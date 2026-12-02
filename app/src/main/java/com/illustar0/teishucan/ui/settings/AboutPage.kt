@@ -2,10 +2,13 @@
 
 package com.illustar0.teishucan.ui.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -20,7 +23,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,17 +48,23 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import com.illustar0.teishucan.BuildConfig
 import com.illustar0.teishucan.R
+import com.illustar0.teishucan.domain.AppPreferences
+import com.illustar0.teishucan.domain.GithubUpdateChannel
+import com.illustar0.teishucan.domain.isValidCustomProxyUrl
 import com.illustar0.teishucan.ui.component.effect.BgEffectBackground
+import com.illustar0.teishucan.ui.theme.ActionButtonSpacing
 import com.illustar0.teishucan.ui.theme.BlurredBar
 import com.illustar0.teishucan.ui.theme.CardSpacing
 import com.illustar0.teishucan.ui.theme.LocalIsDarkTheme
 import com.illustar0.teishucan.ui.theme.blurSource
 import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
@@ -62,6 +75,8 @@ import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
@@ -74,7 +89,9 @@ import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.nav.transition.NavRole
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
@@ -128,7 +145,12 @@ private val LogoBlendDark = listOf(
 
 /** 仿照 InstallerX Revived 的关于页：动态背景上的大标题随滚动淡出，标题栏随之浮现。 */
 @Composable
-fun AboutPage(onBack: () -> Unit, onOpenOpenSourceLicenses: () -> Unit) {
+fun AboutPage(
+    appPreferences: AppPreferences,
+    onAppPreferencesUpdate: ((AppPreferences) -> AppPreferences) -> Unit,
+    onBack: () -> Unit,
+    onOpenOpenSourceLicenses: () -> Unit,
+) {
     val lazyListState = rememberLazyListState()
     val scrollBehavior = MiuixScrollBehavior()
     val scrollProgress by remember {
@@ -142,6 +164,7 @@ fun AboutPage(onBack: () -> Unit, onOpenOpenSourceLicenses: () -> Unit) {
     // 只在越过阈值时翻转，标题栏不必每帧重组。
     val isCollapsed by remember { derivedStateOf { scrollProgress == 1f } }
     val topBarBackdrop = rememberBlurBackdrop()
+    var isCustomProxyDialogVisible by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -169,8 +192,20 @@ fun AboutPage(onBack: () -> Unit, onOpenOpenSourceLicenses: () -> Unit) {
             lazyListState = lazyListState,
             scrollBehavior = scrollBehavior,
             scrollProgress = { scrollProgress },
+            appPreferences = appPreferences,
+            onAppPreferencesUpdate = onAppPreferencesUpdate,
+            onOpenCustomProxyDialog = { isCustomProxyDialogVisible = true },
             onOpenOpenSourceLicenses = onOpenOpenSourceLicenses,
             modifier = Modifier.blurSource(topBarBackdrop),
+        )
+        CustomProxyDialog(
+            show = isCustomProxyDialogVisible,
+            initialUrl = appPreferences.customGithubProxyUrl,
+            onSave = { url ->
+                onAppPreferencesUpdate { it.copy(customGithubProxyUrl = url) }
+                isCustomProxyDialogVisible = false
+            },
+            onDismissRequest = { isCustomProxyDialogVisible = false },
         )
     }
 }
@@ -181,6 +216,9 @@ private fun AboutContent(
     lazyListState: LazyListState,
     scrollBehavior: ScrollBehavior,
     scrollProgress: () -> Float,
+    appPreferences: AppPreferences,
+    onAppPreferencesUpdate: ((AppPreferences) -> AppPreferences) -> Unit,
+    onOpenCustomProxyDialog: () -> Unit,
     onOpenOpenSourceLicenses: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -236,6 +274,15 @@ private fun AboutContent(
                         .fillParentMaxHeight()
                         .padding(bottom = padding.calculateBottomPadding()),
                 ) {
+                    SmallTitle(text = stringResource(R.string.settings_about_updates_section))
+                    AboutCard(backdrop = backdrop) {
+                        UpdateCheckSection(
+                            appPreferences = appPreferences,
+                            onAppPreferencesUpdate = onAppPreferencesUpdate,
+                            onOpenCustomProxyDialog = onOpenCustomProxyDialog,
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(CardSpacing))
                     SmallTitle(text = stringResource(R.string.settings_about))
                     AboutCard(backdrop = backdrop) {
                         ArrowPreference(
@@ -265,6 +312,98 @@ private fun AboutContent(
                 .fillMaxHeight(),
             trackPadding = padding,
         )
+    }
+}
+
+@Composable
+private fun UpdateCheckSection(
+    appPreferences: AppPreferences,
+    onAppPreferencesUpdate: ((AppPreferences) -> AppPreferences) -> Unit,
+    onOpenCustomProxyDialog: () -> Unit,
+) {
+    Column {
+        OverlayDropdownPreference(
+            title = stringResource(R.string.settings_about_update_channel),
+            items = GithubUpdateChannel.entries.map { stringResource(it.labelRes) },
+            selectedIndex = appPreferences.githubUpdateChannel.ordinal,
+            onSelectedIndexChange = { index ->
+                val selected = GithubUpdateChannel.entries[index]
+                onAppPreferencesUpdate { it.copy(githubUpdateChannel = selected) }
+            },
+        )
+        if (appPreferences.githubUpdateChannel == GithubUpdateChannel.Custom) {
+            ArrowPreference(
+                title = stringResource(R.string.settings_about_custom_proxy),
+                summary = appPreferences.customGithubProxyUrl.ifBlank {
+                    stringResource(R.string.settings_about_custom_proxy_unset)
+                },
+                onClick = onOpenCustomProxyDialog,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CustomProxyDialog(
+    show: Boolean,
+    initialUrl: String,
+    onSave: (String) -> Unit,
+    onDismissRequest: () -> Unit,
+) {
+    val inputState = rememberTextFieldState(initialText = initialUrl)
+    var hasValidationError by remember { mutableStateOf(false) }
+
+    LaunchedEffect(show, initialUrl) {
+        if (show) {
+            inputState.edit { replace(0, length, initialUrl) }
+            hasValidationError = false
+        }
+    }
+
+    OverlayDialog(
+        show = show,
+        title = stringResource(R.string.settings_about_custom_proxy),
+        onDismissRequest = onDismissRequest,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            TextField(
+                state = inputState,
+                modifier = Modifier.fillMaxWidth(),
+                label = stringResource(R.string.settings_about_custom_proxy_placeholder),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                lineLimits = TextFieldLineLimits.SingleLine,
+            )
+            if (hasValidationError) {
+                Text(
+                    text = stringResource(R.string.settings_about_custom_proxy_invalid),
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.error,
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(ActionButtonSpacing),
+            ) {
+                TextButton(
+                    text = stringResource(R.string.dialog_cancel),
+                    onClick = onDismissRequest,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(
+                    text = stringResource(R.string.settings_about_custom_proxy_save),
+                    onClick = {
+                        val trimmed = inputState.text.toString().trim()
+                        if (trimmed.isEmpty() || isValidCustomProxyUrl(trimmed)) {
+                            onSave(trimmed)
+                        } else {
+                            hasValidationError = true
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                )
+            }
+        }
     }
 }
 
@@ -380,3 +519,11 @@ private fun AboutCard(backdrop: LayerBackdrop?, content: @Composable () -> Unit)
         content()
     }
 }
+
+@get:StringRes
+private val GithubUpdateChannel.labelRes: Int
+    get() = when (this) {
+        GithubUpdateChannel.Official -> R.string.update_channel_official
+        GithubUpdateChannel.Proxy7ed -> R.string.update_channel_proxy_7ed
+        GithubUpdateChannel.Custom -> R.string.update_channel_custom
+    }

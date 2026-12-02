@@ -260,6 +260,16 @@
     <string name="settings_about_open_source_licenses_no_text">ライセンス本文はありません</string>
     <string name="settings_about_open_source_licenses_website">ホームページ</string>
     <string name="settings_about_open_source_licenses_close">閉じる</string>
+    <string name="settings_about_updates_section">アップデート</string>
+    <string name="settings_about_update_channel">ダウンロード元</string>
+    <string name="update_channel_official">GitHub 公式</string>
+    <string name="update_channel_proxy_7ed">7ed ミラー</string>
+    <string name="update_channel_custom">カスタムプロキシ</string>
+    <string name="settings_about_custom_proxy">カスタムプロキシ URL</string>
+    <string name="settings_about_custom_proxy_unset">未設定（公式から直接取得します）</string>
+    <string name="settings_about_custom_proxy_placeholder" translatable="false">https://gh-proxy.example.com</string>
+    <string name="settings_about_custom_proxy_invalid">https:// から始まる有効な URL を入力してください</string>
+    <string name="settings_about_custom_proxy_save">保存</string>
     <string name="settings_section_campus">キャンパス</string>
     <string name="settings_section_general">一般</string>
     <string name="settings_section_data">データ</string>

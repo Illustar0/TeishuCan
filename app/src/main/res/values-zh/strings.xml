@@ -253,6 +253,15 @@
     <string name="settings_about_open_source_licenses_no_text">没有许可证正文</string>
     <string name="settings_about_open_source_licenses_website">访问主页</string>
     <string name="settings_about_open_source_licenses_close">关闭</string>
+    <string name="settings_about_updates_section">更新</string>
+    <string name="settings_about_update_channel">更新源</string>
+    <string name="update_channel_official">GitHub 官方</string>
+    <string name="update_channel_proxy_7ed">7ed 镜像</string>
+    <string name="update_channel_custom">自定义代理</string>
+    <string name="settings_about_custom_proxy">自定义代理地址</string>
+    <string name="settings_about_custom_proxy_unset">未设置（使用官方直连）</string>
+    <string name="settings_about_custom_proxy_invalid">请输入以 https:// 开头的有效地址</string>
+    <string name="settings_about_custom_proxy_save">保存</string>
     <string name="settings_section_campus">校园</string>
     <string name="settings_section_general">通用</string>
     <string name="settings_section_data">数据</string>

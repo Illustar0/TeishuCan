@@ -62,6 +62,14 @@ kotlin {
         withHostTestBuilder {}
     }
 
+    listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
+        target.binaries.framework {
+            baseName = "ComposeApp"
+            // SwiftPM 导入的 Firebase 与 CrashKiOS 都要求静态链接，由 App 在最终链接时提供原生库。
+            isStatic = true
+        }
+    }
+
     sourceSets {
         commonMain {
             kotlin.srcDir(generateAppBuildInfo)
@@ -116,6 +124,15 @@ kotlin {
             implementation(libs.tink.android)
         }
 
+        iosMain.dependencies {
+            implementation(libs.ktor.client.darwin)
+        }
+
+        // 平台适配器全是 Foundation / UIKit 互操作，统一放行而非逐处标注；依赖链上的源集须保持一致。
+        matching { it.name.startsWith("ios") }.configureEach {
+            languageSettings.optIn("kotlinx.cinterop.ExperimentalForeignApi")
+        }
+
         commonTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)
@@ -136,6 +153,7 @@ detekt {
     source.setFrom(
         "src/commonMain/kotlin",
         "src/androidMain/kotlin",
+        "src/iosMain/kotlin",
         "src/commonTest/kotlin",
         "src/androidHostTest/kotlin",
     )

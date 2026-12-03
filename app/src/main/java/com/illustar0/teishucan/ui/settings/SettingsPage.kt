@@ -1,6 +1,5 @@
 package com.illustar0.teishucan.ui.settings
 
-import android.text.format.Formatter
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -80,6 +79,7 @@ import com.illustar0.teishucan.reminder.missingClassReminderAccess
 import com.illustar0.teishucan.ui.component.DestructiveConfirmDialog
 import com.illustar0.teishucan.ui.component.LabeledDetailRow
 import com.illustar0.teishucan.ui.component.OutcomeHaptics
+import com.illustar0.teishucan.ui.component.formatByteSize
 import com.illustar0.teishucan.ui.component.rememberShownContent
 import com.illustar0.teishucan.ui.theme.ActionButtonSpacing
 import com.illustar0.teishucan.ui.theme.BlurredBar
@@ -176,8 +176,8 @@ fun SettingsRoute(
         onSucceed = { snackbarHostState.showSnackbar(cacheClearedMessage) },
     )
 
-    val formattedCacheSize = remember(context, locale, cacheSizeBytes) {
-        cacheSizeBytes?.let { bytes -> Formatter.formatShortFileSize(context, bytes) }
+    val formattedCacheSize = remember(cacheSizeBytes) {
+        cacheSizeBytes?.let(::formatByteSize)
     }
     val accountSummary = remember(signedIn, portrait) {
         signedIn?.let {

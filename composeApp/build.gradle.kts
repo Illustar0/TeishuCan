@@ -127,7 +127,6 @@ kotlin {
 
 compose.resources {
     packageOfResClass = "com.illustar0.teishucan.resources"
-    publicResClass = true
     generateResClass = always
 }
 

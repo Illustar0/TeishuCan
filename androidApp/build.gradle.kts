@@ -1,5 +1,5 @@
+import com.mikepenz.aboutlibraries.plugin.DuplicateMode
 import com.mikepenz.aboutlibraries.plugin.DuplicateRule
-import dev.detekt.gradle.Detekt
 
 plugins {
     alias(libs.plugins.aboutlibraries.android)
@@ -9,8 +9,6 @@ plugins {
     alias(libs.plugins.firebase.crashlytics)
     alias(libs.plugins.google.services)
     alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.kotlin.serialization)
-    alias(libs.plugins.metro)
 }
 
 val projectVersion = computeProjectVersion()
@@ -56,7 +54,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_21
     }
     buildFeatures {
-        buildConfig = true
         compose = true
     }
     androidResources {
@@ -87,8 +84,10 @@ android {
 
 aboutLibraries {
     library {
-        // 同一项目拆出的多个构件（如 androidx.compose.*）按 groupId 与名称合并为一条。
+        // 同一项目拆出的多个构件（如 org.jetbrains.compose.*）按根坐标与名称合并为一条。
+        duplicationMode = DuplicateMode.MERGE
         duplicationRule = DuplicateRule.SIMPLE
+        mergePlatformArtifacts = true
     }
 }
 
@@ -98,70 +97,27 @@ detekt {
     config.setFrom(rootProject.file("config/detekt/detekt.yml"))
 }
 
-tasks.withType<Detekt>().configureEach {
-    // 改编自 Miuix 示例与 InstallerX-Revived，保持与上游接近以便同步，不按本项目的规则检查。
-    exclude(
-        "**/ui/component/animation/**",
-        "**/ui/component/effect/**",
-        "**/ui/component/liquid/**",
-        "**/ui/component/predictiveback/**",
-    )
-}
-
 dependencies {
     implementation(project(":composeApp"))
     baselineProfile(project(":baselineprofile"))
     detektPlugins(libs.compose.rules.detekt)
-    implementation(libs.aboutlibraries.core)
-    implementation(libs.kermit)
-    implementation(libs.kermit.crashlytics)
-    implementation(libs.kermit.io)
-    implementation(libs.zzu)
-    implementation(libs.kotlinx.coroutines.core)
-    implementation(libs.kotlinx.datetime)
     implementation(platform(libs.firebase.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.appcompat)
-    implementation(libs.androidx.browser)
-    implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
-    implementation(libs.androidx.credentials)
-    implementation(libs.androidx.datastore)
-    implementation(libs.androidx.datastore.core.okio)
     implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.profileinstaller)
-    implementation(libs.compose.components.resources)
     implementation(libs.compose.foundation)
     implementation(libs.compose.runtime)
     implementation(libs.compose.ui)
-    implementation(libs.compose.ui.graphics)
-    implementation(libs.compose.ui.tooling.preview)
-    implementation(libs.filekit.core)
     implementation(libs.filekit.dialogs)
     implementation(libs.firebase.analytics)
     implementation(libs.firebase.crashlytics)
     implementation(libs.jetbrains.lifecycle.runtime.compose)
     implementation(libs.jetbrains.lifecycle.viewmodel)
-    implementation(libs.jetbrains.lifecycle.viewmodel.compose)
-    implementation(libs.jetbrains.lifecycle.viewmodel.savedstate)
-    implementation(libs.kotlinx.serialization.core)
-    implementation(libs.kotlinx.serialization.json)
-    implementation(libs.ktor.client.android)
-    implementation(libs.ktor.client.core)
-    implementation(libs.markdown)
+    implementation(libs.kermit)
+    implementation(libs.kermit.crashlytics)
+    implementation(libs.kotlinx.coroutines.core)
     implementation(libs.metrox.viewmodel)
     implementation(libs.metrox.viewmodel.compose)
-    implementation(libs.miuix.blur)
-    implementation(libs.miuix.icons)
-    implementation(libs.miuix.nav)
-    implementation(libs.miuix.preference)
-    implementation(libs.miuix.ui)
-    implementation(libs.okio)
-    implementation(libs.semver)
-    implementation(libs.tink.android)
-    testImplementation(kotlin("test-junit"))
-    testImplementation(libs.kotlinx.coroutines.test)
-    testImplementation(libs.ktor.client.mock)
-    testImplementation(libs.okio.fakefilesystem)
-    debugImplementation(libs.compose.ui.tooling)
 }

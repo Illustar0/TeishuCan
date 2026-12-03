@@ -8,12 +8,13 @@ import co.touchlab.kermit.Logger
 import co.touchlab.kermit.Severity
 import co.touchlab.kermit.crashlytics.CrashlyticsLogWriter
 import com.illustar0.teishucan.data.FileLogWriter
-import com.illustar0.teishucan.di.AppGraph
-import dev.zacsweers.metro.createGraphFactory
+import com.illustar0.teishucan.di.AndroidAppGraph
+import com.illustar0.teishucan.di.AndroidAppGraphOwner
+import com.illustar0.teishucan.di.createAndroidAppGraph
 import kotlinx.coroutines.flow.map
 
-class TeishuCanApplication : Application() {
-    lateinit var appGraph: AppGraph
+class TeishuCanApplication : Application(), AndroidAppGraphOwner {
+    override lateinit var appGraph: AndroidAppGraph
         private set
 
     @OptIn(ExperimentalKermitApi::class)
@@ -25,7 +26,7 @@ class TeishuCanApplication : Application() {
         Logger.addLogWriter(fileLogWriter)
         Logger.addLogWriter(CrashlyticsLogWriter(minCrashSeverity = Severity.Error))
         super.onCreate()
-        appGraph = createGraphFactory<AppGraph.Factory>().create(applicationContext) {
+        appGraph = createAndroidAppGraph(applicationContext) {
             applicationContext.resources.openRawResource(R.raw.aboutlibraries).bufferedReader().use { it.readText() }
         }
         // 监听进程而不是页面生命周期，切换分页、进出子页面和转屏都不算进入前台。

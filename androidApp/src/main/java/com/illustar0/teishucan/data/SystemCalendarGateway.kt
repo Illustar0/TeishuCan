@@ -54,11 +54,11 @@ internal fun termEventUriPrefix(termId: String): String = "teishucan://timetable
 internal fun buildTermEventUri(termId: String, entry: TimetableEntry): String =
     "${termEventUriPrefix(termId)}class/${entry.classId}/start/${entry.startsAt}"
 
-internal fun buildCalendarEventSpec(
+internal suspend fun buildCalendarEventSpec(
     termId: String,
     units: List<ScheduleUnit>,
     entry: TimetableEntry,
-    formatPeriod: (startLabel: String, lastLabel: String) -> String,
+    formatPeriod: suspend (startLabel: String, lastLabel: String) -> String,
 ): CalendarEventSpec {
     val startLabel = units.labelOf(entry.startPeriod)
     val lastLabel = units.labelOf(entry.lastPeriod)

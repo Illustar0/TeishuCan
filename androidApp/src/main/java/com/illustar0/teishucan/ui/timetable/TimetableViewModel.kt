@@ -4,8 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -14,7 +12,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
-import com.illustar0.teishucan.R
 import com.illustar0.teishucan.concurrency.PendingFailure
 import com.illustar0.teishucan.concurrency.RefreshQueue
 import com.illustar0.teishucan.data.CalendarAccessState
@@ -35,6 +32,15 @@ import com.illustar0.teishucan.domain.fromEnrollmentOf
 import com.illustar0.teishucan.domain.lessonsForExport
 import com.illustar0.teishucan.platform.DocumentExporter
 import com.illustar0.teishucan.platform.rememberPlatformToastPresenter
+import com.illustar0.teishucan.resources.Res
+import com.illustar0.teishucan.resources.destination_timetable
+import com.illustar0.teishucan.resources.timetable_export_calendar_imported
+import com.illustar0.teishucan.resources.timetable_export_calendar_removed
+import com.illustar0.teishucan.resources.timetable_export_calendar_updated
+import com.illustar0.teishucan.resources.timetable_export_ics_file_name
+import com.illustar0.teishucan.resources.timetable_export_ics_succeeded
+import com.illustar0.teishucan.resources.timetable_period
+import com.illustar0.teishucan.resources.timetable_periods_range
 import com.illustar0.teishucan.ui.component.ActionOutcome
 import com.illustar0.teishucan.ui.component.FailureToasts
 import com.illustar0.teishucan.ui.component.IcsExportException
@@ -68,6 +74,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.todayIn
+import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.rememberResourceEnvironment
+import org.jetbrains.compose.resources.stringResource
 
 private const val SelectedTermIdKey = "selectedTermId"
 private const val ICalendarExtension = "ics"
@@ -269,7 +278,7 @@ class TimetableViewModel(
 
     fun syncCalendar(
         defaultCalendarName: String,
-        formatPeriod: (startLabel: String, lastLabel: String) -> String,
+        formatPeriod: suspend (startLabel: String, lastLabel: String) -> String,
     ) {
         if (!calendar.isSupported) return
         viewModelScope.launch {
@@ -441,8 +450,11 @@ fun TimetableRoute(bottomPadding: Dp) {
     val viewModel = assistedMetroViewModel<TimetableViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val toast = rememberPlatformToastPresenter()
-    val resources = LocalResources.current
-    val defaultCalendarName = stringResource(R.string.destination_timetable)
+    val resourceEnvironment = rememberResourceEnvironment()
+    val defaultCalendarName = stringResource(Res.string.destination_timetable)
+    val suggestedIcsFileName = state.term?.let { term ->
+        stringResource(Res.string.timetable_export_ics_file_name, term.schoolYear, term.number)
+    }
 
     LifecycleResumeEffect(viewModel) {
         viewModel.refreshCalendarAccess()
@@ -452,26 +464,29 @@ fun TimetableRoute(bottomPadding: Dp) {
     FailureToasts(viewModel.failure)
     OutcomeHaptics(outcomes = viewModel.exportOutcomes)
 
-    LaunchedEffect(viewModel.exportNotices, toast, resources) {
+    LaunchedEffect(viewModel.exportNotices, toast, resourceEnvironment) {
         viewModel.exportNotices.collect { notice ->
             val message = when (notice) {
-                is TimetableExportNotice.CalendarSynced -> resources.getString(
+                is TimetableExportNotice.CalendarSynced -> getString(
+                    resourceEnvironment,
                     if (notice.wasAlreadySynced) {
-                        R.string.timetable_export_calendar_updated
+                        Res.string.timetable_export_calendar_updated
                     } else {
-                        R.string.timetable_export_calendar_imported
+                        Res.string.timetable_export_calendar_imported
                     },
                     notice.calendarName,
                     notice.count,
                 )
 
-                is TimetableExportNotice.CalendarRemoved -> resources.getString(
-                    R.string.timetable_export_calendar_removed,
+                is TimetableExportNotice.CalendarRemoved -> getString(
+                    resourceEnvironment,
+                    Res.string.timetable_export_calendar_removed,
                     notice.count,
                 )
 
-                is TimetableExportNotice.IcsExported -> resources.getString(
-                    R.string.timetable_export_ics_succeeded,
+                is TimetableExportNotice.IcsExported -> getString(
+                    resourceEnvironment,
+                    Res.string.timetable_export_ics_succeeded,
                     notice.count,
                 )
             }
@@ -479,7 +494,13 @@ fun TimetableRoute(bottomPadding: Dp) {
         }
     }
 
-    val callbacks = remember(viewModel, resources, defaultCalendarName, state.term, state.export.settings) {
+    val callbacks = remember(
+        viewModel,
+        resourceEnvironment,
+        defaultCalendarName,
+        suggestedIcsFileName,
+        state.export.settings,
+    ) {
         TimetableExportSheetCallbacks(
             onOpenSheet = { viewModel.setExportSheetOpen(true) },
             onTargetCalendarSelect = { calendarId ->
@@ -503,12 +524,7 @@ fun TimetableRoute(bottomPadding: Dp) {
             onRequestCalendarPermission = viewModel::requestCalendarPermission,
             onFixCalendarPermission = viewModel::fixCalendarPermission,
             onExportIcs = {
-                val term = state.term ?: return@TimetableExportSheetCallbacks
-                val fileName = resources.getString(
-                    R.string.timetable_export_ics_file_name,
-                    term.schoolYear,
-                    term.number,
-                )
+                val fileName = suggestedIcsFileName ?: return@TimetableExportSheetCallbacks
                 viewModel.exportIcs(
                     suggestedFileName = fileName,
                     calendarName = state.export.settings.resolvedCustomCalendarName(defaultCalendarName),
@@ -519,9 +535,9 @@ fun TimetableRoute(bottomPadding: Dp) {
                     defaultCalendarName = defaultCalendarName,
                     formatPeriod = { startLabel, lastLabel ->
                         if (startLabel == lastLabel) {
-                            resources.getString(R.string.timetable_period, startLabel)
+                            getString(resourceEnvironment, Res.string.timetable_period, startLabel)
                         } else {
-                            resources.getString(R.string.timetable_periods_range, startLabel, lastLabel)
+                            getString(resourceEnvironment, Res.string.timetable_periods_range, startLabel, lastLabel)
                         }
                     },
                 )

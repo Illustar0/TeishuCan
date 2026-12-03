@@ -74,5 +74,5 @@ data class CalendarSyncRequest(
     val customCalendarName: String,
     val customCalendarColor: SeedColor,
     val reminderMinutes: Int?,
-    val formatPeriod: (startLabel: String, lastLabel: String) -> String,
+    val formatPeriod: suspend (startLabel: String, lastLabel: String) -> String,
 )

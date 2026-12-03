@@ -10,15 +10,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.illustar0.teishucan.R
 import com.illustar0.teishucan.domain.ElectricityMeter
 import com.illustar0.teishucan.domain.MeterLocation
 import com.illustar0.teishucan.domain.MeterOption
 import com.illustar0.teishucan.domain.MeterReading
 import com.illustar0.teishucan.domain.ThemeSettings
+import com.illustar0.teishucan.resources.Res
+import com.illustar0.teishucan.resources.electricity_meter_add
+import com.illustar0.teishucan.resources.electricity_meter_empty
+import com.illustar0.teishucan.resources.electricity_meter_empty_hint
+import com.illustar0.teishucan.resources.electricity_meter_kilowatt_hours
+import com.illustar0.teishucan.resources.home_not_fetched
+import com.illustar0.teishucan.resources.navigate_back
+import com.illustar0.teishucan.resources.settings_electricity
 import com.illustar0.teishucan.ui.component.RefreshContainer
 import com.illustar0.teishucan.ui.component.formatKilowattHours
 import com.illustar0.teishucan.ui.theme.BlurredBar
@@ -27,6 +33,7 @@ import com.illustar0.teishucan.ui.theme.TeishuCanTheme
 import com.illustar0.teishucan.ui.theme.blurSource
 import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
 import com.illustar0.zzu.Decimal
+import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -67,13 +74,13 @@ fun ElectricitySettingsPage(
         topBar = {
             BlurredBar(backdrop) { containerColor ->
                 TopAppBar(
-                    title = stringResource(R.string.settings_electricity),
+                    title = stringResource(Res.string.settings_electricity),
                     color = containerColor,
                     navigationIcon = {
                         IconButton(onClick = onBack) {
                             Icon(
                                 imageVector = MiuixIcons.Back,
-                                contentDescription = stringResource(R.string.navigate_back),
+                                contentDescription = stringResource(Res.string.navigate_back),
                                 tint = MiuixTheme.colorScheme.onBackground,
                             )
                         }
@@ -82,7 +89,7 @@ fun ElectricitySettingsPage(
                         IconButton(onClick = { onOpenEditor(null) }) {
                             Icon(
                                 imageVector = MiuixIcons.Add,
-                                contentDescription = stringResource(R.string.electricity_meter_add),
+                                contentDescription = stringResource(Res.string.electricity_meter_add),
                                 tint = MiuixTheme.colorScheme.onBackground,
                             )
                         }
@@ -151,12 +158,12 @@ private fun MeterListEmptyState() {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = stringResource(R.string.electricity_meter_empty),
+            text = stringResource(Res.string.electricity_meter_empty),
             style = MiuixTheme.textStyles.body1,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
         Text(
-            text = stringResource(R.string.electricity_meter_empty_hint),
+            text = stringResource(Res.string.electricity_meter_empty_hint),
             modifier = Modifier.padding(top = 6.dp),
             style = MiuixTheme.textStyles.body2,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -168,13 +175,13 @@ private fun MeterListEmptyState() {
 fun MeterReadingText(kilowattHours: Double?) {
     if (kilowattHours == null) {
         Text(
-            text = stringResource(R.string.home_not_fetched),
+            text = stringResource(Res.string.home_not_fetched),
             style = MiuixTheme.textStyles.body2,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
     } else {
         Text(
-            text = stringResource(R.string.electricity_meter_kilowatt_hours, formatKilowattHours(kilowattHours)),
+            text = stringResource(Res.string.electricity_meter_kilowatt_hours, formatKilowattHours(kilowattHours)),
             style = MiuixTheme.textStyles.headline2,
             color = MiuixTheme.colorScheme.onSurface,
             maxLines = 1,

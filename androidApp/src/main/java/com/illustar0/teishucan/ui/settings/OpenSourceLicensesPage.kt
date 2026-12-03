@@ -24,16 +24,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import com.illustar0.teishucan.R
 import com.illustar0.teishucan.di.IoDispatcher
 import com.illustar0.teishucan.di.OpenSourceLibrariesJsonLoader
+import com.illustar0.teishucan.resources.Res
+import com.illustar0.teishucan.resources.navigate_back
+import com.illustar0.teishucan.resources.settings_about_open_source_licenses
+import com.illustar0.teishucan.resources.settings_about_open_source_licenses_close
+import com.illustar0.teishucan.resources.settings_about_open_source_licenses_license
+import com.illustar0.teishucan.resources.settings_about_open_source_licenses_no_text
+import com.illustar0.teishucan.resources.settings_about_open_source_licenses_website
 import com.illustar0.teishucan.ui.component.rememberShownContent
 import com.illustar0.teishucan.ui.theme.ActionButtonSpacing
 import com.illustar0.teishucan.ui.theme.BlurredBar
@@ -53,6 +58,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
+import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -106,13 +112,13 @@ fun OpenSourceLicensesPage(libraries: List<Library>, onBack: () -> Unit) {
         topBar = {
             BlurredBar(backdrop) { containerColor ->
                 TopAppBar(
-                    title = stringResource(R.string.settings_about_open_source_licenses),
+                    title = stringResource(Res.string.settings_about_open_source_licenses),
                     color = containerColor,
                     navigationIcon = {
                         IconButton(onClick = onBack) {
                             Icon(
                                 imageVector = MiuixIcons.Back,
-                                contentDescription = stringResource(R.string.navigate_back),
+                                contentDescription = stringResource(Res.string.navigate_back),
                                 tint = MiuixTheme.colorScheme.onBackground,
                             )
                         }
@@ -235,7 +241,7 @@ private fun LicenseDialog(
         show = show,
         title = library.name,
         summary = stringResource(
-            R.string.settings_about_open_source_licenses_license,
+            Res.string.settings_about_open_source_licenses_license,
             library.licenses.joinToString { it.name },
         ),
         onDismissRequest = onDismissRequest,
@@ -273,7 +279,7 @@ private fun LicenseDialog(
                             )
                             Text(
                                 text = license.licenseContent
-                                    ?: stringResource(R.string.settings_about_open_source_licenses_no_text),
+                                    ?: stringResource(Res.string.settings_about_open_source_licenses_no_text),
                                 modifier = Modifier.padding(top = 8.dp),
                                 color = MiuixTheme.colorScheme.onSurfaceContainer,
                                 style = MiuixTheme.textStyles.body2,
@@ -289,13 +295,13 @@ private fun LicenseDialog(
             ) {
                 library.website?.takeIf { it.isNotBlank() }?.let { website ->
                     TextButton(
-                        text = stringResource(R.string.settings_about_open_source_licenses_website),
+                        text = stringResource(Res.string.settings_about_open_source_licenses_website),
                         onClick = { uriHandler.openUri(website) },
                         modifier = Modifier.weight(1f),
                     )
                 }
                 TextButton(
-                    text = stringResource(R.string.settings_about_open_source_licenses_close),
+                    text = stringResource(Res.string.settings_about_open_source_licenses_close),
                     onClick = { dismiss?.invoke() },
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.textButtonColorsPrimary(),

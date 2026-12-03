@@ -25,13 +25,15 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.illustar0.teishucan.R
 import com.illustar0.teishucan.domain.CampusService
 import com.illustar0.teishucan.domain.ThemeSettings
+import com.illustar0.teishucan.resources.Res
+import com.illustar0.teishucan.resources.destination_services
+import com.illustar0.teishucan.resources.services_search_empty
+import com.illustar0.teishucan.resources.services_search_placeholder
 import com.illustar0.teishucan.ui.component.SearchBarTrigger
 import com.illustar0.teishucan.ui.component.SearchPager
 import com.illustar0.teishucan.ui.component.SearchStatus
@@ -41,6 +43,7 @@ import com.illustar0.teishucan.ui.theme.CardSpacing
 import com.illustar0.teishucan.ui.theme.TeishuCanTheme
 import com.illustar0.teishucan.ui.theme.blurSource
 import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
+import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -67,7 +70,7 @@ fun ServicesPage(
     val backdrop = rememberBlurBackdrop()
     val density = LocalDensity.current
     val focusManager = LocalFocusManager.current
-    val searchPlaceholder = stringResource(R.string.services_search_placeholder)
+    val searchPlaceholder = stringResource(Res.string.services_search_placeholder)
     var searchStatus by rememberSearchStatus()
     var scaffoldWindowY by remember { mutableFloatStateOf(0f) }
     var triggerWindowY by remember { mutableFloatStateOf(0f) }
@@ -92,7 +95,7 @@ fun ServicesPage(
         topBar = {
             BlurredBar(backdrop) { containerColor ->
                 TopAppBar(
-                    title = stringResource(R.string.destination_services),
+                    title = stringResource(Res.string.destination_services),
                     color = containerColor,
                     scrollBehavior = scrollBehavior,
                     bottomContent = {
@@ -171,7 +174,7 @@ private fun ServiceSearchResults(
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                text = stringResource(R.string.services_search_empty),
+                text = stringResource(Res.string.services_search_empty),
                 style = MiuixTheme.textStyles.body1,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )

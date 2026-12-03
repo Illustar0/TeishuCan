@@ -1,6 +1,5 @@
 package com.illustar0.teishucan.ui.timetable
 
-import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
@@ -23,7 +22,6 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -38,26 +36,40 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.illustar0.teishucan.R
 import com.illustar0.teishucan.domain.ConflictChoice
 import com.illustar0.teishucan.domain.ThemeSettings
 import com.illustar0.teishucan.domain.TimetableEntry
 import com.illustar0.teishucan.domain.TimetableTerm
 import com.illustar0.teishucan.domain.TimetableWeek
 import com.illustar0.teishucan.domain.lessonsForExport
+import com.illustar0.teishucan.resources.Res
+import com.illustar0.teishucan.resources.destination_timetable
+import com.illustar0.teishucan.resources.timetable_back_to_current_week
+import com.illustar0.teishucan.resources.timetable_export_title
+import com.illustar0.teishucan.resources.timetable_fetch
+import com.illustar0.teishucan.resources.timetable_load_failed
+import com.illustar0.teishucan.resources.timetable_loading
+import com.illustar0.teishucan.resources.timetable_next_week
+import com.illustar0.teishucan.resources.timetable_no_lessons
+import com.illustar0.teishucan.resources.timetable_not_fetched
+import com.illustar0.teishucan.resources.timetable_previous_week
+import com.illustar0.teishucan.resources.timetable_retry
+import com.illustar0.teishucan.resources.timetable_select_week
+import com.illustar0.teishucan.resources.timetable_term
+import com.illustar0.teishucan.resources.timetable_term_name
+import com.illustar0.teishucan.resources.timetable_week_number
 import com.illustar0.teishucan.ui.component.DateSkeleton
 import com.illustar0.teishucan.ui.component.DateWithYearSkeleton
 import com.illustar0.teishucan.ui.component.EntryStack
+import com.illustar0.teishucan.ui.component.LocalizedFormatter
 import com.illustar0.teishucan.ui.component.RefreshContainer
 import com.illustar0.teishucan.ui.component.Timetable
 import com.illustar0.teishucan.ui.component.animation.CalmMotion
-import com.illustar0.teishucan.ui.component.LocalizedFormatter
 import com.illustar0.teishucan.ui.component.liquid.LiquidGlassFloatingToolbar
 import com.illustar0.teishucan.ui.component.rememberLocalizedFormatter
 import com.illustar0.teishucan.ui.theme.BlurredBar
@@ -74,6 +86,8 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.plus
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
@@ -152,7 +166,7 @@ fun TimetablePage(
     var weekSwitcherHeight by remember { mutableStateOf(0.dp) }
     var openedStack by remember { mutableStateOf<EntryStack?>(null) }
     var isWeekPickerOpen by remember(term?.id) { mutableStateOf(false) }
-    val defaultCalendarName = stringResource(R.string.destination_timetable)
+    val defaultCalendarName = stringResource(Res.string.destination_timetable)
     val exportSheetState = remember(state.export.isSheetOpen, readyTerm?.id) {
         if (state.export.isSheetOpen && readyTerm != null) {
             TimetableExportSheetState(
@@ -186,7 +200,7 @@ fun TimetablePage(
         topBar = {
             BlurredBar(backdrop.takeIf { isBarBlurEnabled }) { containerColor ->
                 TopAppBar(
-                    title = stringResource(R.string.destination_timetable),
+                    title = stringResource(Res.string.destination_timetable),
                     color = containerColor,
                     subtitle = term?.let { termName(it) }.orEmpty(),
                     actions = {
@@ -194,7 +208,7 @@ fun TimetablePage(
                             IconButton(onClick = exportCallbacks.onOpenSheet) {
                                 Icon(
                                     imageVector = MiuixIcons.Share,
-                                    contentDescription = stringResource(R.string.timetable_export_title),
+                                    contentDescription = stringResource(Res.string.timetable_export_title),
                                     tint = MiuixTheme.colorScheme.onBackground,
                                 )
                             }
@@ -293,7 +307,7 @@ fun TimetablePage(
                     ) {
                         Icon(
                             imageVector = MiuixIcons.Reset,
-                            contentDescription = stringResource(R.string.timetable_back_to_current_week),
+                            contentDescription = stringResource(Res.string.timetable_back_to_current_week),
                             tint = MiuixTheme.colorScheme.onPrimary,
                         )
                     }
@@ -389,9 +403,8 @@ private fun WeekPager(
 }
 
 @Composable
-@ReadOnlyComposable
 internal fun termName(term: TimetableTerm): String =
-    stringResource(R.string.timetable_term_name, term.schoolYear, term.number)
+    stringResource(Res.string.timetable_term_name, term.schoolYear, term.number)
 
 @Composable
 private fun TermMenu(
@@ -414,7 +427,7 @@ private fun TermMenu(
     ) {
         Icon(
             imageVector = MiuixIcons.Filter,
-            contentDescription = stringResource(R.string.timetable_term),
+            contentDescription = stringResource(Res.string.timetable_term),
             tint = MiuixTheme.colorScheme.onBackground,
         )
     }
@@ -462,7 +475,7 @@ private fun WeekSwitcher(
         ) {
             WeekStepButton(
                 icon = MiuixIcons.ChevronBackward,
-                contentDescription = stringResource(R.string.timetable_previous_week),
+                contentDescription = stringResource(Res.string.timetable_previous_week),
                 targetWeek = weeks.getOrNull(selectedIndex - 1),
                 onWeekSelect = onWeekSelect,
             )
@@ -471,7 +484,7 @@ private fun WeekSwitcher(
                     .weight(1f)
                     .clip(CircleShape)
                     .clickable(
-                        onClickLabel = stringResource(R.string.timetable_select_week),
+                        onClickLabel = stringResource(Res.string.timetable_select_week),
                         role = Role.Button,
                         onClick = onOpenPicker,
                     )
@@ -479,7 +492,7 @@ private fun WeekSwitcher(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = stringResource(R.string.timetable_week_number, selectedWeek.number),
+                    text = stringResource(Res.string.timetable_week_number, selectedWeek.number),
                     style = MiuixTheme.textStyles.headline1,
                     color = MiuixTheme.colorScheme.onSurfaceContainer,
                 )
@@ -491,7 +504,7 @@ private fun WeekSwitcher(
             }
             WeekStepButton(
                 icon = MiuixIcons.ChevronForward,
-                contentDescription = stringResource(R.string.timetable_next_week),
+                contentDescription = stringResource(Res.string.timetable_next_week),
                 targetWeek = weeks.getOrNull(selectedIndex + 1),
                 onWeekSelect = onWeekSelect,
             )
@@ -525,21 +538,19 @@ private fun WeekStepButton(
 private fun formatDateRange(start: LocalDate, end: LocalDate, formatter: LocalizedFormatter): String =
     "${formatter.format(start)} – ${formatter.format(end)}"
 
-@get:StringRes
-private val TimetableStatus.messageRes: Int?
+private val TimetableStatus.messageRes: StringResource?
     get() = when (this) {
         TimetableStatus.Ready -> null
-        TimetableStatus.NoLessons -> R.string.timetable_no_lessons
-        TimetableStatus.Loading -> R.string.timetable_loading
-        TimetableStatus.Failed -> R.string.timetable_load_failed
-        TimetableStatus.NotFetched -> R.string.timetable_not_fetched
+        TimetableStatus.NoLessons -> Res.string.timetable_no_lessons
+        TimetableStatus.Loading -> Res.string.timetable_loading
+        TimetableStatus.Failed -> Res.string.timetable_load_failed
+        TimetableStatus.NotFetched -> Res.string.timetable_not_fetched
     }
 
-@get:StringRes
-private val TimetableStatus.actionRes: Int?
+private val TimetableStatus.actionRes: StringResource?
     get() = when (this) {
-        TimetableStatus.Failed -> R.string.timetable_retry
-        TimetableStatus.NotFetched -> R.string.timetable_fetch
+        TimetableStatus.Failed -> Res.string.timetable_retry
+        TimetableStatus.NotFetched -> Res.string.timetable_fetch
         TimetableStatus.Ready, TimetableStatus.NoLessons, TimetableStatus.Loading -> null
     }
 

@@ -1,12 +1,10 @@
 package com.illustar0.teishucan.ui.component
 
-import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.illustar0.teishucan.concurrency.PendingFailure
 import com.illustar0.teishucan.platform.rememberPlatformToastPresenter
@@ -16,6 +14,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * 页面等待在浏览器中打开的地址，由 ViewModel 持有，只在主线程使用。
@@ -49,7 +49,7 @@ class PendingUrl(private val scope: CoroutineScope) {
 }
 
 @Composable
-fun OpenPendingUrl(pendingUrl: PendingUrl, @StringRes failureMessage: Int) {
+fun OpenPendingUrl(pendingUrl: PendingUrl, failureMessage: StringResource) {
     val url by pendingUrl.url.collectAsStateWithLifecycle()
     val toast = rememberPlatformToastPresenter()
     val failureText = stringResource(failureMessage)

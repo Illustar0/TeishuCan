@@ -28,20 +28,23 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.UriHandler
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import co.touchlab.kermit.Logger
-import com.illustar0.teishucan.R
 import com.illustar0.teishucan.platform.PlatformCapabilities
 import com.illustar0.teishucan.platform.plainTextClipEntry
 import com.illustar0.teishucan.platform.rememberPlatformToastPresenter
+import com.illustar0.teishucan.resources.Res
+import com.illustar0.teishucan.resources.detail_copied
+import com.illustar0.teishucan.resources.dialog_cancel
+import com.illustar0.teishucan.resources.timetable_detail_copy
 import com.illustar0.teishucan.ui.theme.ActionButtonSpacing
 import com.illustar0.teishucan.ui.theme.PageSlideSpec
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonColors
@@ -181,7 +184,7 @@ fun DestructiveConfirmDialog(
             horizontalArrangement = Arrangement.spacedBy(ActionButtonSpacing),
         ) {
             TextButton(
-                text = stringResource(R.string.dialog_cancel),
+                text = stringResource(Res.string.dialog_cancel),
                 onClick = onDismissRequest,
                 modifier = Modifier.weight(1f),
             )
@@ -216,7 +219,7 @@ fun DetailRow(
     val copy = rememberClipboardCopy(label = copyLabel, text = copyText, onCopy = onCopy)
     BasicComponent(
         modifier = Modifier.combinedClickable(
-            onLongClickLabel = stringResource(R.string.timetable_detail_copy),
+            onLongClickLabel = stringResource(Res.string.timetable_detail_copy),
             onLongClick = copy,
             onClick = {},
         ),
@@ -243,7 +246,7 @@ fun LabeledDetailRow(label: String, value: String) {
     val copy = rememberClipboardCopy(label = label, text = value, onCopy = rememberCopyConfirmation())
     BasicComponent(
         modifier = Modifier.combinedClickable(
-            onLongClickLabel = stringResource(R.string.timetable_detail_copy),
+            onLongClickLabel = stringResource(Res.string.timetable_detail_copy),
             onLongClick = copy,
             onClick = {},
         ),
@@ -305,7 +308,7 @@ fun CopyableDetailRow(
             Crossfade(targetState = isCopied, label = "DetailCopyIcon") { copied ->
                 Icon(
                     imageVector = if (copied) MiuixIcons.Ok else MiuixIcons.Copy,
-                    contentDescription = stringResource(R.string.timetable_detail_copy),
+                    contentDescription = stringResource(Res.string.timetable_detail_copy),
                     tint = if (copied) {
                         MiuixTheme.colorScheme.primary
                     } else {
@@ -324,7 +327,7 @@ fun CopyableDetailRow(
 @Composable
 private fun rememberCopyConfirmation(): () -> Unit {
     val toast = rememberPlatformToastPresenter()
-    val message = stringResource(R.string.detail_copied)
+    val message = stringResource(Res.string.detail_copied)
     return remember(toast, message) {
         if (PlatformCapabilities.isSystemCopyConfirmationShown) {
             {}

@@ -24,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -36,12 +35,33 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import com.illustar0.teishucan.R
 import com.illustar0.teishucan.domain.ClassPeriods
 import com.illustar0.teishucan.domain.NextClass
 import com.illustar0.teishucan.domain.StudentProfile
 import com.illustar0.teishucan.domain.ThemeSettings
 import com.illustar0.teishucan.domain.UpcomingClass
+import com.illustar0.teishucan.resources.Res
+import com.illustar0.teishucan.resources.destination_home
+import com.illustar0.teishucan.resources.home_campus_card_balance
+import com.illustar0.teishucan.resources.home_electricity_empty
+import com.illustar0.teishucan.resources.home_kilowatt_hour_unit
+import com.illustar0.teishucan.resources.home_learn_summary
+import com.illustar0.teishucan.resources.home_learn_title
+import com.illustar0.teishucan.resources.home_learn_url
+import com.illustar0.teishucan.resources.home_login_summary
+import com.illustar0.teishucan.resources.home_login_title
+import com.illustar0.teishucan.resources.home_next_class
+import com.illustar0.teishucan.resources.home_next_class_none
+import com.illustar0.teishucan.resources.home_next_class_time
+import com.illustar0.teishucan.resources.home_next_class_tomorrow
+import com.illustar0.teishucan.resources.home_not_fetched
+import com.illustar0.teishucan.resources.home_profile_faculty
+import com.illustar0.teishucan.resources.home_profile_identity
+import com.illustar0.teishucan.resources.home_profile_name
+import com.illustar0.teishucan.resources.home_remaining_electricity
+import com.illustar0.teishucan.resources.home_support_summary
+import com.illustar0.teishucan.resources.home_support_title
+import com.illustar0.teishucan.resources.home_support_url
 import com.illustar0.teishucan.ui.component.PeriodStrip
 import com.illustar0.teishucan.ui.component.PeriodStripDefaults
 import com.illustar0.teishucan.ui.component.RefreshContainer
@@ -55,6 +75,7 @@ import com.illustar0.teishucan.ui.theme.blurSource
 import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
 import com.illustar0.zzu.Decimal
 import kotlinx.datetime.LocalTime
+import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
@@ -189,7 +210,7 @@ private fun HomeScaffold(
         topBar = {
             BlurredBar(backdrop) { containerColor ->
                 TopAppBar(
-                    title = stringResource(R.string.destination_home),
+                    title = stringResource(Res.string.destination_home),
                     color = containerColor,
                     scrollBehavior = scrollBehavior,
                 )
@@ -275,10 +296,10 @@ private fun LeadCard(
 @Composable
 private fun LoginPromptCard(onClick: () -> Unit) {
     LeadCard(icon = MiuixIcons.ContactsCircle, onClick = onClick) {
-        LeadTitle(stringResource(R.string.home_login_title))
+        LeadTitle(stringResource(Res.string.home_login_title))
         Spacer(modifier = Modifier.height(2.dp))
         LeadDescription(
-            text = stringResource(R.string.home_login_summary),
+            text = stringResource(Res.string.home_login_summary),
             maxLines = Int.MAX_VALUE,
         )
     }
@@ -288,14 +309,14 @@ private fun LoginPromptCard(onClick: () -> Unit) {
 private fun NextClassCard(upcomingClass: UpcomingClass) {
     LeadCard(icon = MiuixIcons.Months) {
         when (upcomingClass) {
-            UpcomingClass.NotFetched -> NoNextClass(stringResource(R.string.home_not_fetched))
-            UpcomingClass.None -> NoNextClass(stringResource(R.string.home_next_class_none))
+            UpcomingClass.NotFetched -> NoNextClass(stringResource(Res.string.home_not_fetched))
+            UpcomingClass.None -> NoNextClass(stringResource(Res.string.home_next_class_none))
             is NextClass -> {
                 LeadTitle(nextClassTitle(upcomingClass))
                 Spacer(modifier = Modifier.height(2.dp))
                 LeadDescription(
                     stringResource(
-                        R.string.home_next_class_time,
+                        Res.string.home_next_class_time,
                         rememberClassTimeFormatter().format(upcomingClass.startTime),
                     ),
                 )
@@ -310,7 +331,7 @@ private fun NextClassCard(upcomingClass: UpcomingClass) {
 @Composable
 private fun NoNextClass(description: String) {
     Column {
-        LeadTitle(stringResource(R.string.home_next_class))
+        LeadTitle(stringResource(Res.string.home_next_class))
         Spacer(modifier = Modifier.height(2.dp))
         LeadDescription(description)
     }
@@ -320,7 +341,7 @@ private fun NoNextClass(description: String) {
 @Composable
 private fun nextClassTitle(nextClass: NextClass): AnnotatedString {
     if (!nextClass.isTomorrow) return AnnotatedString(nextClass.name)
-    val tomorrow = stringResource(R.string.home_next_class_tomorrow)
+    val tomorrow = stringResource(Res.string.home_next_class_tomorrow)
     val tomorrowStyle = SpanStyle(color = MiuixTheme.colorScheme.primary)
     return buildAnnotatedString {
         withStyle(tomorrowStyle) { append(tomorrow) }
@@ -390,15 +411,15 @@ private fun homeStats(
     actions: HomeStatActions,
     isRechargeVisible: Boolean,
 ): List<HomeStat> {
-    val notFetched = AnnotatedString(stringResource(R.string.home_not_fetched))
-    val addMeterPrompt = AnnotatedString(stringResource(R.string.home_electricity_empty))
+    val notFetched = AnnotatedString(stringResource(Res.string.home_not_fetched))
+    val addMeterPrompt = AnnotatedString(stringResource(Res.string.home_electricity_empty))
     val balance = state.campusCardBalanceYuan?.let { AnnotatedString(formatYuan(it)) }
     val electricity = state.electricityKilowattHours?.let {
-        valueWithUnit(formatKilowattHours(it), stringResource(R.string.home_kilowatt_hour_unit))
+        valueWithUnit(formatKilowattHours(it), stringResource(Res.string.home_kilowatt_hour_unit))
     }
     return listOf(
         HomeStat(
-            title = stringResource(R.string.home_campus_card_balance),
+            title = stringResource(Res.string.home_campus_card_balance),
             value = balance ?: notFetched,
             isPlaceholder = balance == null,
             onClick = actions.onOpenRecharge,
@@ -406,7 +427,7 @@ private fun homeStats(
             isHeldDown = isRechargeVisible,
         ),
         HomeStat(
-            title = stringResource(R.string.home_remaining_electricity),
+            title = stringResource(Res.string.home_remaining_electricity),
             value = electricity ?: if (state.hasMeters) notFetched else addMeterPrompt,
             isPlaceholder = electricity == null,
             onClick = actions.onOpenElectricitySettings,
@@ -523,17 +544,17 @@ private fun ProfileCard(profile: StudentProfile?) {
         Column(modifier = Modifier.padding(16.dp)) {
             ProfileRow(
                 icon = MiuixIcons.Contacts,
-                title = stringResource(R.string.home_profile_name),
+                title = stringResource(Res.string.home_profile_name),
                 content = profile?.name,
             )
             ProfileRow(
                 icon = MiuixIcons.Community,
-                title = stringResource(R.string.home_profile_faculty),
+                title = stringResource(Res.string.home_profile_faculty),
                 content = profile?.faculty,
             )
             ProfileRow(
                 icon = MiuixIcons.ContactsBook,
-                title = stringResource(R.string.home_profile_identity),
+                title = stringResource(Res.string.home_profile_identity),
                 content = profile?.identityType,
                 bottomPadding = 0.dp,
             )
@@ -571,7 +592,7 @@ private fun ProfileRow(
                 color = MiuixTheme.colorScheme.onSurface,
             )
             Text(
-                text = content ?: stringResource(R.string.home_not_fetched),
+                text = content ?: stringResource(Res.string.home_not_fetched),
                 modifier = Modifier.padding(top = 2.dp),
                 fontSize = MiuixTheme.textStyles.body2.fontSize,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -583,8 +604,8 @@ private fun ProfileRow(
 @Composable
 private fun LinksCard() {
     val uriHandler = LocalUriHandler.current
-    val supportUrl = stringResource(R.string.home_support_url)
-    val learnUrl = stringResource(R.string.home_learn_url)
+    val supportUrl = stringResource(Res.string.home_support_url)
+    val learnUrl = stringResource(Res.string.home_learn_url)
 
     Card(
         modifier = Modifier
@@ -593,14 +614,14 @@ private fun LinksCard() {
     ) {
         LinkRow(
             icon = MiuixIcons.Favorites,
-            title = stringResource(R.string.home_support_title),
-            summary = stringResource(R.string.home_support_summary),
+            title = stringResource(Res.string.home_support_title),
+            summary = stringResource(Res.string.home_support_summary),
             onClick = { uriHandler.openUri(supportUrl) },
         )
         LinkRow(
             icon = MiuixIcons.Info,
-            title = stringResource(R.string.home_learn_title),
-            summary = stringResource(R.string.home_learn_summary),
+            title = stringResource(Res.string.home_learn_title),
+            summary = stringResource(Res.string.home_learn_summary),
             onClick = { uriHandler.openUri(learnUrl) },
         )
     }

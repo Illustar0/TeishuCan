@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalScrollBarApi::class)
-
 package com.illustar0.teishucan.ui.settings
 
 import androidx.compose.animation.AnimatedVisibility
@@ -49,13 +47,10 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.illustar0.teishucan.R
 import com.illustar0.teishucan.domain.AppPreferences
 import com.illustar0.teishucan.domain.AppRelease
 import com.illustar0.teishucan.domain.UpdateDownload
@@ -65,6 +60,37 @@ import com.illustar0.teishucan.platform.PlatformCapabilities
 import com.illustar0.teishucan.platform.ToastLength
 import com.illustar0.teishucan.platform.currentPlatformAppBuildInfo
 import com.illustar0.teishucan.platform.rememberPlatformToastPresenter
+import com.illustar0.teishucan.resources.Res
+import com.illustar0.teishucan.resources.about_update_apk_unavailable
+import com.illustar0.teishucan.resources.about_update_dialog_title
+import com.illustar0.teishucan.resources.about_update_download
+import com.illustar0.teishucan.resources.about_update_downloading
+import com.illustar0.teishucan.resources.about_update_install
+import com.illustar0.teishucan.resources.about_update_install_permission
+import com.illustar0.teishucan.resources.about_update_no_notes
+import com.illustar0.teishucan.resources.about_update_open_release
+import com.illustar0.teishucan.resources.app_name
+import com.illustar0.teishucan.resources.ic_launcher_foreground
+import com.illustar0.teishucan.resources.navigate_back
+import com.illustar0.teishucan.resources.settings_about
+import com.illustar0.teishucan.resources.settings_about_check_update
+import com.illustar0.teishucan.resources.settings_about_debug_section
+import com.illustar0.teishucan.resources.settings_about_export_logs
+import com.illustar0.teishucan.resources.settings_about_export_logs_empty
+import com.illustar0.teishucan.resources.settings_about_export_logs_summary
+import com.illustar0.teishucan.resources.settings_about_license
+import com.illustar0.teishucan.resources.settings_about_license_summary
+import com.illustar0.teishucan.resources.settings_about_open_source_licenses
+import com.illustar0.teishucan.resources.settings_about_open_source_licenses_close
+import com.illustar0.teishucan.resources.settings_about_open_source_licenses_summary
+import com.illustar0.teishucan.resources.settings_about_save_logs
+import com.illustar0.teishucan.resources.settings_about_save_logs_summary
+import com.illustar0.teishucan.resources.settings_about_source_code
+import com.illustar0.teishucan.resources.settings_about_source_code_summary
+import com.illustar0.teishucan.resources.settings_about_update_checking
+import com.illustar0.teishucan.resources.settings_about_update_none
+import com.illustar0.teishucan.resources.settings_about_updates_section
+import com.illustar0.teishucan.resources.settings_about_version
 import com.illustar0.teishucan.ui.component.FailureToasts
 import com.illustar0.teishucan.ui.component.effect.BgEffectBackground
 import com.illustar0.teishucan.ui.component.rememberShownContent
@@ -78,6 +104,8 @@ import com.illustar0.teishucan.ui.theme.blurSource
 import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import okio.Path
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
@@ -176,9 +204,9 @@ fun AboutRoute(
     val viewModel = metroViewModel<AboutViewModel>()
     val updateState by viewModel.state.collectAsStateWithLifecycle()
     val toast = rememberPlatformToastPresenter()
-    val upToDateMessage = stringResource(R.string.settings_about_update_none)
-    val emptyLogsMessage = stringResource(R.string.settings_about_export_logs_empty)
-    val installPermissionMessage = stringResource(R.string.about_update_install_permission)
+    val upToDateMessage = stringResource(Res.string.settings_about_update_none)
+    val emptyLogsMessage = stringResource(Res.string.settings_about_export_logs_empty)
+    val installPermissionMessage = stringResource(Res.string.about_update_install_permission)
 
     LaunchedEffect(viewModel, toast, upToDateMessage, emptyLogsMessage, installPermissionMessage) {
         viewModel.notices.collect { notice ->
@@ -238,14 +266,14 @@ fun AboutPage(
         topBar = {
             BlurredBar(topBarBackdrop.takeIf { isCollapsed }) { containerColor ->
                 SmallTopAppBar(
-                    title = stringResource(R.string.settings_about),
+                    title = stringResource(Res.string.settings_about),
                     color = if (isCollapsed) containerColor else Color.Transparent,
                     titleColor = MiuixTheme.colorScheme.onSurface.copy(alpha = scrollProgress),
                     navigationIcon = {
                         IconButton(onClick = onBack) {
                             Icon(
                                 imageVector = MiuixIcons.Back,
-                                contentDescription = stringResource(R.string.navigate_back),
+                                contentDescription = stringResource(Res.string.navigate_back),
                                 tint = MiuixTheme.colorScheme.onBackground,
                             )
                         }
@@ -349,7 +377,7 @@ private fun AboutContent(
                         .heightIn(min = viewportHeight)
                         .padding(bottom = padding.calculateBottomPadding()),
                 ) {
-                    SmallTitle(text = stringResource(R.string.settings_about_updates_section))
+                    SmallTitle(text = stringResource(Res.string.settings_about_updates_section))
                     AboutCard(backdrop = backdrop) {
                         UpdateCheckRow(
                             updateState = updateState,
@@ -358,26 +386,26 @@ private fun AboutContent(
                         )
                     }
                     Spacer(modifier = Modifier.height(CardSpacing))
-                    SmallTitle(text = stringResource(R.string.settings_about))
+                    SmallTitle(text = stringResource(Res.string.settings_about))
                     AboutCard(backdrop = backdrop) {
                         ArrowPreference(
-                            title = stringResource(R.string.settings_about_source_code),
-                            summary = stringResource(R.string.settings_about_source_code_summary),
+                            title = stringResource(Res.string.settings_about_source_code),
+                            summary = stringResource(Res.string.settings_about_source_code_summary),
                             onClick = { uriHandler.tryOpenUri(SourceCodeUrl) },
                         )
                         ArrowPreference(
-                            title = stringResource(R.string.settings_about_license),
-                            summary = stringResource(R.string.settings_about_license_summary),
+                            title = stringResource(Res.string.settings_about_license),
+                            summary = stringResource(Res.string.settings_about_license_summary),
                             onClick = { uriHandler.tryOpenUri(LicenseUrl) },
                         )
                         ArrowPreference(
-                            title = stringResource(R.string.settings_about_open_source_licenses),
-                            summary = stringResource(R.string.settings_about_open_source_licenses_summary),
+                            title = stringResource(Res.string.settings_about_open_source_licenses),
+                            summary = stringResource(Res.string.settings_about_open_source_licenses_summary),
                             onClick = onOpenOpenSourceLicenses,
                         )
                     }
                     Spacer(modifier = Modifier.height(CardSpacing))
-                    SmallTitle(text = stringResource(R.string.settings_about_debug_section))
+                    SmallTitle(text = stringResource(Res.string.settings_about_debug_section))
                     AboutCard(backdrop = backdrop) {
                         DebugLogsSection(
                             isFileLoggingEnabled = appPreferences.isFileLoggingEnabled,
@@ -414,9 +442,9 @@ private fun UpdateCheckRow(
     val isReadyToInstall = releaseDownload is UpdateDownload.Ready
     val statusLabel = when {
         inProgress != null -> inProgress.progress?.let { "${(it * PercentScale).toInt()}%" }
-            ?: stringResource(R.string.about_update_downloading)
-        isReadyToInstall -> stringResource(R.string.about_update_install)
-        updateState.isChecking -> stringResource(R.string.settings_about_update_checking)
+            ?: stringResource(Res.string.about_update_downloading)
+        isReadyToInstall -> stringResource(Res.string.about_update_install)
+        updateState.isChecking -> stringResource(Res.string.settings_about_update_checking)
         availableRelease != null -> availableRelease.displayTag
         else -> null
     }
@@ -425,7 +453,7 @@ private fun UpdateCheckRow(
         inProgress == null &&
         availableRelease != null
     ArrowPreference(
-        title = stringResource(R.string.settings_about_check_update),
+        title = stringResource(Res.string.settings_about_check_update),
         enabled = !updateState.isChecking,
         endActions = {
             if (showBadge) {
@@ -458,8 +486,8 @@ private fun DebugLogsSection(
         SwitchPreference(
             checked = isFileLoggingEnabled,
             onCheckedChange = onFileLoggingChange,
-            title = stringResource(R.string.settings_about_save_logs),
-            summary = stringResource(R.string.settings_about_save_logs_summary),
+            title = stringResource(Res.string.settings_about_save_logs),
+            summary = stringResource(Res.string.settings_about_save_logs_summary),
         )
         AnimatedVisibility(
             visible = isFileLoggingEnabled,
@@ -467,8 +495,8 @@ private fun DebugLogsSection(
             exit = fadeOut() + shrinkVertically(),
         ) {
             ArrowPreference(
-                title = stringResource(R.string.settings_about_export_logs),
-                summary = stringResource(R.string.settings_about_export_logs_summary),
+                title = stringResource(Res.string.settings_about_export_logs),
+                summary = stringResource(Res.string.settings_about_export_logs_summary),
                 enabled = !isExportingLogs,
                 onClick = onExportLogs,
             )
@@ -494,7 +522,7 @@ private fun UpdateReleaseDialog(
 
     OverlayDialog(
         show = release != null,
-        title = stringResource(R.string.about_update_dialog_title, shownRelease.displayTag),
+        title = stringResource(Res.string.about_update_dialog_title, shownRelease.displayTag),
         onDismissRequest = onDismissRequest,
         onDismissFinished = dialog.release,
     ) {
@@ -506,7 +534,7 @@ private fun UpdateReleaseDialog(
             ) {
                 if (shownRelease.notes.isBlank()) {
                     Text(
-                        text = stringResource(R.string.about_update_no_notes),
+                        text = stringResource(Res.string.about_update_no_notes),
                         style = MiuixTheme.textStyles.body2,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
@@ -541,16 +569,16 @@ private fun UpdateReleaseDialog(
             val canDownloadInApp = isSelfInstallSupported && (shownRelease.asset != null || readyFile != null)
             if (isSelfInstallSupported && !canDownloadInApp) {
                 Text(
-                    text = stringResource(R.string.about_update_apk_unavailable),
+                    text = stringResource(Res.string.about_update_apk_unavailable),
                     style = MiuixTheme.textStyles.footnote1,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )
             }
             val primaryLabel = when {
                 inProgress != null -> inProgress.progress?.let { "${(it * PercentScale).toInt()}%" }
-                    ?: stringResource(R.string.about_update_downloading)
-                readyFile != null -> stringResource(R.string.about_update_install)
-                else -> stringResource(R.string.about_update_download)
+                    ?: stringResource(Res.string.about_update_downloading)
+                readyFile != null -> stringResource(Res.string.about_update_install)
+                else -> stringResource(Res.string.about_update_download)
             }
             val hasReleaseUrl = isHttpsUrl(shownRelease.releaseUrl)
             Row(
@@ -559,7 +587,7 @@ private fun UpdateReleaseDialog(
             ) {
                 if (hasReleaseUrl && !isDownloading) {
                     TextButton(
-                        text = stringResource(R.string.about_update_open_release),
+                        text = stringResource(Res.string.about_update_open_release),
                         onClick = { uriHandler.tryOpenUri(shownRelease.releaseUrl) },
                         modifier = Modifier.weight(1f),
                         colors = if (canDownloadInApp) {
@@ -585,7 +613,7 @@ private fun UpdateReleaseDialog(
                     )
                 } else if (!hasReleaseUrl) {
                     TextButton(
-                        text = stringResource(R.string.settings_about_open_source_licenses_close),
+                        text = stringResource(Res.string.settings_about_open_source_licenses_close),
                         onClick = onDismissRequest,
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.textButtonColorsPrimary(),
@@ -610,7 +638,7 @@ private fun AboutHeader(
     ) {
         if (backdrop != null) {
             Image(
-                painter = painterResource(R.drawable.ic_launcher_foreground),
+                painter = painterResource(Res.drawable.ic_launcher_foreground),
                 contentDescription = null,
                 contentScale = LogoForegroundScale,
                 modifier = Modifier
@@ -633,7 +661,7 @@ private fun AboutHeader(
             )
         }
         Text(
-            text = stringResource(R.string.app_name),
+            text = stringResource(Res.string.app_name),
             modifier = Modifier
                 .padding(top = 12.dp, bottom = 5.dp)
                 .fadeOutOnScroll(scrollProgress, start = TitleFadeStart)
@@ -655,7 +683,7 @@ private fun AboutHeader(
         )
         val buildInfo = remember { currentPlatformAppBuildInfo() }
         Text(
-            text = stringResource(R.string.settings_about_version, buildInfo.versionName, buildInfo.versionCode),
+            text = stringResource(Res.string.settings_about_version, buildInfo.versionName, buildInfo.versionCode),
             modifier = Modifier
                 .fillMaxWidth()
                 .fadeOutOnScroll(scrollProgress, start = VersionFadeStart),

@@ -60,8 +60,7 @@ android {
         compose = true
     }
     androidResources {
-        generateLocaleConfig = true
-        // 默认 values 是日语，只保留依赖库中与之对应的日语和中文翻译。
+        // 只保留依赖库中与应用支持的语言相对应的翻译。
         localeFilters += listOf("ja", "zh")
     }
     // 不上架 Google Play，不需要只有 Play 能解密的依赖清单。
@@ -131,6 +130,7 @@ dependencies {
     implementation(libs.androidx.datastore.core.okio)
     implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.profileinstaller)
+    implementation(libs.compose.components.resources)
     implementation(libs.compose.foundation)
     implementation(libs.compose.runtime)
     implementation(libs.compose.ui)

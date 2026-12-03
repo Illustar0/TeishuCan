@@ -1,6 +1,5 @@
 package com.illustar0.teishucan.ui.classrooms
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,23 +28,45 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.illustar0.teishucan.R
 import com.illustar0.teishucan.domain.ClassroomCatalogData
 import com.illustar0.teishucan.domain.ClassroomFilter
 import com.illustar0.teishucan.domain.ClassroomTimeFilter
 import com.illustar0.teishucan.domain.ScheduleUnit
 import com.illustar0.teishucan.domain.effectiveUnits
 import com.illustar0.teishucan.domain.groupScheduleUnitsByDayPart
+import com.illustar0.teishucan.resources.Res
+import com.illustar0.teishucan.resources.classrooms_filter_all
+import com.illustar0.teishucan.resources.classrooms_filter_apply
+import com.illustar0.teishucan.resources.classrooms_filter_building
+import com.illustar0.teishucan.resources.classrooms_filter_campus
+import com.illustar0.teishucan.resources.classrooms_filter_floor
+import com.illustar0.teishucan.resources.classrooms_filter_max_seats
+import com.illustar0.teishucan.resources.classrooms_filter_min_seats
+import com.illustar0.teishucan.resources.classrooms_filter_only_available
+import com.illustar0.teishucan.resources.classrooms_filter_only_available_summary
+import com.illustar0.teishucan.resources.classrooms_filter_periods
+import com.illustar0.teishucan.resources.classrooms_filter_reset
+import com.illustar0.teishucan.resources.classrooms_filter_room_type
+import com.illustar0.teishucan.resources.classrooms_filter_seats
+import com.illustar0.teishucan.resources.classrooms_filter_seats_invalid
+import com.illustar0.teishucan.resources.classrooms_filter_title
+import com.illustar0.teishucan.resources.classrooms_floor_label
+import com.illustar0.teishucan.resources.classrooms_period_short
+import com.illustar0.teishucan.resources.classrooms_status_all_day_free
+import com.illustar0.teishucan.resources.classrooms_time_custom_periods
+import com.illustar0.teishucan.resources.classrooms_time_now
+import com.illustar0.teishucan.resources.electricity_meter_close
 import com.illustar0.teishucan.ui.component.SheetActionButton
 import com.illustar0.teishucan.ui.component.positiveIntInput
 import com.illustar0.teishucan.ui.component.sheetContentMaxHeight
 import com.illustar0.teishucan.ui.theme.ActionButtonSpacing
 import com.illustar0.teishucan.ui.theme.CardSpacing
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -95,11 +116,11 @@ internal fun ClassroomFilterSheet(
 
     OverlayBottomSheet(
         show = show,
-        title = stringResource(R.string.classrooms_filter_title),
+        title = stringResource(Res.string.classrooms_filter_title),
         startAction = {
             SheetActionButton(
                 icon = MiuixIcons.Close,
-                contentDescription = stringResource(R.string.electricity_meter_close),
+                contentDescription = stringResource(Res.string.electricity_meter_close),
                 onClick = onDismissRequest,
             )
         },
@@ -127,8 +148,8 @@ internal fun ClassroomFilterSheet(
                         colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer),
                     ) {
                         SwitchPreference(
-                            title = stringResource(R.string.classrooms_filter_only_available),
-                            summary = stringResource(R.string.classrooms_filter_only_available_summary),
+                            title = stringResource(Res.string.classrooms_filter_only_available),
+                            summary = stringResource(Res.string.classrooms_filter_only_available_summary),
                             checked = draft.onlyAvailable,
                             onCheckedChange = { draft = draft.copy(onlyAvailable = it) },
                         )
@@ -136,7 +157,7 @@ internal fun ClassroomFilterSheet(
                 }
 
                 item(key = "periods") {
-                    FilterSectionCard(titleRes = R.string.classrooms_filter_periods) {
+                    FilterSectionCard(titleRes = Res.string.classrooms_filter_periods) {
                         PeriodFilterSelector(
                             timeFilter = draft.timeFilter,
                             isToday = isToday,
@@ -148,7 +169,7 @@ internal fun ClassroomFilterSheet(
 
                 if (!catalog?.campuses.isNullOrEmpty()) {
                     item(key = "campuses") {
-                        FilterSectionCard(titleRes = R.string.classrooms_filter_campus) {
+                        FilterSectionCard(titleRes = Res.string.classrooms_filter_campus) {
                             FlowRow(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -157,7 +178,7 @@ internal fun ClassroomFilterSheet(
                                 verticalArrangement = Arrangement.spacedBy(ClassroomBrowserDefaults.ChipSpacing),
                             ) {
                                 FilterChip(
-                                    label = stringResource(R.string.classrooms_filter_all),
+                                    label = stringResource(Res.string.classrooms_filter_all),
                                     selected = draft.campusId == null,
                                     selectionMode = ChipSelectionMode.SingleSelect,
                                     onClick = { draft = draft.copy(campusId = null) },
@@ -190,7 +211,7 @@ internal fun ClassroomFilterSheet(
 
                 if (availableBuildings.isNotEmpty()) {
                     item(key = "buildings") {
-                        FilterSectionCard(titleRes = R.string.classrooms_filter_building) {
+                        FilterSectionCard(titleRes = Res.string.classrooms_filter_building) {
                             FlowRow(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(ClassroomBrowserDefaults.ChipSpacing),
@@ -219,7 +240,7 @@ internal fun ClassroomFilterSheet(
 
                 if (!catalog?.roomTypes.isNullOrEmpty()) {
                     item(key = "room-types") {
-                        FilterSectionCard(titleRes = R.string.classrooms_filter_room_type) {
+                        FilterSectionCard(titleRes = Res.string.classrooms_filter_room_type) {
                             FlowRow(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(ClassroomBrowserDefaults.ChipSpacing),
@@ -248,7 +269,7 @@ internal fun ClassroomFilterSheet(
 
                 if (!catalog?.floors.isNullOrEmpty()) {
                     item(key = "floors") {
-                        FilterSectionCard(titleRes = R.string.classrooms_filter_floor) {
+                        FilterSectionCard(titleRes = Res.string.classrooms_filter_floor) {
                             FlowRow(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(ClassroomBrowserDefaults.ChipSpacing),
@@ -257,7 +278,7 @@ internal fun ClassroomFilterSheet(
                                 catalog.floors.forEach { floor ->
                                     val isSelected = floor in draft.floors
                                     FilterChip(
-                                        label = stringResource(R.string.classrooms_floor_label, floor),
+                                        label = stringResource(Res.string.classrooms_floor_label, floor),
                                         selected = isSelected,
                                         selectionMode = ChipSelectionMode.Toggle,
                                         onClick = {
@@ -272,7 +293,7 @@ internal fun ClassroomFilterSheet(
                 }
 
                 item(key = "seats") {
-                    FilterSectionCard(titleRes = R.string.classrooms_filter_seats) {
+                    FilterSectionCard(titleRes = Res.string.classrooms_filter_seats) {
                         SeatsRangeFields(
                             minSeatsState = minSeatsState,
                             maxSeatsState = maxSeatsState,
@@ -289,12 +310,12 @@ internal fun ClassroomFilterSheet(
                 horizontalArrangement = Arrangement.spacedBy(ActionButtonSpacing),
             ) {
                 TextButton(
-                    text = stringResource(R.string.classrooms_filter_reset),
+                    text = stringResource(Res.string.classrooms_filter_reset),
                     onClick = { onApply(ClassroomFilter()) },
                     modifier = Modifier.weight(1f),
                 )
                 TextButton(
-                    text = stringResource(R.string.classrooms_filter_apply),
+                    text = stringResource(Res.string.classrooms_filter_apply),
                     onClick = { onApply(draft.copy(minSeats = minSeats, maxSeats = maxSeats)) },
                     modifier = Modifier.weight(1f),
                     enabled = !isSeatsRangeInvalid,
@@ -307,7 +328,7 @@ internal fun ClassroomFilterSheet(
 
 @Composable
 private fun FilterSectionCard(
-    @StringRes titleRes: Int,
+    titleRes: StringResource,
     content: @Composable () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -326,10 +347,10 @@ private fun FilterSectionCard(
     }
 }
 
-private enum class TimeFilterTab(@param:StringRes val labelRes: Int) {
-    AllDay(R.string.classrooms_status_all_day_free),
-    Now(R.string.classrooms_time_now),
-    CustomPeriods(R.string.classrooms_time_custom_periods),
+private enum class TimeFilterTab(val labelRes: StringResource) {
+    AllDay(Res.string.classrooms_status_all_day_free),
+    Now(Res.string.classrooms_time_now),
+    CustomPeriods(Res.string.classrooms_time_custom_periods),
 }
 
 private const val DimmedGridAlpha = 0.45f
@@ -459,7 +480,7 @@ private fun PeriodFilterSelector(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = stringResource(R.string.classrooms_period_short, unit.label),
+                    text = stringResource(Res.string.classrooms_period_short, unit.label),
                     style = MiuixTheme.textStyles.footnote1,
                     fontWeight = if (isPicked) FontWeight.SemiBold else FontWeight.Normal,
                     color = ClassroomBrowserDefaults.chipContentColor(isPicked),
@@ -567,7 +588,7 @@ private fun SeatsRangeFields(
                 state = minSeatsState,
                 modifier = Modifier.weight(1f),
                 inputTransformation = SeatCountInput,
-                label = stringResource(R.string.classrooms_filter_min_seats),
+                label = stringResource(Res.string.classrooms_filter_min_seats),
                 colors = fieldColors,
                 cornerRadius = NestedFieldCornerRadius,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -577,7 +598,7 @@ private fun SeatsRangeFields(
                 state = maxSeatsState,
                 modifier = Modifier.weight(1f),
                 inputTransformation = SeatCountInput,
-                label = stringResource(R.string.classrooms_filter_max_seats),
+                label = stringResource(Res.string.classrooms_filter_max_seats),
                 colors = fieldColors,
                 cornerRadius = NestedFieldCornerRadius,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -586,7 +607,7 @@ private fun SeatsRangeFields(
         }
         if (isRangeInvalid) {
             Text(
-                text = stringResource(R.string.classrooms_filter_seats_invalid),
+                text = stringResource(Res.string.classrooms_filter_seats_invalid),
                 modifier = Modifier.padding(
                     start = TextFieldDefaults.InsideMargin.width,
                     end = TextFieldDefaults.InsideMargin.width,

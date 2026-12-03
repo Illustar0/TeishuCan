@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -26,12 +25,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.illustar0.teishucan.R
 import com.illustar0.teishucan.domain.ClassroomCatalogData
 import com.illustar0.teishucan.domain.ClassroomFilter
 import com.illustar0.teishucan.domain.ClassroomTimeFilter
@@ -40,6 +37,32 @@ import com.illustar0.teishucan.domain.contiguousPeriodEndpoints
 import com.illustar0.teishucan.domain.effectiveUnits
 import com.illustar0.teishucan.domain.groupScheduleUnitsByDayPart
 import com.illustar0.teishucan.domain.labelOf
+import com.illustar0.teishucan.resources.Res
+import com.illustar0.teishucan.resources.calendar_date_display
+import com.illustar0.teishucan.resources.calendar_select_date
+import com.illustar0.teishucan.resources.calendar_today
+import com.illustar0.teishucan.resources.classrooms_date_day_after_tomorrow
+import com.illustar0.teishucan.resources.classrooms_date_tomorrow
+import com.illustar0.teishucan.resources.classrooms_date_year
+import com.illustar0.teishucan.resources.classrooms_date_yesterday
+import com.illustar0.teishucan.resources.classrooms_filter_buildings_count
+import com.illustar0.teishucan.resources.classrooms_filter_floors_count
+import com.illustar0.teishucan.resources.classrooms_filter_remove
+import com.illustar0.teishucan.resources.classrooms_filter_room_types_count
+import com.illustar0.teishucan.resources.classrooms_filter_seats_max_only
+import com.illustar0.teishucan.resources.classrooms_filter_seats_min_only
+import com.illustar0.teishucan.resources.classrooms_filter_seats_range
+import com.illustar0.teishucan.resources.classrooms_filter_show_all
+import com.illustar0.teishucan.resources.classrooms_floor_label
+import com.illustar0.teishucan.resources.classrooms_next_day
+import com.illustar0.teishucan.resources.classrooms_period_list
+import com.illustar0.teishucan.resources.classrooms_period_range
+import com.illustar0.teishucan.resources.classrooms_period_short
+import com.illustar0.teishucan.resources.classrooms_previous_day
+import com.illustar0.teishucan.resources.classrooms_time_daypart_range
+import com.illustar0.teishucan.resources.classrooms_time_daypart_single
+import com.illustar0.teishucan.resources.classrooms_time_full_day
+import com.illustar0.teishucan.resources.classrooms_time_now
 import com.illustar0.teishucan.ui.component.DayNameStyle
 import com.illustar0.teishucan.ui.component.liquid.LiquidGlassFloatingToolbar
 import com.illustar0.teishucan.ui.component.liquid.floatingPanel
@@ -48,6 +71,7 @@ import com.illustar0.teishucan.ui.theme.LocalIsLiquidGlassEnabled
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.number
+import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
@@ -126,17 +150,17 @@ private fun ClassroomDateToolbar(
 ) {
     val dayOfWeekText = localizedDayName(selectedDate.dayOfWeek, DayNameStyle.Short)
     val primaryText = stringResource(
-        R.string.calendar_date_display,
+        Res.string.calendar_date_display,
         selectedDate.month.number,
         selectedDate.day,
         dayOfWeekText,
     )
     val secondaryText = when (today.daysUntil(selectedDate)) {
-        TodayOffsetDays -> stringResource(R.string.calendar_today)
-        TomorrowOffsetDays -> stringResource(R.string.classrooms_date_tomorrow)
-        YesterdayOffsetDays -> stringResource(R.string.classrooms_date_yesterday)
-        DayAfterTomorrowOffsetDays -> stringResource(R.string.classrooms_date_day_after_tomorrow)
-        else -> stringResource(R.string.classrooms_date_year, selectedDate.year)
+        TodayOffsetDays -> stringResource(Res.string.calendar_today)
+        TomorrowOffsetDays -> stringResource(Res.string.classrooms_date_tomorrow)
+        YesterdayOffsetDays -> stringResource(Res.string.classrooms_date_yesterday)
+        DayAfterTomorrowOffsetDays -> stringResource(Res.string.classrooms_date_day_after_tomorrow)
+        else -> stringResource(Res.string.classrooms_date_year, selectedDate.year)
     }
     val activeIconColor = MiuixTheme.colorScheme.onSurfaceContainer
     val disabledIconColor = MiuixTheme.colorScheme.disabledOnSecondaryVariant
@@ -151,7 +175,7 @@ private fun ClassroomDateToolbar(
             IconButton(onClick = onPreviousDay, enabled = canGoPrevious) {
                 Icon(
                     imageVector = MiuixIcons.ChevronBackward,
-                    contentDescription = stringResource(R.string.classrooms_previous_day),
+                    contentDescription = stringResource(Res.string.classrooms_previous_day),
                     tint = if (canGoPrevious) activeIconColor else disabledIconColor,
                 )
             }
@@ -160,7 +184,7 @@ private fun ClassroomDateToolbar(
                     .weight(1f)
                     .clip(CircleShape)
                     .clickable(
-                        onClickLabel = stringResource(R.string.calendar_select_date),
+                        onClickLabel = stringResource(Res.string.calendar_select_date),
                         role = Role.Button,
                         onClick = onOpenPicker,
                     )
@@ -184,7 +208,7 @@ private fun ClassroomDateToolbar(
             IconButton(onClick = onNextDay, enabled = canGoNext) {
                 Icon(
                     imageVector = MiuixIcons.ChevronForward,
-                    contentDescription = stringResource(R.string.classrooms_next_day),
+                    contentDescription = stringResource(Res.string.classrooms_next_day),
                     tint = if (canGoNext) activeIconColor else disabledIconColor,
                 )
             }
@@ -228,7 +252,7 @@ private fun FloatingActiveFilterChipsRow(
     ) {
         if (!displayedFilter.onlyAvailable) {
             FloatingRemovableFilterChip(
-                label = stringResource(R.string.classrooms_filter_show_all),
+                label = stringResource(Res.string.classrooms_filter_show_all),
                 backdrop = backdrop,
                 onRemove = { onFilterChange(rawFilter.copy(onlyAvailable = true)) },
             )
@@ -250,7 +274,7 @@ private fun FloatingActiveFilterChipsRow(
         if (displayedFilter.buildingIds.isNotEmpty()) {
             FloatingRemovableFilterChip(
                 label = selectedBuildingLabel
-                    ?: stringResource(R.string.classrooms_filter_buildings_count, displayedFilter.buildingIds.size),
+                    ?: stringResource(Res.string.classrooms_filter_buildings_count, displayedFilter.buildingIds.size),
                 backdrop = backdrop,
                 onRemove = { onFilterChange(rawFilter.copy(buildingIds = emptySet())) },
             )
@@ -258,7 +282,7 @@ private fun FloatingActiveFilterChipsRow(
         if (displayedFilter.roomTypeIds.isNotEmpty()) {
             FloatingRemovableFilterChip(
                 label = selectedRoomTypeLabel
-                    ?: stringResource(R.string.classrooms_filter_room_types_count, displayedFilter.roomTypeIds.size),
+                    ?: stringResource(Res.string.classrooms_filter_room_types_count, displayedFilter.roomTypeIds.size),
                 backdrop = backdrop,
                 onRemove = { onFilterChange(rawFilter.copy(roomTypeIds = emptySet())) },
             )
@@ -266,9 +290,9 @@ private fun FloatingActiveFilterChipsRow(
         if (displayedFilter.floors.isNotEmpty()) {
             val singleFloor = displayedFilter.floors.singleOrNull()
             val floorLabel = if (singleFloor != null) {
-                stringResource(R.string.classrooms_floor_label, singleFloor)
+                stringResource(Res.string.classrooms_floor_label, singleFloor)
             } else {
-                stringResource(R.string.classrooms_filter_floors_count, displayedFilter.floors.size)
+                stringResource(Res.string.classrooms_filter_floors_count, displayedFilter.floors.size)
             }
             FloatingRemovableFilterChip(
                 label = floorLabel,
@@ -297,7 +321,7 @@ private fun FloatingRemovableFilterChip(
 ) {
     val hapticFeedback = LocalHapticFeedback.current
     val currentOnRemove by rememberUpdatedState(onRemove)
-    val removeLabel = stringResource(R.string.classrooms_filter_remove)
+    val removeLabel = stringResource(Res.string.classrooms_filter_remove)
     val isLiquidGlass = LocalIsLiquidGlassEnabled.current
     val tintAlpha = if (backdrop != null) FloatingChipTintAlpha else 1f
     val contentColor = MiuixTheme.colorScheme.onTertiaryContainer
@@ -346,12 +370,11 @@ private fun FloatingRemovableFilterChip(
 }
 
 @Composable
-@ReadOnlyComposable
 private fun activeTimeFilterLabel(
     timeFilter: ClassroomTimeFilter,
     units: List<ScheduleUnit>,
 ): String? = when (timeFilter) {
-    ClassroomTimeFilter.Now -> stringResource(R.string.classrooms_time_now)
+    ClassroomTimeFilter.Now -> stringResource(Res.string.classrooms_time_now)
     is ClassroomTimeFilter.Periods -> {
         val selected = timeFilter.periods
         if (selected.isEmpty()) {
@@ -363,22 +386,22 @@ private fun activeTimeFilterLabel(
             val contiguousEndpoints = contiguousPeriodEndpoints(selected, units)
             when {
                 selected == fullDayIndices -> if (units.size == 1) {
-                    stringResource(R.string.classrooms_period_short, units.first().label)
+                    stringResource(Res.string.classrooms_period_short, units.first().label)
                 } else {
-                    stringResource(R.string.classrooms_time_full_day, units.first().label, units.last().label)
+                    stringResource(Res.string.classrooms_time_full_day, units.first().label, units.last().label)
                 }
 
                 matchedDayPart != null -> {
                     val partName = stringResource(matchedDayPart.dayPart.labelRes)
                     if (matchedDayPart.units.size == 1) {
                         stringResource(
-                            R.string.classrooms_time_daypart_single,
+                            Res.string.classrooms_time_daypart_single,
                             partName,
                             matchedDayPart.units.single().label,
                         )
                     } else {
                         stringResource(
-                            R.string.classrooms_time_daypart_range,
+                            Res.string.classrooms_time_daypart_range,
                             partName,
                             matchedDayPart.units.first().label,
                             matchedDayPart.units.last().label,
@@ -387,18 +410,18 @@ private fun activeTimeFilterLabel(
                 }
 
                 selected.size == 1 -> stringResource(
-                    R.string.classrooms_period_short,
+                    Res.string.classrooms_period_short,
                     units.labelOf(selected.single()),
                 )
 
                 contiguousEndpoints != null -> stringResource(
-                    R.string.classrooms_period_range,
+                    Res.string.classrooms_period_range,
                     contiguousEndpoints.first,
                     contiguousEndpoints.second,
                 )
 
                 else -> stringResource(
-                    R.string.classrooms_period_list,
+                    Res.string.classrooms_period_list,
                     selected.sorted().joinToString(",") { units.labelOf(it) },
                 )
             }
@@ -407,10 +430,9 @@ private fun activeTimeFilterLabel(
 }
 
 @Composable
-@ReadOnlyComposable
 private fun activeSeatsLabel(minSeats: Int?, maxSeats: Int?): String? = when {
-    minSeats != null && maxSeats != null -> stringResource(R.string.classrooms_filter_seats_range, minSeats, maxSeats)
-    minSeats != null -> stringResource(R.string.classrooms_filter_seats_min_only, minSeats)
-    maxSeats != null -> stringResource(R.string.classrooms_filter_seats_max_only, maxSeats)
+    minSeats != null && maxSeats != null -> stringResource(Res.string.classrooms_filter_seats_range, minSeats, maxSeats)
+    minSeats != null -> stringResource(Res.string.classrooms_filter_seats_min_only, minSeats)
+    maxSeats != null -> stringResource(Res.string.classrooms_filter_seats_max_only, maxSeats)
     else -> null
 }

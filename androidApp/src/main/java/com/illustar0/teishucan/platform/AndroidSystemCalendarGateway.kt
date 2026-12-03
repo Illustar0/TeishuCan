@@ -324,7 +324,7 @@ private fun deleteTermEvents(resolver: ContentResolver, packageName: String, ter
 }
 
 @Suppress("LongParameterList") // 内部批量构建操作流，所有参数均为单次写入必需的上下文。
-private fun insertTermLessons(
+private suspend fun insertTermLessons(
     resolver: ContentResolver,
     packageName: String,
     calendarId: Long,
@@ -332,7 +332,7 @@ private fun insertTermLessons(
     units: List<ScheduleUnit>,
     lessons: List<TimetableEntry>,
     reminderMinutes: Int?,
-    formatPeriod: (startLabel: String, lastLabel: String) -> String,
+    formatPeriod: suspend (startLabel: String, lastLabel: String) -> String,
 ) {
     for (chunk in lessons.chunked(MaxLessonsPerBatch)) {
         val operations = ArrayList<ContentProviderOperation>(chunk.size * 2)

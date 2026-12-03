@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,7 +27,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
@@ -36,13 +34,29 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
-import com.illustar0.teishucan.R
 import com.illustar0.teishucan.domain.ConflictChoice
 import com.illustar0.teishucan.domain.DefaultScheduleUnits
 import com.illustar0.teishucan.domain.ScheduleUnit
 import com.illustar0.teishucan.domain.TimetableEntry
 import com.illustar0.teishucan.domain.frontIn
 import com.illustar0.teishucan.domain.labelOf
+import com.illustar0.teishucan.resources.Res
+import com.illustar0.teishucan.resources.timetable_conflict_other_summary
+import com.illustar0.teishucan.resources.timetable_conflict_others
+import com.illustar0.teishucan.resources.timetable_conflict_sheet_title
+import com.illustar0.teishucan.resources.timetable_conflict_show
+import com.illustar0.teishucan.resources.timetable_detail_location
+import com.illustar0.teishucan.resources.timetable_detail_teacher
+import com.illustar0.teishucan.resources.timetable_detail_time
+import com.illustar0.teishucan.resources.timetable_entry_period_range
+import com.illustar0.teishucan.resources.timetable_entry_position
+import com.illustar0.teishucan.resources.timetable_entry_schedule
+import com.illustar0.teishucan.resources.timetable_front_badge
+import com.illustar0.teishucan.resources.timetable_pass_front_on
+import com.illustar0.teishucan.resources.timetable_period
+import com.illustar0.teishucan.resources.timetable_periods_range
+import com.illustar0.teishucan.resources.timetable_put_in_front
+import com.illustar0.teishucan.resources.timetable_time_range
 import com.illustar0.teishucan.ui.component.CopyableDetailRow
 import com.illustar0.teishucan.ui.component.DayNameStyle
 import com.illustar0.teishucan.ui.component.DetailRow
@@ -52,6 +66,7 @@ import com.illustar0.teishucan.ui.component.animation.rememberFrameTransition
 import com.illustar0.teishucan.ui.component.localizedDayName
 import com.illustar0.teishucan.ui.component.rememberClassTimeFormatter
 import com.illustar0.teishucan.ui.component.rememberShownContent
+import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -95,7 +110,7 @@ internal fun EntryDetailSheet(
     val shown = sheet.value ?: return
     val effectiveUnits = units.ifEmpty { DefaultScheduleUnits }
     val title = if (shown.isConflict) {
-        stringResource(R.string.timetable_conflict_sheet_title, shown.entries.size)
+        stringResource(Res.string.timetable_conflict_sheet_title, shown.entries.size)
     } else {
         shown.entries.single().title
     }
@@ -153,7 +168,7 @@ private fun ConflictDetail(
     Layout(
         content = {
             SmallTitle(
-                text = stringResource(R.string.timetable_conflict_others),
+                text = stringResource(Res.string.timetable_conflict_others),
                 modifier = Modifier.padding(top = 12.dp),
                 // 弹层里的卡片贴着内容边缘，标题因此与卡片里的文字对齐，不用页面上的 28 dp 缩进。
                 insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
@@ -384,7 +399,7 @@ private fun CollapsedCourse(
     BasicComponent(
         modifier = Modifier.fillMaxWidth(),
         onClick = onFocus,
-        onClickLabel = stringResource(R.string.timetable_conflict_show),
+        onClickLabel = stringResource(Res.string.timetable_conflict_show),
         endActions = { PinAction(entry = entry, isFront = isFront, onClick = onPin) },
     ) {
         CourseTitle(entry = entry, isFront = isFront)
@@ -423,7 +438,7 @@ private fun CourseTitle(entry: TimetableEntry, isFront: Boolean) {
             exit = ExitTransition.None,
         ) {
             Text(
-                text = stringResource(R.string.timetable_front_badge),
+                text = stringResource(Res.string.timetable_front_badge),
                 modifier = Modifier
                     .padding(start = 8.dp)
                     .squircleBackground(MiuixTheme.colorScheme.tertiaryContainer, FrontBadgeCornerRadius)
@@ -452,9 +467,9 @@ private fun PinAction(entry: TimetableEntry, isFront: Boolean, onClick: () -> Un
         Icon(
             imageVector = MiuixIcons.Pin,
             contentDescription = if (isFront) {
-                stringResource(R.string.timetable_pass_front_on, entry.title)
+                stringResource(Res.string.timetable_pass_front_on, entry.title)
             } else {
-                stringResource(R.string.timetable_put_in_front, entry.title)
+                stringResource(Res.string.timetable_put_in_front, entry.title)
             },
             tint = if (isFront) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantActions,
         )
@@ -467,7 +482,7 @@ private fun EntryDetailRows(entry: TimetableEntry, units: List<ScheduleUnit>) {
     if (entry.location != null) {
         CopyableDetailRow(
             icon = MiuixIcons.Location,
-            label = stringResource(R.string.timetable_detail_location),
+            label = stringResource(Res.string.timetable_detail_location),
             title = entry.location,
         )
     }
@@ -477,15 +492,15 @@ private fun EntryDetailRows(entry: TimetableEntry, units: List<ScheduleUnit>) {
     val position = entryPositionText(entry, units)
     DetailRow(
         icon = MiuixIcons.Recent,
-        label = stringResource(R.string.timetable_detail_time),
-        title = stringResource(R.string.timetable_time_range, startTime, endTime),
+        label = stringResource(Res.string.timetable_detail_time),
+        title = stringResource(Res.string.timetable_time_range, startTime, endTime),
         summary = position,
-        copyText = stringResource(R.string.timetable_entry_schedule, position, startTime, endTime),
+        copyText = stringResource(Res.string.timetable_entry_schedule, position, startTime, endTime),
     )
     if (entry.teacher.isNotBlank()) {
         DetailRow(
             icon = MiuixIcons.Contacts,
-            label = stringResource(R.string.timetable_detail_teacher),
+            label = stringResource(Res.string.timetable_detail_teacher),
             title = entry.teacher,
         )
     }
@@ -493,28 +508,26 @@ private fun EntryDetailRows(entry: TimetableEntry, units: List<ScheduleUnit>) {
 
 /** 折叠的课程行下方的说明：地点与节次，没有地点时只有节次。 */
 @Composable
-@ReadOnlyComposable
 private fun otherEntrySummary(entry: TimetableEntry, units: List<ScheduleUnit>): String {
     val startLabel = units.labelOf(entry.startPeriod)
     val lastLabel = units.labelOf(entry.lastPeriod)
     val periods = if (entry.periodSpan > 1) {
-        stringResource(R.string.timetable_periods_range, startLabel, lastLabel)
+        stringResource(Res.string.timetable_periods_range, startLabel, lastLabel)
     } else {
-        stringResource(R.string.timetable_period, startLabel)
+        stringResource(Res.string.timetable_period, startLabel)
     }
-    return entry.location?.let { stringResource(R.string.timetable_conflict_other_summary, it, periods) } ?: periods
+    return entry.location?.let { stringResource(Res.string.timetable_conflict_other_summary, it, periods) } ?: periods
 }
 
 /** 星期与节次，如「星期一第 5–6 节」或「星期二第 +1–+2 节」。 */
 @Composable
-@ReadOnlyComposable
 private fun entryPositionText(entry: TimetableEntry, units: List<ScheduleUnit>): String {
     val dayName = localizedDayName(entry.day, DayNameStyle.Full)
     val startLabel = units.labelOf(entry.startPeriod)
     val lastLabel = units.labelOf(entry.lastPeriod)
     return if (entry.periodSpan > 1) {
-        stringResource(R.string.timetable_entry_period_range, dayName, startLabel, lastLabel)
+        stringResource(Res.string.timetable_entry_period_range, dayName, startLabel, lastLabel)
     } else {
-        stringResource(R.string.timetable_entry_position, dayName, startLabel)
+        stringResource(Res.string.timetable_entry_position, dayName, startLabel)
     }
 }

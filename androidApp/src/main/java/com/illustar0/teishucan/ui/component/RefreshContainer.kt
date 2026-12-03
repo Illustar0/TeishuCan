@@ -3,8 +3,12 @@ package com.illustar0.teishucan.ui.component
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import com.illustar0.teishucan.R
+import com.illustar0.teishucan.resources.Res
+import com.illustar0.teishucan.resources.refresh_done
+import com.illustar0.teishucan.resources.refresh_pull
+import com.illustar0.teishucan.resources.refresh_release
+import com.illustar0.teishucan.resources.refresh_running
+import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.PullToRefresh
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 
@@ -24,10 +28,10 @@ fun RefreshContainer(
         contentPadding = contentPadding,
         topAppBarScrollBehavior = scrollBehavior,
         refreshTexts = listOf(
-            stringResource(R.string.refresh_pull),
-            stringResource(R.string.refresh_release),
-            stringResource(R.string.refresh_running),
-            stringResource(R.string.refresh_done),
+            stringResource(Res.string.refresh_pull),
+            stringResource(Res.string.refresh_release),
+            stringResource(Res.string.refresh_running),
+            stringResource(Res.string.refresh_done),
         ),
         content = content,
     )

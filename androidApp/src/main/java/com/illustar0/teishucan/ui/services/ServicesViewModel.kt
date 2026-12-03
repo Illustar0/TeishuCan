@@ -6,9 +6,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import com.illustar0.teishucan.R
 import com.illustar0.teishucan.data.CampusServiceRepository
 import com.illustar0.teishucan.domain.CampusService
+import com.illustar0.teishucan.resources.Res
+import com.illustar0.teishucan.resources.service_open_failed
 import com.illustar0.teishucan.ui.component.OpenPendingUrl
 import com.illustar0.teishucan.ui.component.PendingUrl
 import dev.zacsweers.metro.AppScope
@@ -85,7 +86,7 @@ fun ServicesRoute(
     val viewModel = metroViewModel<ServicesViewModel>()
     val openingService by viewModel.openingService.collectAsStateWithLifecycle()
 
-    OpenPendingUrl(viewModel.serviceUrl, failureMessage = R.string.service_open_failed)
+    OpenPendingUrl(viewModel.serviceUrl, failureMessage = Res.string.service_open_failed)
 
     ServicesPage(
         openingService = openingService,
@@ -103,7 +104,7 @@ fun UndergradEasRoute(
     val viewModel = metroViewModel<ServicesViewModel>()
     val openingService by viewModel.openingService.collectAsStateWithLifecycle()
 
-    OpenPendingUrl(viewModel.serviceUrl, failureMessage = R.string.service_open_failed)
+    OpenPendingUrl(viewModel.serviceUrl, failureMessage = Res.string.service_open_failed)
 
     UndergradEasPage(
         openingService = openingService,

@@ -1,6 +1,5 @@
 package com.illustar0.teishucan.ui
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -27,10 +26,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.illustar0.teishucan.R
 import com.illustar0.teishucan.domain.AccountState
 import com.illustar0.teishucan.domain.AppPreferences
 import com.illustar0.teishucan.domain.PredictiveBackAnimation
@@ -38,6 +35,14 @@ import com.illustar0.teishucan.domain.StartDestination
 import com.illustar0.teishucan.domain.ThemeMode
 import com.illustar0.teishucan.domain.ThemeSettings
 import com.illustar0.teishucan.platform.PlatformCapabilities
+import com.illustar0.teishucan.resources.Res
+import com.illustar0.teishucan.resources.destination_home
+import com.illustar0.teishucan.resources.destination_services
+import com.illustar0.teishucan.resources.destination_settings
+import com.illustar0.teishucan.resources.destination_timetable
+import com.illustar0.teishucan.resources.logout_failed
+import com.illustar0.teishucan.resources.navigation_rail_collapse
+import com.illustar0.teishucan.resources.navigation_rail_expand
 import com.illustar0.teishucan.ui.classrooms.AvailableClassroomsRoute
 import com.illustar0.teishucan.ui.component.FailureToasts
 import com.illustar0.teishucan.ui.component.OutcomeHaptics
@@ -67,6 +72,8 @@ import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.NavigationBar
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
@@ -143,15 +150,15 @@ private fun NativeService.toRoute(): Route = when (this) {
 }
 
 internal enum class AppDestination(
-    @param:StringRes val labelRes: Int,
+    val labelRes: StringResource,
     val icon: ImageVector,
     /** 只在登录期间显示的分页。 */
     val requiresSignIn: Boolean,
 ) {
-    Home(R.string.destination_home, MiuixIcons.Home, requiresSignIn = false),
-    Timetable(R.string.destination_timetable, MiuixIcons.Months, requiresSignIn = true),
-    Services(R.string.destination_services, MiuixIcons.GridView, requiresSignIn = true),
-    Settings(R.string.destination_settings, MiuixIcons.Settings, requiresSignIn = false),
+    Home(Res.string.destination_home, MiuixIcons.Home, requiresSignIn = false),
+    Timetable(Res.string.destination_timetable, MiuixIcons.Months, requiresSignIn = true),
+    Services(Res.string.destination_services, MiuixIcons.GridView, requiresSignIn = true),
+    Settings(Res.string.destination_settings, MiuixIcons.Settings, requiresSignIn = false),
 }
 
 internal fun StartDestination.toAppDestination(isSignedOut: Boolean): AppDestination {
@@ -168,7 +175,7 @@ private val FallbackCardCornerRadius = 32.dp
 private const val TransitionDimAmount = 0.5f
 
 @Composable
-internal fun TeishuCanApp(
+fun TeishuCanApp(
     themeSettings: ThemeSettings,
     onThemeSettingsUpdate: ((ThemeSettings) -> ThemeSettings) -> Unit,
     appPreferences: AppPreferences,
@@ -386,8 +393,8 @@ private fun MainScreen(
             if (useNavigationRail) {
                 NavigationRail(
                     state = railState,
-                    expandContentDescription = stringResource(R.string.navigation_rail_expand),
-                    collapseContentDescription = stringResource(R.string.navigation_rail_collapse),
+                    expandContentDescription = stringResource(Res.string.navigation_rail_expand),
+                    collapseContentDescription = stringResource(Res.string.navigation_rail_collapse),
                 ) {
                     destinations.forEach { destination ->
                         NavigationRailItem(
@@ -458,7 +465,7 @@ private fun MainScreen(
         // 全应用刷新与后台下载更新的失败都与当前在哪一页无关。
         FailureToasts(appViewModel.refreshFailure)
         FailureToasts(appViewModel.updateFailure)
-        FailureToasts(accountViewModel.logoutFailure, fallbackMessage = R.string.logout_failed)
+        FailureToasts(accountViewModel.logoutFailure, fallbackMessage = Res.string.logout_failed)
         // 放在分页器之上，因为登录成功后打开它的页面会被替换。
         OutcomeHaptics(accountViewModel.loginOutcomes)
         LoginSheet(

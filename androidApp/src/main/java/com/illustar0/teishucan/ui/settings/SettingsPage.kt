@@ -1,6 +1,5 @@
 package com.illustar0.teishucan.ui.settings
 
-import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -49,7 +48,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalLocale
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -60,7 +58,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.illustar0.teishucan.R
 import com.illustar0.teishucan.domain.AccountState
 import com.illustar0.teishucan.domain.AppPreferences
 import com.illustar0.teishucan.domain.ClassReminderLeadTime
@@ -72,6 +69,72 @@ import com.illustar0.teishucan.domain.ThemeMode
 import com.illustar0.teishucan.domain.ThemeSettings
 import com.illustar0.teishucan.domain.isValidCustomProxyUrl
 import com.illustar0.teishucan.platform.currentPlatformAppBuildInfo
+import com.illustar0.teishucan.resources.Res
+import com.illustar0.teishucan.resources.clear_cache_confirm
+import com.illustar0.teishucan.resources.clear_cache_summary
+import com.illustar0.teishucan.resources.clear_cache_title
+import com.illustar0.teishucan.resources.destination_home
+import com.illustar0.teishucan.resources.destination_services
+import com.illustar0.teishucan.resources.destination_settings
+import com.illustar0.teishucan.resources.destination_timetable
+import com.illustar0.teishucan.resources.dialog_cancel
+import com.illustar0.teishucan.resources.external_links_in_app
+import com.illustar0.teishucan.resources.external_links_system_browser
+import com.illustar0.teishucan.resources.home_profile_faculty
+import com.illustar0.teishucan.resources.home_profile_identity
+import com.illustar0.teishucan.resources.home_profile_name
+import com.illustar0.teishucan.resources.language_chinese
+import com.illustar0.teishucan.resources.language_japanese
+import com.illustar0.teishucan.resources.language_system
+import com.illustar0.teishucan.resources.logout_summary
+import com.illustar0.teishucan.resources.logout_title
+import com.illustar0.teishucan.resources.settings_about
+import com.illustar0.teishucan.resources.settings_about_custom_proxy
+import com.illustar0.teishucan.resources.settings_about_custom_proxy_invalid
+import com.illustar0.teishucan.resources.settings_about_custom_proxy_placeholder
+import com.illustar0.teishucan.resources.settings_about_custom_proxy_save
+import com.illustar0.teishucan.resources.settings_about_custom_proxy_unset
+import com.illustar0.teishucan.resources.settings_about_summary
+import com.illustar0.teishucan.resources.settings_about_update_channel
+import com.illustar0.teishucan.resources.settings_about_updates_section
+import com.illustar0.teishucan.resources.settings_account_id
+import com.illustar0.teishucan.resources.settings_account_sheet_title
+import com.illustar0.teishucan.resources.settings_auto_check_update
+import com.illustar0.teishucan.resources.settings_auto_check_update_summary
+import com.illustar0.teishucan.resources.settings_cache_cleared
+import com.illustar0.teishucan.resources.settings_class_reminder
+import com.illustar0.teishucan.resources.settings_class_reminder_entry_summary
+import com.illustar0.teishucan.resources.settings_class_reminder_lead_minutes
+import com.illustar0.teishucan.resources.settings_class_reminder_missing_permission
+import com.illustar0.teishucan.resources.settings_class_reminder_off
+import com.illustar0.teishucan.resources.settings_clear_cache
+import com.illustar0.teishucan.resources.settings_clear_cache_summary
+import com.illustar0.teishucan.resources.settings_diagnostics
+import com.illustar0.teishucan.resources.settings_diagnostics_summary
+import com.illustar0.teishucan.resources.settings_electricity
+import com.illustar0.teishucan.resources.settings_electricity_count
+import com.illustar0.teishucan.resources.settings_electricity_summary
+import com.illustar0.teishucan.resources.settings_external_links
+import com.illustar0.teishucan.resources.settings_language
+import com.illustar0.teishucan.resources.settings_login
+import com.illustar0.teishucan.resources.settings_login_summary
+import com.illustar0.teishucan.resources.settings_logout
+import com.illustar0.teishucan.resources.settings_requires_login
+import com.illustar0.teishucan.resources.settings_section_campus
+import com.illustar0.teishucan.resources.settings_section_data
+import com.illustar0.teishucan.resources.settings_section_general
+import com.illustar0.teishucan.resources.settings_section_other
+import com.illustar0.teishucan.resources.settings_show_update_badge
+import com.illustar0.teishucan.resources.settings_show_update_badge_summary
+import com.illustar0.teishucan.resources.settings_start_destination
+import com.illustar0.teishucan.resources.settings_theme
+import com.illustar0.teishucan.resources.settings_theme_follow_system
+import com.illustar0.teishucan.resources.settings_theme_summary
+import com.illustar0.teishucan.resources.theme_mode_dark
+import com.illustar0.teishucan.resources.theme_mode_light
+import com.illustar0.teishucan.resources.update_channel_custom
+import com.illustar0.teishucan.resources.update_channel_official
+import com.illustar0.teishucan.resources.update_channel_proxy_7ed
 import com.illustar0.teishucan.ui.component.DestructiveConfirmDialog
 import com.illustar0.teishucan.ui.component.LabeledDetailRow
 import com.illustar0.teishucan.ui.component.OutcomeHaptics
@@ -85,6 +148,8 @@ import com.illustar0.teishucan.ui.theme.TeishuCanTheme
 import com.illustar0.teishucan.ui.theme.blurSource
 import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
 import dev.zacsweers.metrox.viewmodel.metroViewModel
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
@@ -158,7 +223,7 @@ fun SettingsRoute(
     val portrait by settingsViewModel.portrait.collectAsStateWithLifecycle()
     val localeTag = LocalLocale.current.toLanguageTag()
     val snackbarHostState = remember { SnackbarHostState() }
-    val cacheClearedMessage = stringResource(R.string.settings_cache_cleared)
+    val cacheClearedMessage = stringResource(Res.string.settings_cache_cleared)
 
     // 用户可能刚从二级页或系统设置回来，同步提醒权限状态与最新缓存体积。
     LifecycleResumeEffect(settingsViewModel, classReminderViewModel, localeTag) {
@@ -238,7 +303,7 @@ fun SettingsPage(
         topBar = {
             BlurredBar(backdrop) { containerColor ->
                 TopAppBar(
-                    title = stringResource(R.string.destination_settings),
+                    title = stringResource(Res.string.destination_settings),
                     color = containerColor,
                     scrollBehavior = scrollBehavior,
                 )
@@ -312,10 +377,10 @@ fun SettingsPage(
                 )
             }
             item(key = "other") {
-                SettingsSection(title = R.string.settings_section_other) {
+                SettingsSection(title = Res.string.settings_section_other) {
                     ValueArrowPreference(
-                        title = stringResource(R.string.settings_about),
-                        summary = stringResource(R.string.settings_about_summary),
+                        title = stringResource(Res.string.settings_about),
+                        summary = stringResource(Res.string.settings_about_summary),
                         value = displayVersion,
                         showBadge = isUpdateAvailable && appPreferences.isUpdateBadgeEnabled,
                         onClick = onOpenAbout,
@@ -333,17 +398,17 @@ fun SettingsPage(
         )
         DestructiveConfirmDialog(
             show = isLogoutVisible,
-            title = stringResource(R.string.logout_title),
-            summary = stringResource(R.string.logout_summary),
-            confirmText = stringResource(R.string.settings_logout),
+            title = stringResource(Res.string.logout_title),
+            summary = stringResource(Res.string.logout_summary),
+            confirmText = stringResource(Res.string.settings_logout),
             onConfirm = onLogout,
             onDismissRequest = { isLogoutVisible = false },
         )
         DestructiveConfirmDialog(
             show = isClearCacheVisible,
-            title = stringResource(R.string.clear_cache_title),
-            summary = stringResource(R.string.clear_cache_summary),
-            confirmText = stringResource(R.string.clear_cache_confirm),
+            title = stringResource(Res.string.clear_cache_title),
+            summary = stringResource(Res.string.clear_cache_summary),
+            confirmText = stringResource(Res.string.clear_cache_confirm),
             onConfirm = onClearCache,
             onDismissRequest = { isClearCacheVisible = false },
         )
@@ -387,13 +452,13 @@ private fun AccountHeaderCard(
             Column(modifier = Modifier.weight(1f)) {
                 if (signedIn == null) {
                     Text(
-                        text = stringResource(R.string.settings_login),
+                        text = stringResource(Res.string.settings_login),
                         style = MiuixTheme.textStyles.headline1,
                         fontWeight = FontWeight.SemiBold,
                         color = MiuixTheme.colorScheme.onSurfaceContainer,
                     )
                     Text(
-                        text = stringResource(R.string.settings_login_summary),
+                        text = stringResource(Res.string.settings_login_summary),
                         modifier = Modifier.padding(top = 3.dp),
                         style = MiuixTheme.textStyles.footnote1,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -508,7 +573,7 @@ private fun TrailingChevron() {
 
 @Composable
 private fun SettingsSection(
-    @StringRes title: Int,
+    title: StringResource,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column {
@@ -528,21 +593,21 @@ private fun CampusSettingsSection(
     onOpenClassReminderSettings: () -> Unit,
     onOpenElectricitySettings: () -> Unit,
 ) {
-    SettingsSection(title = R.string.settings_section_campus) {
+    SettingsSection(title = Res.string.settings_section_campus) {
         val reminderSummary = when {
-            !isSignedIn -> stringResource(R.string.settings_requires_login)
+            !isSignedIn -> stringResource(Res.string.settings_requires_login)
             classReminder != null && classReminder.isEnabled && classReminder.missingAccess.isNotEmpty() ->
-                stringResource(R.string.settings_class_reminder_missing_permission)
-            else -> stringResource(R.string.settings_class_reminder_entry_summary)
+                stringResource(Res.string.settings_class_reminder_missing_permission)
+            else -> stringResource(Res.string.settings_class_reminder_entry_summary)
         }
         val reminderValue = when {
             !isSignedIn || classReminder == null -> null
             classReminder.isEnabled ->
-                stringResource(R.string.settings_class_reminder_lead_minutes, classReminder.leadTime.minutes)
-            else -> stringResource(R.string.settings_class_reminder_off)
+                stringResource(Res.string.settings_class_reminder_lead_minutes, classReminder.leadTime.minutes)
+            else -> stringResource(Res.string.settings_class_reminder_off)
         }
         ValueArrowPreference(
-            title = stringResource(R.string.settings_class_reminder),
+            title = stringResource(Res.string.settings_class_reminder),
             summary = reminderSummary,
             value = reminderValue,
             enabled = isSignedIn,
@@ -550,17 +615,17 @@ private fun CampusSettingsSection(
         )
 
         val electricitySummary = if (isSignedIn) {
-            stringResource(R.string.settings_electricity_summary)
+            stringResource(Res.string.settings_electricity_summary)
         } else {
-            stringResource(R.string.settings_requires_login)
+            stringResource(Res.string.settings_requires_login)
         }
         val electricityValue = if (isSignedIn && meterCount != null && meterCount > 0) {
-            stringResource(R.string.settings_electricity_count, meterCount)
+            stringResource(Res.string.settings_electricity_count, meterCount)
         } else {
             null
         }
         ValueArrowPreference(
-            title = stringResource(R.string.settings_electricity),
+            title = stringResource(Res.string.settings_electricity),
             summary = electricitySummary,
             value = electricityValue,
             enabled = isSignedIn,
@@ -578,15 +643,15 @@ private fun GeneralSettingsSection(
     onAppLanguageChange: (AppLanguage) -> Unit,
     onOpenThemeSettings: () -> Unit,
 ) {
-    SettingsSection(title = R.string.settings_section_general) {
+    SettingsSection(title = Res.string.settings_section_general) {
         ValueArrowPreference(
-            title = stringResource(R.string.settings_theme),
-            summary = stringResource(R.string.settings_theme_summary),
+            title = stringResource(Res.string.settings_theme),
+            summary = stringResource(Res.string.settings_theme_summary),
             value = stringResource(themeMode.settingsLabelRes),
             onClick = onOpenThemeSettings,
         )
         OverlayDropdownPreference(
-            title = stringResource(R.string.settings_start_destination),
+            title = stringResource(Res.string.settings_start_destination),
             items = StartDestination.entries.map { stringResource(it.labelRes) },
             selectedIndex = appPreferences.startDestination.ordinal,
             onSelectedIndexChange = { index ->
@@ -594,13 +659,13 @@ private fun GeneralSettingsSection(
             },
         )
         OverlayDropdownPreference(
-            title = stringResource(R.string.settings_language),
+            title = stringResource(Res.string.settings_language),
             items = AppLanguage.entries.map { stringResource(it.labelRes) },
             selectedIndex = appLanguage.ordinal,
             onSelectedIndexChange = { index -> onAppLanguageChange(AppLanguage.entries[index]) },
         )
         OverlayDropdownPreference(
-            title = stringResource(R.string.settings_external_links),
+            title = stringResource(Res.string.settings_external_links),
             items = ExternalLinkMode.entries.map { stringResource(it.labelRes) },
             selectedIndex = appPreferences.externalLinkMode.ordinal,
             onSelectedIndexChange = { index ->
@@ -617,16 +682,16 @@ private fun DataSettingsSection(
     onDiagnosticsChange: (Boolean) -> Unit,
     onClearCache: () -> Unit,
 ) {
-    SettingsSection(title = R.string.settings_section_data) {
+    SettingsSection(title = Res.string.settings_section_data) {
         SwitchPreference(
             checked = isDiagnosticsEnabled,
             onCheckedChange = onDiagnosticsChange,
-            title = stringResource(R.string.settings_diagnostics),
-            summary = stringResource(R.string.settings_diagnostics_summary),
+            title = stringResource(Res.string.settings_diagnostics),
+            summary = stringResource(Res.string.settings_diagnostics_summary),
         )
         ValueArrowPreference(
-            title = stringResource(R.string.settings_clear_cache),
-            summary = stringResource(R.string.settings_clear_cache_summary),
+            title = stringResource(Res.string.settings_clear_cache),
+            summary = stringResource(Res.string.settings_clear_cache_summary),
             value = cacheSizeText,
             onClick = onClearCache,
         )
@@ -639,25 +704,25 @@ private fun UpdateSettingsSection(
     onAppPreferencesUpdate: ((AppPreferences) -> AppPreferences) -> Unit,
     onOpenCustomProxyDialog: () -> Unit,
 ) {
-    SettingsSection(title = R.string.settings_about_updates_section) {
+    SettingsSection(title = Res.string.settings_about_updates_section) {
         SwitchPreference(
             checked = appPreferences.isAutoUpdateCheckEnabled,
             onCheckedChange = { isEnabled ->
                 onAppPreferencesUpdate { it.copy(isAutoUpdateCheckEnabled = isEnabled) }
             },
-            title = stringResource(R.string.settings_auto_check_update),
-            summary = stringResource(R.string.settings_auto_check_update_summary),
+            title = stringResource(Res.string.settings_auto_check_update),
+            summary = stringResource(Res.string.settings_auto_check_update_summary),
         )
         SwitchPreference(
             checked = appPreferences.isUpdateBadgeEnabled,
             onCheckedChange = { isEnabled ->
                 onAppPreferencesUpdate { it.copy(isUpdateBadgeEnabled = isEnabled) }
             },
-            title = stringResource(R.string.settings_show_update_badge),
-            summary = stringResource(R.string.settings_show_update_badge_summary),
+            title = stringResource(Res.string.settings_show_update_badge),
+            summary = stringResource(Res.string.settings_show_update_badge_summary),
         )
         OverlayDropdownPreference(
-            title = stringResource(R.string.settings_about_update_channel),
+            title = stringResource(Res.string.settings_about_update_channel),
             items = GithubUpdateChannel.entries.map { stringResource(it.labelRes) },
             selectedIndex = appPreferences.githubUpdateChannel.ordinal,
             onSelectedIndexChange = { index ->
@@ -671,9 +736,9 @@ private fun UpdateSettingsSection(
             exit = fadeOut() + shrinkVertically(),
         ) {
             ArrowPreference(
-                title = stringResource(R.string.settings_about_custom_proxy),
+                title = stringResource(Res.string.settings_about_custom_proxy),
                 summary = appPreferences.customGithubProxyUrl.ifBlank {
-                    stringResource(R.string.settings_about_custom_proxy_unset)
+                    stringResource(Res.string.settings_about_custom_proxy_unset)
                 },
                 onClick = onOpenCustomProxyDialog,
             )
@@ -700,20 +765,20 @@ private fun CustomProxyDialog(
 
     OverlayDialog(
         show = show,
-        title = stringResource(R.string.settings_about_custom_proxy),
+        title = stringResource(Res.string.settings_about_custom_proxy),
         onDismissRequest = onDismissRequest,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(CardSpacing)) {
             TextField(
                 state = inputState,
                 modifier = Modifier.fillMaxWidth(),
-                label = stringResource(R.string.settings_about_custom_proxy_placeholder),
+                label = stringResource(Res.string.settings_about_custom_proxy_placeholder),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 lineLimits = TextFieldLineLimits.SingleLine,
             )
             if (hasValidationError) {
                 Text(
-                    text = stringResource(R.string.settings_about_custom_proxy_invalid),
+                    text = stringResource(Res.string.settings_about_custom_proxy_invalid),
                     style = MiuixTheme.textStyles.footnote1,
                     color = MiuixTheme.colorScheme.error,
                 )
@@ -723,12 +788,12 @@ private fun CustomProxyDialog(
                 horizontalArrangement = Arrangement.spacedBy(ActionButtonSpacing),
             ) {
                 TextButton(
-                    text = stringResource(R.string.dialog_cancel),
+                    text = stringResource(Res.string.dialog_cancel),
                     onClick = onDismissRequest,
                     modifier = Modifier.weight(1f),
                 )
                 TextButton(
-                    text = stringResource(R.string.settings_about_custom_proxy_save),
+                    text = stringResource(Res.string.settings_about_custom_proxy_save),
                     onClick = {
                         val trimmed = inputState.text.toString().trim()
                         if (trimmed.isEmpty() || isValidCustomProxyUrl(trimmed)) {
@@ -805,7 +870,7 @@ private fun AccountDetailSheet(
 
     OverlayBottomSheet(
         show = signedIn != null,
-        title = stringResource(R.string.settings_account_sheet_title),
+        title = stringResource(Res.string.settings_account_sheet_title),
         onDismissRequest = onDismissRequest,
         onDismissFinished = sheet.release,
     ) {
@@ -817,25 +882,25 @@ private fun AccountDetailSheet(
         ) {
             Card(colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)) {
                 LabeledDetailRow(
-                    label = stringResource(R.string.home_profile_name),
+                    label = stringResource(Res.string.home_profile_name),
                     value = shown.profile.name,
                 )
                 LabeledDetailRow(
-                    label = stringResource(R.string.settings_account_id),
+                    label = stringResource(Res.string.settings_account_id),
                     value = shown.account,
                 )
                 LabeledDetailRow(
-                    label = stringResource(R.string.home_profile_faculty),
+                    label = stringResource(Res.string.home_profile_faculty),
                     value = shown.profile.faculty,
                 )
                 LabeledDetailRow(
-                    label = stringResource(R.string.home_profile_identity),
+                    label = stringResource(Res.string.home_profile_identity),
                     value = shown.profile.identityType,
                 )
             }
             Spacer(modifier = Modifier.height(CardSpacing))
             TextButton(
-                text = stringResource(R.string.settings_logout),
+                text = stringResource(Res.string.settings_logout),
                 onClick = onRequestLogout,
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.textButtonColors(textColor = MiuixTheme.colorScheme.error),
@@ -848,7 +913,7 @@ internal fun avatarShortName(name: String): String {
     val trimmed = name.trim()
     if (trimmed.isEmpty()) return ""
     val isCompactIdeographs = trimmed.length in IdeographTwoCharMin..IdeographTwoCharMax &&
-        trimmed.all { Character.isIdeographic(it.code) }
+        trimmed.all(Char::isHanIdeograph)
     return when {
         isCompactIdeographs -> trimmed.takeLast(AvatarMaxChars)
         trimmed.length <= AvatarMaxChars -> trimmed
@@ -856,43 +921,41 @@ internal fun avatarShortName(name: String): String {
     }
 }
 
-@get:StringRes
-private val ThemeMode.settingsLabelRes: Int
+private fun Char.isHanIdeograph(): Boolean =
+    this in '\u4E00'..'\u9FFF' || this in '\u3400'..'\u4DBF' || this in '\uF900'..'\uFAFF' || this == '\u3007'
+
+private val ThemeMode.settingsLabelRes: StringResource
     get() = when (this) {
-        ThemeMode.System -> R.string.settings_theme_follow_system
-        ThemeMode.Light -> R.string.theme_mode_light
-        ThemeMode.Dark -> R.string.theme_mode_dark
+        ThemeMode.System -> Res.string.settings_theme_follow_system
+        ThemeMode.Light -> Res.string.theme_mode_light
+        ThemeMode.Dark -> Res.string.theme_mode_dark
     }
 
-@get:StringRes
-private val StartDestination.labelRes: Int
+private val StartDestination.labelRes: StringResource
     get() = when (this) {
-        StartDestination.Home -> R.string.destination_home
-        StartDestination.Timetable -> R.string.destination_timetable
-        StartDestination.Services -> R.string.destination_services
+        StartDestination.Home -> Res.string.destination_home
+        StartDestination.Timetable -> Res.string.destination_timetable
+        StartDestination.Services -> Res.string.destination_services
     }
 
-@get:StringRes
-private val ExternalLinkMode.labelRes: Int
+private val ExternalLinkMode.labelRes: StringResource
     get() = when (this) {
-        ExternalLinkMode.InAppCustomTabs -> R.string.external_links_in_app
-        ExternalLinkMode.SystemBrowser -> R.string.external_links_system_browser
+        ExternalLinkMode.InAppCustomTabs -> Res.string.external_links_in_app
+        ExternalLinkMode.SystemBrowser -> Res.string.external_links_system_browser
     }
 
-@get:StringRes
-private val GithubUpdateChannel.labelRes: Int
+private val GithubUpdateChannel.labelRes: StringResource
     get() = when (this) {
-        GithubUpdateChannel.Official -> R.string.update_channel_official
-        GithubUpdateChannel.Proxy7ed -> R.string.update_channel_proxy_7ed
-        GithubUpdateChannel.Custom -> R.string.update_channel_custom
+        GithubUpdateChannel.Official -> Res.string.update_channel_official
+        GithubUpdateChannel.Proxy7ed -> Res.string.update_channel_proxy_7ed
+        GithubUpdateChannel.Custom -> Res.string.update_channel_custom
     }
 
-@get:StringRes
-private val AppLanguage.labelRes: Int
+private val AppLanguage.labelRes: StringResource
     get() = when (this) {
-        AppLanguage.System -> R.string.language_system
-        AppLanguage.Japanese -> R.string.language_japanese
-        AppLanguage.Chinese -> R.string.language_chinese
+        AppLanguage.System -> Res.string.language_system
+        AppLanguage.Japanese -> Res.string.language_japanese
+        AppLanguage.Chinese -> Res.string.language_chinese
     }
 
 @Preview(showBackground = true)

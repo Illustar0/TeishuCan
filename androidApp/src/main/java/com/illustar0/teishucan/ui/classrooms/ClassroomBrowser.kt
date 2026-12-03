@@ -1,6 +1,5 @@
 package com.illustar0.teishucan.ui.classrooms
 
-import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
@@ -43,7 +42,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -53,7 +51,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.illustar0.teishucan.R
 import com.illustar0.teishucan.data.CampusZone
 import com.illustar0.teishucan.domain.ClassroomBuildingGroup
 import com.illustar0.teishucan.domain.ClassroomFilter
@@ -67,6 +64,25 @@ import com.illustar0.teishucan.domain.ScheduleUnit
 import com.illustar0.teishucan.domain.effectiveUnits
 import com.illustar0.teishucan.domain.matchesAvailability
 import com.illustar0.teishucan.domain.unitPositionRanges
+import com.illustar0.teishucan.resources.Res
+import com.illustar0.teishucan.resources.classrooms_daypart_afternoon
+import com.illustar0.teishucan.resources.classrooms_daypart_evening
+import com.illustar0.teishucan.resources.classrooms_daypart_morning
+import com.illustar0.teishucan.resources.classrooms_daypart_noon
+import com.illustar0.teishucan.resources.classrooms_empty
+import com.illustar0.teishucan.resources.classrooms_empty_filtered
+import com.illustar0.teishucan.resources.classrooms_filter_reset
+import com.illustar0.teishucan.resources.classrooms_free_periods_summary
+import com.illustar0.teishucan.resources.classrooms_load_failed
+import com.illustar0.teishucan.resources.classrooms_loading
+import com.illustar0.teishucan.resources.classrooms_loading_percent
+import com.illustar0.teishucan.resources.classrooms_result_available_count
+import com.illustar0.teishucan.resources.classrooms_result_total_count
+import com.illustar0.teishucan.resources.classrooms_status_all_day_free
+import com.illustar0.teishucan.resources.classrooms_status_free
+import com.illustar0.teishucan.resources.classrooms_status_occupied
+import com.illustar0.teishucan.resources.classrooms_updated_at
+import com.illustar0.teishucan.resources.timetable_retry
 import com.illustar0.teishucan.ui.component.PeriodStrip
 import com.illustar0.teishucan.ui.component.PeriodStripDefaults
 import com.illustar0.teishucan.ui.component.rememberClassTimeFormatter
@@ -84,6 +100,8 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
@@ -471,12 +489,12 @@ internal fun ClassroomRow(
     val effectiveUnits = units.ifEmpty { DefaultScheduleUnits }
     val freeCount = room.freePeriodCount(effectiveUnits)
     val statusText = when {
-        room.occupations.isEmpty() -> stringResource(R.string.classrooms_status_all_day_free)
-        isAvailable -> stringResource(R.string.classrooms_status_free)
-        else -> stringResource(R.string.classrooms_status_occupied)
+        room.occupations.isEmpty() -> stringResource(Res.string.classrooms_status_all_day_free)
+        isAvailable -> stringResource(Res.string.classrooms_status_free)
+        else -> stringResource(Res.string.classrooms_status_occupied)
     }
     val freeSummaryText = stringResource(
-        R.string.classrooms_free_periods_summary,
+        Res.string.classrooms_free_periods_summary,
         freeCount,
         effectiveUnits.size,
     )
@@ -563,7 +581,7 @@ internal fun ClassroomPeriodStrip(
     val freeColor = PeriodStripDefaults.emptyColor()
     val description = if (includeSemantics) {
         stringResource(
-            R.string.classrooms_free_periods_summary,
+            Res.string.classrooms_free_periods_summary,
             room.freePeriodCount(effectiveUnits),
             effectiveUnits.size,
         )
@@ -643,13 +661,13 @@ private fun ClassroomSummaryRow(
     val formatter = rememberClassTimeFormatter()
     val summaryColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
     val countText = if (onlyAvailable) {
-        stringResource(R.string.classrooms_result_available_count, totalCount)
+        stringResource(Res.string.classrooms_result_available_count, totalCount)
     } else {
-        stringResource(R.string.classrooms_result_total_count, totalCount)
+        stringResource(Res.string.classrooms_result_total_count, totalCount)
     }
     val updatedText = lastUpdatedAt?.let { instant ->
         val localTime = instant.toLocalDateTime(CampusZone).time
-        stringResource(R.string.classrooms_updated_at, formatter.format(localTime))
+        stringResource(Res.string.classrooms_updated_at, formatter.format(localTime))
     }
 
     Row(
@@ -703,9 +721,9 @@ internal fun ClassroomLoadingIndicator(
         Spacer(modifier = Modifier.height(StatusIndicatorBottomSpacing))
         Text(
             text = if (percentage != null) {
-                stringResource(R.string.classrooms_loading_percent, percentage)
+                stringResource(Res.string.classrooms_loading_percent, percentage)
             } else {
-                stringResource(R.string.classrooms_loading)
+                stringResource(Res.string.classrooms_loading)
             },
             style = MiuixTheme.textStyles.body2,
             color = summaryColor,
@@ -741,13 +759,13 @@ private fun ClassroomStatusView(
 
             ClassroomBrowserStatus.Failed -> {
                 Text(
-                    text = stringResource(R.string.classrooms_load_failed),
+                    text = stringResource(Res.string.classrooms_load_failed),
                     style = MiuixTheme.textStyles.body1,
                     color = summaryColor,
                     textAlign = TextAlign.Center,
                 )
                 TextButton(
-                    text = stringResource(R.string.timetable_retry),
+                    text = stringResource(Res.string.timetable_retry),
                     onClick = onRetry,
                     modifier = Modifier.padding(top = ClassroomBrowserDefaults.SectionSpacing),
                 )
@@ -756,7 +774,7 @@ private fun ClassroomStatusView(
             ClassroomBrowserStatus.Empty -> {
                 Text(
                     text = stringResource(
-                        if (hasActiveFilter) R.string.classrooms_empty_filtered else R.string.classrooms_empty,
+                        if (hasActiveFilter) Res.string.classrooms_empty_filtered else Res.string.classrooms_empty,
                     ),
                     style = MiuixTheme.textStyles.body1,
                     color = summaryColor,
@@ -764,7 +782,7 @@ private fun ClassroomStatusView(
                 )
                 if (hasActiveFilter) {
                     TextButton(
-                        text = stringResource(R.string.classrooms_filter_reset),
+                        text = stringResource(Res.string.classrooms_filter_reset),
                         onClick = onResetFilter,
                         modifier = Modifier.padding(top = ClassroomBrowserDefaults.SectionSpacing),
                     )
@@ -776,13 +794,12 @@ private fun ClassroomStatusView(
     }
 }
 
-@get:StringRes
-internal val ScheduleDayPart.labelRes: Int
+internal val ScheduleDayPart.labelRes: StringResource
     get() = when (this) {
-        ScheduleDayPart.Morning -> R.string.classrooms_daypart_morning
-        ScheduleDayPart.Noon -> R.string.classrooms_daypart_noon
-        ScheduleDayPart.Afternoon -> R.string.classrooms_daypart_afternoon
-        ScheduleDayPart.Evening -> R.string.classrooms_daypart_evening
+        ScheduleDayPart.Morning -> Res.string.classrooms_daypart_morning
+        ScheduleDayPart.Noon -> Res.string.classrooms_daypart_noon
+        ScheduleDayPart.Afternoon -> Res.string.classrooms_daypart_afternoon
+        ScheduleDayPart.Evening -> Res.string.classrooms_daypart_evening
     }
 
 internal object ClassroomBrowserDefaults {

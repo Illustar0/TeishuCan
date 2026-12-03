@@ -30,17 +30,44 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.password
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.sensitiveContent
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.illustar0.teishucan.R
 import com.illustar0.teishucan.domain.ElectricityMeter
 import com.illustar0.teishucan.domain.MeterLocation
 import com.illustar0.teishucan.domain.MeterOption
 import com.illustar0.teishucan.domain.MeterReading
+import com.illustar0.teishucan.resources.Res
+import com.illustar0.teishucan.resources.electricity_meter_add
+import com.illustar0.teishucan.resources.electricity_meter_choose_location
+import com.illustar0.teishucan.resources.electricity_meter_close
+import com.illustar0.teishucan.resources.electricity_meter_delete
+import com.illustar0.teishucan.resources.electricity_meter_edit
+import com.illustar0.teishucan.resources.electricity_meter_edit_action
+import com.illustar0.teishucan.resources.electricity_meter_location
+import com.illustar0.teishucan.resources.electricity_meter_name
+import com.illustar0.teishucan.resources.electricity_meter_not_selected
+import com.illustar0.teishucan.resources.electricity_meter_save
+import com.illustar0.teishucan.resources.electricity_recharge
+import com.illustar0.teishucan.resources.electricity_recharge_amount
+import com.illustar0.teishucan.resources.electricity_recharge_balance
+import com.illustar0.teishucan.resources.electricity_recharge_confirm
+import com.illustar0.teishucan.resources.electricity_recharge_failed
+import com.illustar0.teishucan.resources.electricity_recharge_password
+import com.illustar0.teishucan.resources.electricity_recharge_submitting
+import com.illustar0.teishucan.resources.electricity_recharge_unconfirmed
+import com.illustar0.teishucan.resources.home_not_fetched
+import com.illustar0.teishucan.resources.home_remaining_electricity
+import com.illustar0.teishucan.resources.meter_level_building
+import com.illustar0.teishucan.resources.meter_level_campus
+import com.illustar0.teishucan.resources.meter_level_floor
+import com.illustar0.teishucan.resources.meter_level_room
+import com.illustar0.teishucan.resources.meter_options_empty
+import com.illustar0.teishucan.resources.meter_options_failed
+import com.illustar0.teishucan.resources.meter_options_retry
+import com.illustar0.teishucan.resources.navigate_back
 import com.illustar0.teishucan.ui.component.LoadingButton
 import com.illustar0.teishucan.ui.component.RechargeAmountInput
 import com.illustar0.teishucan.ui.component.SheetActionButton
@@ -50,6 +77,7 @@ import com.illustar0.teishucan.ui.component.parseRechargeAmountYuan
 import com.illustar0.teishucan.ui.component.rememberShownContent
 import com.illustar0.teishucan.ui.theme.ActionButtonSpacing
 import com.illustar0.zzu.Decimal
+import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.BreadcrumbBar
 import top.yukonga.miuix.kmp.basic.BreadcrumbItem
@@ -79,10 +107,10 @@ private val PaymentPasswordInput = InputTransformation.byValue { _, proposed ->
 }
 
 private val MeterLevelTitles = listOf(
-    R.string.meter_level_campus,
-    R.string.meter_level_building,
-    R.string.meter_level_floor,
-    R.string.meter_level_room,
+    Res.string.meter_level_campus,
+    Res.string.meter_level_building,
+    Res.string.meter_level_floor,
+    Res.string.meter_level_room,
 )
 
 sealed interface MeterOptionsState {
@@ -177,13 +205,13 @@ fun MeterEditorSheet(
             if (previousPage == null) {
                 SheetActionButton(
                     icon = MiuixIcons.Close,
-                    contentDescription = stringResource(R.string.electricity_meter_close),
+                    contentDescription = stringResource(Res.string.electricity_meter_close),
                     onClick = onDismissRequest,
                 )
             } else {
                 SheetActionButton(
                     icon = MiuixIcons.Back,
-                    contentDescription = stringResource(R.string.navigate_back),
+                    contentDescription = stringResource(Res.string.navigate_back),
                     enabled = !isSubmitting,
                     onClick = { state.page = previousPage },
                 )
@@ -193,7 +221,7 @@ fun MeterEditorSheet(
             if (state.page == MeterSheetPage.Form) {
                 SheetActionButton(
                     icon = MiuixIcons.Ok,
-                    contentDescription = stringResource(R.string.electricity_meter_save),
+                    contentDescription = stringResource(Res.string.electricity_meter_save),
                     enabled = state.canSave,
                     onClick = {
                         onSave()
@@ -250,12 +278,12 @@ fun MeterEditorSheet(
 @Composable
 private fun sheetTitle(state: MeterEditorState): String = when (state.page) {
     MeterSheetPage.Detail -> state.meter?.name.orEmpty()
-    MeterSheetPage.Recharge -> stringResource(R.string.electricity_recharge)
+    MeterSheetPage.Recharge -> stringResource(Res.string.electricity_recharge)
     MeterSheetPage.Form -> stringResource(
-        if (state.meter == null) R.string.electricity_meter_add else R.string.electricity_meter_edit,
+        if (state.meter == null) Res.string.electricity_meter_add else Res.string.electricity_meter_edit,
     )
 
-    MeterSheetPage.LocationPicker -> stringResource(R.string.electricity_meter_choose_location)
+    MeterSheetPage.LocationPicker -> stringResource(Res.string.electricity_meter_choose_location)
 }
 
 @Composable
@@ -268,11 +296,11 @@ private fun MeterDetail(
     Column {
         Card(colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)) {
             BasicComponent(
-                title = stringResource(R.string.home_remaining_electricity),
+                title = stringResource(Res.string.home_remaining_electricity),
                 endActions = { MeterReadingText(kilowattHours = reading) },
             )
             BasicComponent(
-                title = stringResource(R.string.electricity_meter_location),
+                title = stringResource(Res.string.electricity_meter_location),
                 summary = meter.location.path,
             )
         }
@@ -281,12 +309,12 @@ private fun MeterDetail(
             horizontalArrangement = Arrangement.spacedBy(ActionButtonSpacing),
         ) {
             TextButton(
-                text = stringResource(R.string.electricity_meter_edit_action),
+                text = stringResource(Res.string.electricity_meter_edit_action),
                 onClick = onEdit,
                 modifier = Modifier.weight(1f),
             )
             TextButton(
-                text = stringResource(R.string.electricity_recharge),
+                text = stringResource(Res.string.electricity_recharge),
                 onClick = onRecharge,
                 modifier = Modifier.weight(1f),
                 colors = ButtonDefaults.textButtonColorsPrimary(),
@@ -308,7 +336,7 @@ private fun MeterRechargeForm(
         TextField(
             state = recharge.amount,
             modifier = Modifier.fillMaxWidth(),
-            label = stringResource(R.string.electricity_recharge_amount),
+            label = stringResource(Res.string.electricity_recharge_amount),
             enabled = !isSubmitting,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             lineLimits = TextFieldLineLimits.SingleLine,
@@ -316,8 +344,8 @@ private fun MeterRechargeForm(
         )
         Text(
             text = stringResource(
-                R.string.electricity_recharge_balance,
-                campusCardBalanceYuan?.let(::formatYuan) ?: stringResource(R.string.home_not_fetched),
+                Res.string.electricity_recharge_balance,
+                campusCardBalanceYuan?.let(::formatYuan) ?: stringResource(Res.string.home_not_fetched),
             ),
             modifier = Modifier.padding(start = TextFieldDefaults.InsideMargin.width, top = 8.dp),
             style = MiuixTheme.textStyles.footnote1,
@@ -329,7 +357,7 @@ private fun MeterRechargeForm(
                 .fillMaxWidth()
                 .padding(top = 12.dp)
                 .semantics { password() },
-            label = stringResource(R.string.electricity_recharge_password),
+            label = stringResource(Res.string.electricity_recharge_password),
             enabled = !isSubmitting,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
             lineLimits = TextFieldLineLimits.SingleLine,
@@ -346,7 +374,11 @@ private fun MeterRechargeForm(
         }
         LoadingButton(
             text = stringResource(
-                if (isSubmitting) R.string.electricity_recharge_submitting else R.string.electricity_recharge_confirm,
+                if (isSubmitting) {
+                    Res.string.electricity_recharge_submitting
+                } else {
+                    Res.string.electricity_recharge_confirm
+                },
             ),
             isLoading = isSubmitting,
             onClick = {
@@ -363,8 +395,8 @@ private fun MeterRechargeForm(
 
 @Composable
 private fun rechargeFailureText(status: RechargeStatus): String? = when (status) {
-    is RechargeStatus.Rejected -> status.reason ?: stringResource(R.string.electricity_recharge_failed)
-    RechargeStatus.Unconfirmed -> stringResource(R.string.electricity_recharge_unconfirmed)
+    is RechargeStatus.Rejected -> status.reason ?: stringResource(Res.string.electricity_recharge_failed)
+    RechargeStatus.Unconfirmed -> stringResource(Res.string.electricity_recharge_unconfirmed)
     RechargeStatus.Idle, RechargeStatus.Submitting -> null
 }
 
@@ -379,7 +411,7 @@ private fun MeterForm(
         TextField(
             state = state.name,
             modifier = Modifier.fillMaxWidth(),
-            label = stringResource(R.string.electricity_meter_name),
+            label = stringResource(Res.string.electricity_meter_name),
             lineLimits = TextFieldLineLimits.SingleLine,
         )
         Card(
@@ -387,8 +419,8 @@ private fun MeterForm(
             colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer),
         ) {
             ArrowPreference(
-                title = stringResource(R.string.electricity_meter_location),
-                summary = state.location?.path ?: stringResource(R.string.electricity_meter_not_selected),
+                title = stringResource(Res.string.electricity_meter_location),
+                summary = state.location?.path ?: stringResource(Res.string.electricity_meter_not_selected),
                 onClick = {
                     focusManager.clearFocus()
                     state.levelPath = emptyList()
@@ -398,7 +430,7 @@ private fun MeterForm(
         }
         if (state.meter != null) {
             TextButton(
-                text = stringResource(R.string.electricity_meter_delete),
+                text = stringResource(Res.string.electricity_meter_delete),
                 onClick = onDelete,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -466,9 +498,9 @@ private fun MeterLevel(
 
             is MeterOptionsState.Failed -> CenteredBox {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    MeterLevelMessage(current.reason ?: stringResource(R.string.meter_options_failed))
+                    MeterLevelMessage(current.reason ?: stringResource(Res.string.meter_options_failed))
                     TextButton(
-                        text = stringResource(R.string.meter_options_retry),
+                        text = stringResource(Res.string.meter_options_retry),
                         onClick = onRetry,
                         modifier = Modifier.padding(top = 12.dp),
                     )
@@ -476,7 +508,7 @@ private fun MeterLevel(
             }
 
             is MeterOptionsState.Loaded -> if (current.options.isEmpty()) {
-                CenteredBox { MeterLevelMessage(stringResource(R.string.meter_options_empty)) }
+                CenteredBox { MeterLevelMessage(stringResource(Res.string.meter_options_empty)) }
             } else {
                 MeterOptionList(options = current.options, onOptionSelect = onOptionSelect)
             }

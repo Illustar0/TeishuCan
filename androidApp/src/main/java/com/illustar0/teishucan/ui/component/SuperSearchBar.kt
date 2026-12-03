@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: GPL-3.0-only
-// Adapted from compose-miuix-ui/miuix (Apache-2.0) and tiann/KernelSU (GPL-3.0).
-
 package com.illustar0.teishucan.ui.component
 
 import androidx.compose.animation.AnimatedVisibility
@@ -57,7 +54,6 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -70,7 +66,10 @@ import androidx.compose.ui.unit.offset
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import com.illustar0.teishucan.R
+import com.illustar0.teishucan.resources.Res
+import com.illustar0.teishucan.resources.services_search_cancel
+import com.illustar0.teishucan.resources.services_search_clear
+import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.SearchBarDefaults
@@ -292,7 +291,7 @@ fun SearchPager(
                 exit = shrinkHorizontally() + slideOutHorizontally(targetOffsetX = { it }),
             ) {
                 Text(
-                    text = stringResource(R.string.services_search_cancel),
+                    text = stringResource(Res.string.services_search_cancel),
                     modifier = Modifier
                         .topInset(searchBarTopPadding)
                         .clickable(
@@ -341,7 +340,7 @@ private fun ExpandedSearchField(
     onSearch: () -> Unit,
 ) {
     val focusRequester = remember { FocusRequester() }
-    val clearDescription = stringResource(R.string.services_search_clear)
+    val clearDescription = stringResource(Res.string.services_search_clear)
 
     InputField(
         query = status.query,

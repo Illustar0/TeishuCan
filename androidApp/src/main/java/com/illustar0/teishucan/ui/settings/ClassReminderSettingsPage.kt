@@ -1,6 +1,5 @@
 package com.illustar0.teishucan.ui.settings
 
-import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -11,22 +10,35 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLocale
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.illustar0.teishucan.R
 import com.illustar0.teishucan.domain.ClassReminderLeadTime
 import com.illustar0.teishucan.domain.ThemeSettings
-import com.illustar0.teishucan.platform.PlatformCapabilities
 import com.illustar0.teishucan.reminder.ClassReminderAccess
+import com.illustar0.teishucan.resources.Res
+import com.illustar0.teishucan.resources.navigate_back
+import com.illustar0.teishucan.resources.settings_class_reminder
+import com.illustar0.teishucan.resources.settings_class_reminder_enable
+import com.illustar0.teishucan.resources.settings_class_reminder_entry_summary
+import com.illustar0.teishucan.resources.settings_class_reminder_exact_alarms
+import com.illustar0.teishucan.resources.settings_class_reminder_exact_alarms_summary
+import com.illustar0.teishucan.resources.settings_class_reminder_lead_minutes
+import com.illustar0.teishucan.resources.settings_class_reminder_lead_time
+import com.illustar0.teishucan.resources.settings_class_reminder_live_updates
+import com.illustar0.teishucan.resources.settings_class_reminder_live_updates_summary
+import com.illustar0.teishucan.resources.settings_class_reminder_notifications
+import com.illustar0.teishucan.resources.settings_class_reminder_notifications_summary
+import com.illustar0.teishucan.resources.settings_class_reminder_permissions_section
 import com.illustar0.teishucan.ui.theme.BlurredBar
 import com.illustar0.teishucan.ui.theme.CardSpacing
 import com.illustar0.teishucan.ui.theme.TeishuCanTheme
 import com.illustar0.teishucan.ui.theme.blurSource
 import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
 import dev.zacsweers.metrox.viewmodel.metroViewModel
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -77,13 +89,13 @@ fun ClassReminderSettingsPage(
         topBar = {
             BlurredBar(backdrop) { containerColor ->
                 TopAppBar(
-                    title = stringResource(R.string.settings_class_reminder),
+                    title = stringResource(Res.string.settings_class_reminder),
                     color = containerColor,
                     navigationIcon = {
                         IconButton(onClick = onBack) {
                             Icon(
                                 imageVector = MiuixIcons.Back,
-                                contentDescription = stringResource(R.string.navigate_back),
+                                contentDescription = stringResource(Res.string.navigate_back),
                                 tint = MiuixTheme.colorScheme.onBackground,
                             )
                         }
@@ -129,14 +141,14 @@ private fun ClassReminderSettingsContent(
             SwitchPreference(
                 checked = state.isEnabled,
                 onCheckedChange = onEnabledChange,
-                title = stringResource(R.string.settings_class_reminder_enable),
-                summary = stringResource(R.string.settings_class_reminder_entry_summary),
+                title = stringResource(Res.string.settings_class_reminder_enable),
+                summary = stringResource(Res.string.settings_class_reminder_entry_summary),
             )
             AnimatedVisibility(visible = state.isEnabled) {
                 OverlayDropdownPreference(
-                    title = stringResource(R.string.settings_class_reminder_lead_time),
+                    title = stringResource(Res.string.settings_class_reminder_lead_time),
                     items = ClassReminderLeadTime.entries.map { lead ->
-                        stringResource(R.string.settings_class_reminder_lead_minutes, lead.minutes)
+                        stringResource(Res.string.settings_class_reminder_lead_minutes, lead.minutes)
                     },
                     selectedIndex = state.leadTime.ordinal,
                     onSelectedIndexChange = { index -> onLeadTimeChange(ClassReminderLeadTime.entries[index]) },
@@ -146,7 +158,7 @@ private fun ClassReminderSettingsContent(
         AnimatedVisibility(visible = state.isEnabled && state.missingAccess.isNotEmpty()) {
             Column {
                 SmallTitle(
-                    text = stringResource(R.string.settings_class_reminder_permissions_section),
+                    text = stringResource(Res.string.settings_class_reminder_permissions_section),
                     modifier = Modifier.padding(top = 12.dp),
                 )
                 Card(modifier = Modifier.padding(horizontal = CardSpacing)) {
@@ -163,20 +175,18 @@ private fun ClassReminderSettingsContent(
     }
 }
 
-@get:StringRes
-private val ClassReminderAccess.titleRes: Int
+private val ClassReminderAccess.titleRes: StringResource
     get() = when (this) {
-        ClassReminderAccess.Notifications -> R.string.settings_class_reminder_notifications
-        ClassReminderAccess.LiveUpdates -> R.string.settings_class_reminder_live_updates
-        ClassReminderAccess.ExactAlarms -> R.string.settings_class_reminder_exact_alarms
+        ClassReminderAccess.Notifications -> Res.string.settings_class_reminder_notifications
+        ClassReminderAccess.LiveUpdates -> Res.string.settings_class_reminder_live_updates
+        ClassReminderAccess.ExactAlarms -> Res.string.settings_class_reminder_exact_alarms
     }
 
-@get:StringRes
-private val ClassReminderAccess.summaryRes: Int
+private val ClassReminderAccess.summaryRes: StringResource
     get() = when (this) {
-        ClassReminderAccess.Notifications -> R.string.settings_class_reminder_notifications_summary
-        ClassReminderAccess.LiveUpdates -> R.string.settings_class_reminder_live_updates_summary
-        ClassReminderAccess.ExactAlarms -> R.string.settings_class_reminder_exact_alarms_summary
+        ClassReminderAccess.Notifications -> Res.string.settings_class_reminder_notifications_summary
+        ClassReminderAccess.LiveUpdates -> Res.string.settings_class_reminder_live_updates_summary
+        ClassReminderAccess.ExactAlarms -> Res.string.settings_class_reminder_exact_alarms_summary
     }
 
 @Preview(showBackground = true)

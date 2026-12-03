@@ -1,6 +1,5 @@
 package com.illustar0.teishucan.ui.component
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,12 +19,21 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.illustar0.teishucan.R
 import com.illustar0.teishucan.domain.SeedColor
+import com.illustar0.teishucan.resources.Res
+import com.illustar0.teishucan.resources.seed_color_blue
+import com.illustar0.teishucan.resources.seed_color_green
+import com.illustar0.teishucan.resources.seed_color_orange
+import com.illustar0.teishucan.resources.seed_color_pink
+import com.illustar0.teishucan.resources.seed_color_purple
+import com.illustar0.teishucan.resources.seed_color_red
+import com.illustar0.teishucan.resources.seed_color_teal
+import com.illustar0.teishucan.resources.seed_color_yellow
 import com.illustar0.teishucan.ui.theme.color
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -98,15 +106,14 @@ fun SeedColorPicker(
     }
 }
 
-@get:StringRes
-val SeedColor.labelRes: Int
+val SeedColor.labelRes: StringResource
     get() = when (this) {
-        SeedColor.Blue -> R.string.seed_color_blue
-        SeedColor.Green -> R.string.seed_color_green
-        SeedColor.Purple -> R.string.seed_color_purple
-        SeedColor.Yellow -> R.string.seed_color_yellow
-        SeedColor.Orange -> R.string.seed_color_orange
-        SeedColor.Pink -> R.string.seed_color_pink
-        SeedColor.Teal -> R.string.seed_color_teal
-        SeedColor.Red -> R.string.seed_color_red
+        SeedColor.Blue -> Res.string.seed_color_blue
+        SeedColor.Green -> Res.string.seed_color_green
+        SeedColor.Purple -> Res.string.seed_color_purple
+        SeedColor.Yellow -> Res.string.seed_color_yellow
+        SeedColor.Orange -> Res.string.seed_color_orange
+        SeedColor.Pink -> Res.string.seed_color_pink
+        SeedColor.Teal -> Res.string.seed_color_teal
+        SeedColor.Red -> Res.string.seed_color_red
     }

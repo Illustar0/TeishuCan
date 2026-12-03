@@ -1,6 +1,5 @@
 package com.illustar0.teishucan.ui.settings
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -9,7 +8,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.illustar0.teishucan.R
 import com.illustar0.teishucan.concurrency.PendingFailure
 import com.illustar0.teishucan.data.ZzuSession
 import com.illustar0.teishucan.domain.AccountState
@@ -18,6 +16,12 @@ import com.illustar0.teishucan.domain.campusReason
 import com.illustar0.teishucan.platform.PasswordCredentialData
 import com.illustar0.teishucan.platform.PickPasswordResult
 import com.illustar0.teishucan.platform.SystemPasswordManager
+import com.illustar0.teishucan.resources.Res
+import com.illustar0.teishucan.resources.login_failed
+import com.illustar0.teishucan.resources.login_no_saved_password
+import com.illustar0.teishucan.resources.login_saved_password_unavailable
+import com.illustar0.teishucan.resources.mfa_failed
+import com.illustar0.teishucan.resources.mfa_send_failed
 import com.illustar0.teishucan.ui.component.ActionOutcome
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
@@ -31,6 +35,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 
 enum class LoginAction { Login, SavedPasswordLogin, SendCode, VerifyCode }
 
@@ -76,9 +81,9 @@ class MfaVerification(
         get() = codeSentAt != null
 }
 
-data class LoginFailure(@param:StringRes val fallbackMessage: Int, val reason: String?)
+data class LoginFailure(val fallbackMessage: StringResource, val reason: String?)
 
-data class PasswordManagerFeedback(@param:StringRes val messageRes: Int, val isError: Boolean)
+data class PasswordManagerFeedback(val messageRes: StringResource, val isError: Boolean)
 
 @Inject
 @ViewModelKey
@@ -160,14 +165,14 @@ class AccountViewModel(
                 PickPasswordResult.Cancelled -> Unit
                 PickPasswordResult.NoSavedPassword -> {
                     attempt.passwordManagerFeedback = PasswordManagerFeedback(
-                        messageRes = R.string.login_no_saved_password,
+                        messageRes = Res.string.login_no_saved_password,
                         isError = false,
                     )
                 }
 
                 PickPasswordResult.Unavailable -> {
                     attempt.passwordManagerFeedback = PasswordManagerFeedback(
-                        messageRes = R.string.login_saved_password_unavailable,
+                        messageRes = Res.string.login_saved_password_unavailable,
                         isError = true,
                     )
                 }
@@ -183,12 +188,12 @@ class AccountViewModel(
     ) {
         if (!attempt.canSubmitCredentials) return
         if (account.isEmpty() || password.isEmpty()) {
-            attempt.failure = LoginFailure(R.string.login_failed, reason = null)
+            attempt.failure = LoginFailure(Res.string.login_failed, reason = null)
             return
         }
         attempt.account.setTextAndPlaceCursorAtEnd(account)
         val shouldOfferPasswordSave = action == LoginAction.Login && passwordManager.isSupported
-        submit(attempt, action, R.string.login_failed, onFailure = { attempt.password.clearText() }) {
+        submit(attempt, action, Res.string.login_failed, onFailure = { attempt.password.clearText() }) {
             val passwordSave = if (shouldOfferPasswordSave) PasswordCredentialData(account, password) else null
             when (val result = session.login(account, password)) {
                 LoginResult.SignedIn -> finishLogin(passwordSave)
@@ -200,7 +205,7 @@ class AccountViewModel(
     fun sendMfaCode() {
         val attempt = login ?: return
         val mfa = attempt.mfa ?: return
-        submit(attempt, LoginAction.SendCode, R.string.mfa_send_failed) {
+        submit(attempt, LoginAction.SendCode, Res.string.mfa_send_failed) {
             session.sendMfaCode()?.let { mfa.securePhone = it }
             mfa.codeSentAt = TimeSource.Monotonic.markNow()
         }
@@ -209,7 +214,7 @@ class AccountViewModel(
     fun verifyMfa() {
         val attempt = login ?: return
         val mfa = attempt.mfa ?: return
-        submit(attempt, LoginAction.VerifyCode, R.string.mfa_failed, onFailure = { mfa.code.clearText() }) {
+        submit(attempt, LoginAction.VerifyCode, Res.string.mfa_failed, onFailure = { mfa.code.clearText() }) {
             session.verifyMfa(mfa.code.text.toString(), shouldTrustDevice = mfa.shouldTrustDevice)
             finishLogin(mfa.passwordSave)
         }
@@ -256,7 +261,7 @@ class AccountViewModel(
     private fun submit(
         attempt: LoginAttempt,
         action: LoginAction,
-        @StringRes failureMessage: Int,
+        failureMessage: StringResource,
         onFailure: () -> Unit = {},
         step: suspend () -> Unit,
     ) {

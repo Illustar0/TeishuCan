@@ -24,10 +24,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.illustar0.teishucan.R
 import com.illustar0.teishucan.domain.ClassroomActivityKind
 import com.illustar0.teishucan.domain.ClassroomBuilding
 import com.illustar0.teishucan.domain.ClassroomBuildingGroup
@@ -43,6 +41,13 @@ import com.illustar0.teishucan.domain.ScheduleUnit
 import com.illustar0.teishucan.domain.ThemeSettings
 import com.illustar0.teishucan.domain.effectiveUnits
 import com.illustar0.teishucan.domain.groupClassroomsByBuilding
+import com.illustar0.teishucan.resources.Res
+import com.illustar0.teishucan.resources.classrooms_filter_button
+import com.illustar0.teishucan.resources.classrooms_refresh
+import com.illustar0.teishucan.resources.classrooms_search_empty
+import com.illustar0.teishucan.resources.classrooms_search_placeholder
+import com.illustar0.teishucan.resources.navigate_back
+import com.illustar0.teishucan.resources.service_available_classrooms
 import com.illustar0.teishucan.ui.component.DatePickerSheet
 import com.illustar0.teishucan.ui.component.SearchBarTrigger
 import com.illustar0.teishucan.ui.component.SearchPager
@@ -56,6 +61,7 @@ import com.illustar0.teishucan.ui.theme.TeishuCanTheme
 import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.BadgedBox
 import top.yukonga.miuix.kmp.basic.Icon
@@ -97,7 +103,7 @@ fun AvailableClassroomsPage(
     val backdrop = rememberBlurBackdrop(isBarBlurEnabled || isLiquidGlass)
     val density = LocalDensity.current
     val focusManager = LocalFocusManager.current
-    val searchPlaceholder = stringResource(R.string.classrooms_search_placeholder)
+    val searchPlaceholder = stringResource(Res.string.classrooms_search_placeholder)
     var searchStatus by rememberSearchStatus()
     val currentOnSearchQueryChange by rememberUpdatedState(onSearchQueryChange)
     var scaffoldWindowY by remember { mutableFloatStateOf(0f) }
@@ -123,13 +129,13 @@ fun AvailableClassroomsPage(
         topBar = {
             BlurredBar(backdrop.takeIf { isBarBlurEnabled }) { containerColor ->
                 TopAppBar(
-                    title = stringResource(R.string.service_available_classrooms),
+                    title = stringResource(Res.string.service_available_classrooms),
                     color = containerColor,
                     navigationIcon = {
                         IconButton(onClick = onBack) {
                             Icon(
                                 imageVector = MiuixIcons.Back,
-                                contentDescription = stringResource(R.string.navigate_back),
+                                contentDescription = stringResource(Res.string.navigate_back),
                                 tint = MiuixTheme.colorScheme.onBackground,
                             )
                         }
@@ -141,7 +147,7 @@ fun AvailableClassroomsPage(
                         ) {
                             Icon(
                                 imageVector = MiuixIcons.Refresh,
-                                contentDescription = stringResource(R.string.classrooms_refresh),
+                                contentDescription = stringResource(Res.string.classrooms_refresh),
                                 tint = if (state.isRefreshing) {
                                     MiuixTheme.colorScheme.disabledOnSecondaryVariant
                                 } else {
@@ -164,7 +170,7 @@ fun AvailableClassroomsPage(
                             ) {
                                 Icon(
                                     imageVector = MiuixIcons.Filter,
-                                    contentDescription = stringResource(R.string.classrooms_filter_button),
+                                    contentDescription = stringResource(Res.string.classrooms_filter_button),
                                     tint = if (activeFilterCount > 0) {
                                         MiuixTheme.colorScheme.primary
                                     } else {
@@ -302,7 +308,7 @@ private fun ClassroomSearchResults(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = stringResource(R.string.classrooms_search_empty),
+                    text = stringResource(Res.string.classrooms_search_empty),
                     style = MiuixTheme.textStyles.body1,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )

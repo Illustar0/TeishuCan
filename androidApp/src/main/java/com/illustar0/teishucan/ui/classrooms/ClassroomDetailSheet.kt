@@ -1,6 +1,5 @@
 package com.illustar0.teishucan.ui.classrooms
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -21,7 +19,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -31,7 +28,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import com.illustar0.teishucan.R
 import com.illustar0.teishucan.domain.ClassroomActivityKind
 import com.illustar0.teishucan.domain.ClassroomItem
 import com.illustar0.teishucan.domain.DefaultScheduleUnits
@@ -40,11 +36,33 @@ import com.illustar0.teishucan.domain.ParsedOccupationActivity
 import com.illustar0.teishucan.domain.ScheduleUnit
 import com.illustar0.teishucan.domain.groupScheduleUnitsByDayPart
 import com.illustar0.teishucan.domain.mergeClassroomOccupations
+import com.illustar0.teishucan.resources.Res
+import com.illustar0.teishucan.resources.classrooms_activity_borrow
+import com.illustar0.teishucan.resources.classrooms_activity_exam
+import com.illustar0.teishucan.resources.classrooms_activity_experiment
+import com.illustar0.teishucan.resources.classrooms_activity_lesson
+import com.illustar0.teishucan.resources.classrooms_activity_other
+import com.illustar0.teishucan.resources.classrooms_activity_schedule_change
+import com.illustar0.teishucan.resources.classrooms_detail_location
+import com.illustar0.teishucan.resources.classrooms_detail_no_occupations
+import com.illustar0.teishucan.resources.classrooms_detail_occupations
+import com.illustar0.teishucan.resources.classrooms_detail_period_free
+import com.illustar0.teishucan.resources.classrooms_detail_period_occupied
+import com.illustar0.teishucan.resources.classrooms_detail_period_overview
+import com.illustar0.teishucan.resources.classrooms_detail_period_selected_free
+import com.illustar0.teishucan.resources.classrooms_occupation_code
+import com.illustar0.teishucan.resources.classrooms_period_short
+import com.illustar0.teishucan.resources.classrooms_status_all_day_free
+import com.illustar0.teishucan.resources.classrooms_teachers_collapse
+import com.illustar0.teishucan.resources.classrooms_teachers_more
+import com.illustar0.teishucan.resources.timetable_time_range
 import com.illustar0.teishucan.ui.component.CopyableDetailRow
 import com.illustar0.teishucan.ui.component.rememberClassTimeFormatter
 import com.illustar0.teishucan.ui.component.rememberLocalizedFormatter
 import com.illustar0.teishucan.ui.component.rememberShownContent
 import com.illustar0.teishucan.ui.component.sheetContentMaxHeight
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.Card
@@ -99,7 +117,7 @@ internal fun ClassroomDetailSheet(
             Card(colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)) {
                 CopyableDetailRow(
                     icon = MiuixIcons.Location,
-                    label = stringResource(R.string.classrooms_detail_location),
+                    label = stringResource(Res.string.classrooms_detail_location),
                     title = locationText,
                     summary = displayed.displayCode.takeIf(String::isNotEmpty),
                     copyLabel = displayed.name,
@@ -108,7 +126,7 @@ internal fun ClassroomDetailSheet(
             }
 
             SmallTitle(
-                text = stringResource(R.string.classrooms_detail_period_overview),
+                text = stringResource(Res.string.classrooms_detail_period_overview),
                 modifier = Modifier.padding(top = ClassroomBrowserDefaults.SheetSectionSpacing),
                 insideMargin = ClassroomBrowserDefaults.SheetTitleMargin,
             )
@@ -124,15 +142,15 @@ internal fun ClassroomDetailSheet(
             }
 
             SmallTitle(
-                text = stringResource(R.string.classrooms_detail_occupations),
+                text = stringResource(Res.string.classrooms_detail_occupations),
                 modifier = Modifier.padding(top = ClassroomBrowserDefaults.SheetSectionSpacing),
                 insideMargin = ClassroomBrowserDefaults.SheetTitleMargin,
             )
             Card(colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)) {
                 if (mergedOccupations.isEmpty()) {
                     BasicComponent(
-                        title = stringResource(R.string.classrooms_status_all_day_free),
-                        summary = stringResource(R.string.classrooms_detail_no_occupations),
+                        title = stringResource(Res.string.classrooms_status_all_day_free),
+                        summary = stringResource(Res.string.classrooms_detail_no_occupations),
                     )
                 } else {
                     mergedOccupations.forEachIndexed { index, occupation ->
@@ -189,11 +207,11 @@ private fun ClassroomPeriodOverviewGrid(
             else -> scheme.onSurfaceContainer
         }
         val stateText = when {
-            isOccupied -> stringResource(R.string.classrooms_detail_period_occupied)
-            isTargeted -> stringResource(R.string.classrooms_detail_period_selected_free)
-            else -> stringResource(R.string.classrooms_detail_period_free)
+            isOccupied -> stringResource(Res.string.classrooms_detail_period_occupied)
+            isTargeted -> stringResource(Res.string.classrooms_detail_period_selected_free)
+            else -> stringResource(Res.string.classrooms_detail_period_free)
         }
-        val periodLabel = stringResource(R.string.classrooms_period_short, unit.label)
+        val periodLabel = stringResource(Res.string.classrooms_period_short, unit.label)
         val formattedStart = startTimeFormatter.format(unit.startTime)
 
         Column(
@@ -238,7 +256,7 @@ private fun MergedOccupationRow(occupation: MergedClassroomOccupation) {
         .map { slot ->
             val start = formatter.format(slot.startTime)
             val end = formatter.format(slot.endTime)
-            stringResource(R.string.timetable_time_range, start, end)
+            stringResource(Res.string.timetable_time_range, start, end)
         }
         .joinToString(TimeSlotJoinSeparator)
     val metaText = formatOccupationMetadata(occupation.activity)
@@ -304,10 +322,9 @@ private fun MergedOccupationRow(occupation: MergedClassroomOccupation) {
 }
 
 @Composable
-@ReadOnlyComposable
 private fun formatOccupationMetadata(activity: ParsedOccupationActivity): String = when {
     activity.isExperimentCode && activity.code.isNotEmpty() -> {
-        stringResource(R.string.classrooms_occupation_code, activity.code)
+        stringResource(Res.string.classrooms_occupation_code, activity.code)
     }
     activity.department.isNotEmpty() && activity.code.isNotEmpty() -> {
         "${activity.department} · ${activity.code}"
@@ -340,9 +357,9 @@ private fun OccupationTeachersLine(
     val currentOnToggle by rememberUpdatedState(onToggleExpand)
     val visibleNames = if (isExpanded) teachers else teachers.take(MaxCollapsedTeachers)
     val actionLabel = if (isExpanded) {
-        stringResource(R.string.classrooms_teachers_collapse)
+        stringResource(Res.string.classrooms_teachers_collapse)
     } else {
-        stringResource(R.string.classrooms_teachers_more, teachers.size)
+        stringResource(Res.string.classrooms_teachers_more, teachers.size)
     }
     val annotated = buildAnnotatedString {
         append(visibleNames.joinToString(TeacherJoinSeparator))
@@ -366,13 +383,12 @@ private fun OccupationTeachersLine(
     )
 }
 
-@get:StringRes
-private val ClassroomActivityKind.labelRes: Int
+private val ClassroomActivityKind.labelRes: StringResource
     get() = when (this) {
-        ClassroomActivityKind.Lesson -> R.string.classrooms_activity_lesson
-        ClassroomActivityKind.Experiment -> R.string.classrooms_activity_experiment
-        ClassroomActivityKind.RoomBorrow -> R.string.classrooms_activity_borrow
-        ClassroomActivityKind.Exam -> R.string.classrooms_activity_exam
-        ClassroomActivityKind.ScheduleChange -> R.string.classrooms_activity_schedule_change
-        ClassroomActivityKind.Other -> R.string.classrooms_activity_other
+        ClassroomActivityKind.Lesson -> Res.string.classrooms_activity_lesson
+        ClassroomActivityKind.Experiment -> Res.string.classrooms_activity_experiment
+        ClassroomActivityKind.RoomBorrow -> Res.string.classrooms_activity_borrow
+        ClassroomActivityKind.Exam -> Res.string.classrooms_activity_exam
+        ClassroomActivityKind.ScheduleChange -> Res.string.classrooms_activity_schedule_change
+        ClassroomActivityKind.Other -> Res.string.classrooms_activity_other
     }

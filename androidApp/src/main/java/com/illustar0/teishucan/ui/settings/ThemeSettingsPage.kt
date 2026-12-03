@@ -1,6 +1,5 @@
 package com.illustar0.teishucan.ui.settings
 
-import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -28,12 +27,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.illustar0.teishucan.R
 import com.illustar0.teishucan.domain.ColorSpec
 import com.illustar0.teishucan.domain.PaletteStyle
 import com.illustar0.teishucan.domain.PredictiveBackAnimation
@@ -41,12 +38,57 @@ import com.illustar0.teishucan.domain.PredictiveBackExitDirection
 import com.illustar0.teishucan.domain.ThemeMode
 import com.illustar0.teishucan.domain.ThemeSettings
 import com.illustar0.teishucan.platform.PlatformCapabilities
+import com.illustar0.teishucan.resources.Res
+import com.illustar0.teishucan.resources.color_spec_2021
+import com.illustar0.teishucan.resources.color_spec_2025
+import com.illustar0.teishucan.resources.navigate_back
+import com.illustar0.teishucan.resources.palette_style_content
+import com.illustar0.teishucan.resources.palette_style_expressive
+import com.illustar0.teishucan.resources.palette_style_fidelity
+import com.illustar0.teishucan.resources.palette_style_fruit_salad
+import com.illustar0.teishucan.resources.palette_style_monochrome
+import com.illustar0.teishucan.resources.palette_style_neutral
+import com.illustar0.teishucan.resources.palette_style_rainbow
+import com.illustar0.teishucan.resources.palette_style_tonal_spot
+import com.illustar0.teishucan.resources.palette_style_vibrant
+import com.illustar0.teishucan.resources.predictive_back_animation_aosp
+import com.illustar0.teishucan.resources.predictive_back_animation_classic
+import com.illustar0.teishucan.resources.predictive_back_animation_miuix
+import com.illustar0.teishucan.resources.predictive_back_animation_none
+import com.illustar0.teishucan.resources.predictive_back_animation_scale
+import com.illustar0.teishucan.resources.predictive_back_exit_direction_always_left
+import com.illustar0.teishucan.resources.predictive_back_exit_direction_always_right
+import com.illustar0.teishucan.resources.predictive_back_exit_direction_follow_gesture
+import com.illustar0.teishucan.resources.settings_theme
+import com.illustar0.teishucan.resources.settings_theme_blur
+import com.illustar0.teishucan.resources.settings_theme_blur_summary
+import com.illustar0.teishucan.resources.settings_theme_color_spec
+import com.illustar0.teishucan.resources.settings_theme_color_spec_only_2021
+import com.illustar0.teishucan.resources.settings_theme_floating_navigation_bar
+import com.illustar0.teishucan.resources.settings_theme_floating_navigation_bar_summary
+import com.illustar0.teishucan.resources.settings_theme_follow_system
+import com.illustar0.teishucan.resources.settings_theme_liquid_glass
+import com.illustar0.teishucan.resources.settings_theme_liquid_glass_summary
+import com.illustar0.teishucan.resources.settings_theme_monet
+import com.illustar0.teishucan.resources.settings_theme_monet_summary
+import com.illustar0.teishucan.resources.settings_theme_palette_style
+import com.illustar0.teishucan.resources.settings_theme_predictive_back
+import com.illustar0.teishucan.resources.settings_theme_predictive_back_exit_direction
+import com.illustar0.teishucan.resources.settings_theme_section_color
+import com.illustar0.teishucan.resources.settings_theme_section_display
+import com.illustar0.teishucan.resources.settings_theme_seed_color
+import com.illustar0.teishucan.resources.settings_theme_wallpaper_color
+import com.illustar0.teishucan.resources.settings_theme_wallpaper_color_summary
+import com.illustar0.teishucan.resources.theme_mode_dark
+import com.illustar0.teishucan.resources.theme_mode_light
 import com.illustar0.teishucan.ui.component.SeedColorPicker
 import com.illustar0.teishucan.ui.theme.BlurredBar
 import com.illustar0.teishucan.ui.theme.CardSpacing
 import com.illustar0.teishucan.ui.theme.TeishuCanTheme
 import com.illustar0.teishucan.ui.theme.blurSource
 import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -97,13 +139,13 @@ fun ThemeSettingsPage(
         topBar = {
             BlurredBar(backdrop) { containerColor ->
                 TopAppBar(
-                    title = stringResource(R.string.settings_theme),
+                    title = stringResource(Res.string.settings_theme),
                     color = containerColor,
                     navigationIcon = {
                         IconButton(onClick = onBack) {
                             Icon(
                                 imageVector = MiuixIcons.Back,
-                                contentDescription = stringResource(R.string.navigate_back),
+                                contentDescription = stringResource(Res.string.navigate_back),
                                 tint = MiuixTheme.colorScheme.onBackground,
                             )
                         }
@@ -148,7 +190,7 @@ private fun ThemeSettingsContent(
         )
         Card(modifier = Modifier.padding(horizontal = CardSpacing)) {
             SwitchPreference(
-                title = stringResource(R.string.settings_theme_follow_system),
+                title = stringResource(Res.string.settings_theme_follow_system),
                 checked = settings.mode == ThemeMode.System,
                 onCheckedChange = { followSystem ->
                     val nextMode = when {
@@ -162,7 +204,7 @@ private fun ThemeSettingsContent(
         }
 
         SmallTitle(
-            text = stringResource(R.string.settings_theme_section_color),
+            text = stringResource(Res.string.settings_theme_section_color),
             modifier = Modifier.padding(top = SectionTopPadding),
         )
         Card(modifier = Modifier.padding(horizontal = CardSpacing)) {
@@ -175,7 +217,7 @@ private fun ThemeSettingsContent(
         ) {
             Column {
                 SmallTitle(
-                    text = stringResource(R.string.settings_theme_seed_color),
+                    text = stringResource(Res.string.settings_theme_seed_color),
                     modifier = Modifier.padding(top = SectionTopPadding),
                 )
                 Card(modifier = Modifier.padding(horizontal = CardSpacing)) {
@@ -188,28 +230,28 @@ private fun ThemeSettingsContent(
         }
 
         SmallTitle(
-            text = stringResource(R.string.settings_theme_section_display),
+            text = stringResource(Res.string.settings_theme_section_display),
             modifier = Modifier.padding(top = SectionTopPadding),
         )
         Card(modifier = Modifier.padding(horizontal = CardSpacing)) {
             if (PlatformCapabilities.isShaderEffectSupported) {
                 SwitchPreference(
-                    title = stringResource(R.string.settings_theme_blur),
-                    summary = stringResource(R.string.settings_theme_blur_summary),
+                    title = stringResource(Res.string.settings_theme_blur),
+                    summary = stringResource(Res.string.settings_theme_blur_summary),
                     checked = settings.isBlurEnabled,
                     onCheckedChange = { isEnabled -> onUpdate { it.copy(isBlurEnabled = isEnabled) } },
                 )
             }
             SwitchPreference(
-                title = stringResource(R.string.settings_theme_floating_navigation_bar),
-                summary = stringResource(R.string.settings_theme_floating_navigation_bar_summary),
+                title = stringResource(Res.string.settings_theme_floating_navigation_bar),
+                summary = stringResource(Res.string.settings_theme_floating_navigation_bar_summary),
                 checked = settings.isFloatingNavigationBarEnabled,
                 onCheckedChange = { isEnabled -> onUpdate { it.copy(isFloatingNavigationBarEnabled = isEnabled) } },
             )
             if (PlatformCapabilities.isShaderEffectSupported) {
                 SwitchPreference(
-                    title = stringResource(R.string.settings_theme_liquid_glass),
-                    summary = stringResource(R.string.settings_theme_liquid_glass_summary),
+                    title = stringResource(Res.string.settings_theme_liquid_glass),
+                    summary = stringResource(Res.string.settings_theme_liquid_glass_summary),
                     checked = settings.isLiquidGlassEnabled,
                     onCheckedChange = { isEnabled -> onUpdate { it.copy(isLiquidGlassEnabled = isEnabled) } },
                 )
@@ -236,7 +278,7 @@ private fun ThemeModePreviewSelector(
         horizontalArrangement = Arrangement.spacedBy(PreviewGridGap),
     ) {
         ThemeModePreviewOption(
-            label = stringResource(R.string.theme_mode_light),
+            label = stringResource(Res.string.theme_mode_light),
             isDarkScene = false,
             isSelected = !isDarkSelected,
             modifier = Modifier.weight(1f),
@@ -246,7 +288,7 @@ private fun ThemeModePreviewSelector(
             },
         )
         ThemeModePreviewOption(
-            label = stringResource(R.string.theme_mode_dark),
+            label = stringResource(Res.string.theme_mode_dark),
             isDarkScene = true,
             isSelected = isDarkSelected,
             modifier = Modifier.weight(1f),
@@ -367,7 +409,7 @@ private fun ColumnScope.PredictiveBackPreferences(
     onUpdate: ((ThemeSettings) -> ThemeSettings) -> Unit,
 ) {
     OverlayDropdownPreference(
-        title = stringResource(R.string.settings_theme_predictive_back),
+        title = stringResource(Res.string.settings_theme_predictive_back),
         items = PredictiveBackAnimation.entries.map { stringResource(it.labelRes) },
         selectedIndex = settings.predictiveBackAnimation.ordinal,
         onSelectedIndexChange = { index ->
@@ -376,7 +418,7 @@ private fun ColumnScope.PredictiveBackPreferences(
     )
     AnimatedVisibility(visible = settings.predictiveBackAnimation == PredictiveBackAnimation.Scale) {
         OverlayDropdownPreference(
-            title = stringResource(R.string.settings_theme_predictive_back_exit_direction),
+            title = stringResource(Res.string.settings_theme_predictive_back_exit_direction),
             items = PredictiveBackExitDirection.entries.map { stringResource(it.labelRes) },
             selectedIndex = settings.predictiveBackExitDirection.ordinal,
             onSelectedIndexChange = { index ->
@@ -392,8 +434,8 @@ private fun ColumnScope.MonetPreferences(
     onUpdate: ((ThemeSettings) -> ThemeSettings) -> Unit,
 ) {
     SwitchPreference(
-        title = stringResource(R.string.settings_theme_monet),
-        summary = stringResource(R.string.settings_theme_monet_summary),
+        title = stringResource(Res.string.settings_theme_monet),
+        summary = stringResource(Res.string.settings_theme_monet_summary),
         checked = settings.isMonetEnabled,
         onCheckedChange = { isEnabled -> onUpdate { it.copy(isMonetEnabled = isEnabled) } },
     )
@@ -401,14 +443,14 @@ private fun ColumnScope.MonetPreferences(
         Column {
             if (PlatformCapabilities.isWallpaperColorSupported) {
                 SwitchPreference(
-                    title = stringResource(R.string.settings_theme_wallpaper_color),
-                    summary = stringResource(R.string.settings_theme_wallpaper_color_summary),
+                    title = stringResource(Res.string.settings_theme_wallpaper_color),
+                    summary = stringResource(Res.string.settings_theme_wallpaper_color_summary),
                     checked = settings.isWallpaperColorEnabled,
                     onCheckedChange = { isEnabled -> onUpdate { it.copy(isWallpaperColorEnabled = isEnabled) } },
                 )
             }
             OverlayDropdownPreference(
-                title = stringResource(R.string.settings_theme_palette_style),
+                title = stringResource(Res.string.settings_theme_palette_style),
                 items = PaletteStyle.entries.map { stringResource(it.labelRes) },
                 selectedIndex = settings.paletteStyle.ordinal,
                 onSelectedIndexChange = { index ->
@@ -428,8 +470,8 @@ private fun ColorSpecPreference(
     val isChoiceAvailable = settings.paletteStyle.supportsSpec2025
     val specs = if (isChoiceAvailable) ColorSpec.entries else listOf(ColorSpec.Spec2021)
     OverlayDropdownPreference(
-        title = stringResource(R.string.settings_theme_color_spec),
-        summary = if (isChoiceAvailable) null else stringResource(R.string.settings_theme_color_spec_only_2021),
+        title = stringResource(Res.string.settings_theme_color_spec),
+        summary = if (isChoiceAvailable) null else stringResource(Res.string.settings_theme_color_spec_only_2021),
         items = specs.map { stringResource(it.labelRes) },
         selectedIndex = specs.indexOf(settings.effectiveColorSpec),
         enabled = isChoiceAvailable,
@@ -437,43 +479,39 @@ private fun ColorSpecPreference(
     )
 }
 
-@get:StringRes
-private val PaletteStyle.labelRes: Int
+private val PaletteStyle.labelRes: StringResource
     get() = when (this) {
-        PaletteStyle.TonalSpot -> R.string.palette_style_tonal_spot
-        PaletteStyle.Neutral -> R.string.palette_style_neutral
-        PaletteStyle.Vibrant -> R.string.palette_style_vibrant
-        PaletteStyle.Expressive -> R.string.palette_style_expressive
-        PaletteStyle.Rainbow -> R.string.palette_style_rainbow
-        PaletteStyle.FruitSalad -> R.string.palette_style_fruit_salad
-        PaletteStyle.Monochrome -> R.string.palette_style_monochrome
-        PaletteStyle.Fidelity -> R.string.palette_style_fidelity
-        PaletteStyle.Content -> R.string.palette_style_content
+        PaletteStyle.TonalSpot -> Res.string.palette_style_tonal_spot
+        PaletteStyle.Neutral -> Res.string.palette_style_neutral
+        PaletteStyle.Vibrant -> Res.string.palette_style_vibrant
+        PaletteStyle.Expressive -> Res.string.palette_style_expressive
+        PaletteStyle.Rainbow -> Res.string.palette_style_rainbow
+        PaletteStyle.FruitSalad -> Res.string.palette_style_fruit_salad
+        PaletteStyle.Monochrome -> Res.string.palette_style_monochrome
+        PaletteStyle.Fidelity -> Res.string.palette_style_fidelity
+        PaletteStyle.Content -> Res.string.palette_style_content
     }
 
-@get:StringRes
-private val ColorSpec.labelRes: Int
+private val ColorSpec.labelRes: StringResource
     get() = when (this) {
-        ColorSpec.Spec2021 -> R.string.color_spec_2021
-        ColorSpec.Spec2025 -> R.string.color_spec_2025
+        ColorSpec.Spec2021 -> Res.string.color_spec_2021
+        ColorSpec.Spec2025 -> Res.string.color_spec_2025
     }
 
-@get:StringRes
-private val PredictiveBackAnimation.labelRes: Int
+private val PredictiveBackAnimation.labelRes: StringResource
     get() = when (this) {
-        PredictiveBackAnimation.None -> R.string.predictive_back_animation_none
-        PredictiveBackAnimation.Aosp -> R.string.predictive_back_animation_aosp
-        PredictiveBackAnimation.Miuix -> R.string.predictive_back_animation_miuix
-        PredictiveBackAnimation.Scale -> R.string.predictive_back_animation_scale
-        PredictiveBackAnimation.Classic -> R.string.predictive_back_animation_classic
+        PredictiveBackAnimation.None -> Res.string.predictive_back_animation_none
+        PredictiveBackAnimation.Aosp -> Res.string.predictive_back_animation_aosp
+        PredictiveBackAnimation.Miuix -> Res.string.predictive_back_animation_miuix
+        PredictiveBackAnimation.Scale -> Res.string.predictive_back_animation_scale
+        PredictiveBackAnimation.Classic -> Res.string.predictive_back_animation_classic
     }
 
-@get:StringRes
-private val PredictiveBackExitDirection.labelRes: Int
+private val PredictiveBackExitDirection.labelRes: StringResource
     get() = when (this) {
-        PredictiveBackExitDirection.FollowGesture -> R.string.predictive_back_exit_direction_follow_gesture
-        PredictiveBackExitDirection.AlwaysRight -> R.string.predictive_back_exit_direction_always_right
-        PredictiveBackExitDirection.AlwaysLeft -> R.string.predictive_back_exit_direction_always_left
+        PredictiveBackExitDirection.FollowGesture -> Res.string.predictive_back_exit_direction_follow_gesture
+        PredictiveBackExitDirection.AlwaysRight -> Res.string.predictive_back_exit_direction_always_right
+        PredictiveBackExitDirection.AlwaysLeft -> Res.string.predictive_back_exit_direction_always_left
     }
 
 @Preview(showBackground = true)

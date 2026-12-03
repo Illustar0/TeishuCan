@@ -19,7 +19,6 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,15 +30,44 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.illustar0.teishucan.R
 import com.illustar0.teishucan.domain.DeviceCalendar
 import com.illustar0.teishucan.domain.SeedColor
 import com.illustar0.teishucan.domain.SyncedCalendarStatus
 import com.illustar0.teishucan.domain.TimetableExportReminder
 import com.illustar0.teishucan.domain.TimetableExportSettings
+import com.illustar0.teishucan.resources.Res
+import com.illustar0.teishucan.resources.destination_timetable
+import com.illustar0.teishucan.resources.electricity_meter_close
+import com.illustar0.teishucan.resources.electricity_meter_save
+import com.illustar0.teishucan.resources.navigate_back
+import com.illustar0.teishucan.resources.settings_class_reminder_permissions_section
+import com.illustar0.teishucan.resources.timetable_export_calendar_color
+import com.illustar0.teishucan.resources.timetable_export_calendar_import_button
+import com.illustar0.teishucan.resources.timetable_export_calendar_name
+import com.illustar0.teishucan.resources.timetable_export_calendar_update_button
+import com.illustar0.teishucan.resources.timetable_export_custom_calendar
+import com.illustar0.teishucan.resources.timetable_export_custom_calendar_settings
+import com.illustar0.teishucan.resources.timetable_export_custom_calendar_summary
+import com.illustar0.teishucan.resources.timetable_export_ics_button
+import com.illustar0.teishucan.resources.timetable_export_local_account_summary
+import com.illustar0.teishucan.resources.timetable_export_only_pinned
+import com.illustar0.teishucan.resources.timetable_export_permission_summary
+import com.illustar0.teishucan.resources.timetable_export_permission_title
+import com.illustar0.teishucan.resources.timetable_export_pick_device_calendar
+import com.illustar0.teishucan.resources.timetable_export_pick_device_calendar_summary
+import com.illustar0.teishucan.resources.timetable_export_reminder
+import com.illustar0.teishucan.resources.timetable_export_reminder_minutes
+import com.illustar0.teishucan.resources.timetable_export_reminder_none
+import com.illustar0.teishucan.resources.timetable_export_remove_button
+import com.illustar0.teishucan.resources.timetable_export_remove_confirm_action
+import com.illustar0.teishucan.resources.timetable_export_remove_confirm_summary
+import com.illustar0.teishucan.resources.timetable_export_remove_confirm_title
+import com.illustar0.teishucan.resources.timetable_export_scope_summary
+import com.illustar0.teishucan.resources.timetable_export_synced_summary
+import com.illustar0.teishucan.resources.timetable_export_target_calendar
+import com.illustar0.teishucan.resources.timetable_export_title
 import com.illustar0.teishucan.ui.component.DestructiveConfirmDialog
 import com.illustar0.teishucan.ui.component.SeedColorPicker
 import com.illustar0.teishucan.ui.component.SheetActionButton
@@ -49,6 +77,7 @@ import com.illustar0.teishucan.ui.component.sheetContentMaxHeight
 import com.illustar0.teishucan.ui.theme.ActionButtonSpacing
 import com.illustar0.teishucan.ui.theme.CardSpacing
 import com.illustar0.teishucan.ui.theme.color
+import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -140,27 +169,27 @@ internal fun TimetableExportSheet(
     val draft = shownSheet.value ?: return
     var isRemoveConfirmVisible by remember { mutableStateOf(false) }
 
-    val defaultCalendarName = stringResource(R.string.destination_timetable)
+    val defaultCalendarName = stringResource(Res.string.destination_timetable)
     val resolvedCustomName = exportState.settings.resolvedCustomCalendarName(defaultCalendarName)
     val isMainPage = draft.page == ExportSheetPage.Main
 
     OverlayBottomSheet(
         show = sheetState != null,
         title = stringResource(
-            if (isMainPage) R.string.timetable_export_title else R.string.timetable_export_custom_calendar,
+            if (isMainPage) Res.string.timetable_export_title else Res.string.timetable_export_custom_calendar,
         ),
         startAction = {
             if (isMainPage) {
                 SheetActionButton(
                     icon = MiuixIcons.Close,
-                    contentDescription = stringResource(R.string.electricity_meter_close),
+                    contentDescription = stringResource(Res.string.electricity_meter_close),
                     enabled = !exportState.isBusy,
                     onClick = callbacks.onDismissRequest,
                 )
             } else {
                 SheetActionButton(
                     icon = MiuixIcons.Back,
-                    contentDescription = stringResource(R.string.navigate_back),
+                    contentDescription = stringResource(Res.string.navigate_back),
                     onClick = {
                         focusManager.clearFocus()
                         draft.page = ExportSheetPage.Main
@@ -172,7 +201,7 @@ internal fun TimetableExportSheet(
             if (!isMainPage) {
                 SheetActionButton(
                     icon = MiuixIcons.Ok,
-                    contentDescription = stringResource(R.string.electricity_meter_save),
+                    contentDescription = stringResource(Res.string.electricity_meter_save),
                     enabled = draft.canSaveCustomCalendar,
                     onClick = {
                         focusManager.clearFocus()
@@ -223,13 +252,13 @@ internal fun TimetableExportSheet(
     val synced = exportState.syncedStatus
     DestructiveConfirmDialog(
         show = isRemoveConfirmVisible && synced != null,
-        title = stringResource(R.string.timetable_export_remove_confirm_title),
+        title = stringResource(Res.string.timetable_export_remove_confirm_title),
         summary = stringResource(
-            R.string.timetable_export_remove_confirm_summary,
+            Res.string.timetable_export_remove_confirm_summary,
             synced?.calendarName.orEmpty().ifEmpty { resolvedCustomName },
             synced?.eventCount ?: 0,
         ),
-        confirmText = stringResource(R.string.timetable_export_remove_confirm_action),
+        confirmText = stringResource(Res.string.timetable_export_remove_confirm_action),
         onConfirm = callbacks.onRemoveSyncedEvents,
         onDismissRequest = { isRemoveConfirmVisible = false },
     )
@@ -259,13 +288,13 @@ private fun ExportMainContent(
         AnimatedVisibility(visible = exportState.isSystemCalendarSupported && exportState.isPermissionDenied) {
             Column(modifier = Modifier.padding(bottom = CardSpacing)) {
                 SmallTitle(
-                    text = stringResource(R.string.settings_class_reminder_permissions_section),
+                    text = stringResource(Res.string.settings_class_reminder_permissions_section),
                     insideMargin = SheetSectionMargin,
                 )
                 Card(colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)) {
                     ArrowPreference(
-                        title = stringResource(R.string.timetable_export_permission_title),
-                        summary = stringResource(R.string.timetable_export_permission_summary),
+                        title = stringResource(Res.string.timetable_export_permission_title),
+                        summary = stringResource(Res.string.timetable_export_permission_summary),
                         onClick = callbacks.onFixCalendarPermission,
                     )
                 }
@@ -283,7 +312,7 @@ private fun ExportMainContent(
             }
             AnimatedVisibility(visible = !exportState.isSystemCalendarSupported || isCustomSelected) {
                 ArrowPreference(
-                    title = stringResource(R.string.timetable_export_custom_calendar_settings),
+                    title = stringResource(Res.string.timetable_export_custom_calendar_settings),
                     enabled = !exportState.isBusy,
                     endActions = {
                         Row(
@@ -309,7 +338,7 @@ private fun ExportMainContent(
                 )
             }
             OverlayDropdownPreference(
-                title = stringResource(R.string.timetable_export_reminder),
+                title = stringResource(Res.string.timetable_export_reminder),
                 items = TimetableExportReminder.entries.map { reminderLabel(it) },
                 selectedIndex = settings.reminder.ordinal,
                 enabled = !exportState.isBusy,
@@ -318,7 +347,7 @@ private fun ExportMainContent(
                 },
             )
             SwitchPreference(
-                title = stringResource(R.string.timetable_export_only_pinned),
+                title = stringResource(Res.string.timetable_export_only_pinned),
                 summary = scopeOrSyncedSummary(
                     termLabel = termLabel,
                     lessonCount = lessonCount,
@@ -338,7 +367,7 @@ private fun ExportMainContent(
             horizontalArrangement = Arrangement.spacedBy(ActionButtonSpacing),
         ) {
             TextButton(
-                text = stringResource(R.string.timetable_export_ics_button),
+                text = stringResource(Res.string.timetable_export_ics_button),
                 onClick = callbacks.onExportIcs,
                 modifier = Modifier.weight(1f),
                 enabled = canExport,
@@ -352,9 +381,9 @@ private fun ExportMainContent(
                 TextButton(
                     text = stringResource(
                         if (exportState.syncedStatus != null) {
-                            R.string.timetable_export_calendar_update_button
+                            Res.string.timetable_export_calendar_update_button
                         } else {
-                            R.string.timetable_export_calendar_import_button
+                            Res.string.timetable_export_calendar_import_button
                         },
                     ),
                     onClick = callbacks.onSyncCalendar,
@@ -367,7 +396,7 @@ private fun ExportMainContent(
 
         if (exportState.isSystemCalendarSupported && exportState.syncedStatus != null) {
             TextButton(
-                text = stringResource(R.string.timetable_export_remove_button),
+                text = stringResource(Res.string.timetable_export_remove_button),
                 onClick = onRequestRemoveConfirm,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -386,11 +415,11 @@ private fun TargetCalendarDropdown(
     onTargetCalendarSelect: (String?) -> Unit,
     onRequestCalendarPermission: () -> Unit,
 ) {
-    val customLabel = stringResource(R.string.timetable_export_custom_calendar)
-    val customSummary = stringResource(R.string.timetable_export_custom_calendar_summary)
-    val localAccountSummary = stringResource(R.string.timetable_export_local_account_summary)
-    val pickExistingLabel = stringResource(R.string.timetable_export_pick_device_calendar)
-    val pickExistingSummary = stringResource(R.string.timetable_export_pick_device_calendar_summary)
+    val customLabel = stringResource(Res.string.timetable_export_custom_calendar)
+    val customSummary = stringResource(Res.string.timetable_export_custom_calendar_summary)
+    val localAccountSummary = stringResource(Res.string.timetable_export_local_account_summary)
+    val pickExistingLabel = stringResource(Res.string.timetable_export_pick_device_calendar)
+    val pickExistingSummary = stringResource(Res.string.timetable_export_pick_device_calendar_summary)
 
     val dropdownItems = buildList {
         add(
@@ -432,7 +461,7 @@ private fun TargetCalendarDropdown(
 
     OverlayDropdownPreference(
         entry = DropdownEntry(items = dropdownItems),
-        title = stringResource(R.string.timetable_export_target_calendar),
+        title = stringResource(Res.string.timetable_export_target_calendar),
         summary = summaryText,
         enabled = !exportState.isBusy,
     )
@@ -449,11 +478,11 @@ private fun CustomCalendarForm(draft: TimetableExportSheetState) {
         TextField(
             state = draft.customName,
             modifier = Modifier.fillMaxWidth(),
-            label = stringResource(R.string.timetable_export_calendar_name),
+            label = stringResource(Res.string.timetable_export_calendar_name),
             lineLimits = TextFieldLineLimits.SingleLine,
         )
         SmallTitle(
-            text = stringResource(R.string.timetable_export_calendar_color),
+            text = stringResource(Res.string.timetable_export_calendar_color),
             modifier = Modifier.padding(top = CardSpacing),
             insideMargin = SheetSectionMargin,
         )
@@ -467,14 +496,12 @@ private fun CustomCalendarForm(draft: TimetableExportSheetState) {
 }
 
 @Composable
-@ReadOnlyComposable
 private fun reminderLabel(reminder: TimetableExportReminder): String =
     reminder.minutes?.let { minutes ->
-        stringResource(R.string.timetable_export_reminder_minutes, minutes)
-    } ?: stringResource(R.string.timetable_export_reminder_none)
+        stringResource(Res.string.timetable_export_reminder_minutes, minutes)
+    } ?: stringResource(Res.string.timetable_export_reminder_none)
 
 @Composable
-@ReadOnlyComposable
 private fun scopeOrSyncedSummary(
     termLabel: String,
     lessonCount: Int,
@@ -482,10 +509,10 @@ private fun scopeOrSyncedSummary(
     syncedStatus: SyncedCalendarStatus?,
 ): String = if (syncedStatus != null) {
     stringResource(
-        R.string.timetable_export_synced_summary,
+        Res.string.timetable_export_synced_summary,
         syncedStatus.calendarName.ifEmpty { resolvedCustomName },
         lessonCount,
     )
 } else {
-    stringResource(R.string.timetable_export_scope_summary, termLabel, lessonCount)
+    stringResource(Res.string.timetable_export_scope_summary, termLabel, lessonCount)
 }

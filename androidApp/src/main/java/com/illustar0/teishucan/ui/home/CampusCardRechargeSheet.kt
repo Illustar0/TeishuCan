@@ -12,12 +12,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.illustar0.teishucan.R
 import com.illustar0.teishucan.domain.PaymentChannel
 import com.illustar0.teishucan.domain.RechargeOrder
+import com.illustar0.teishucan.resources.Res
+import com.illustar0.teishucan.resources.campus_card_recharge_amount
+import com.illustar0.teishucan.resources.campus_card_recharge_channel_title
+import com.illustar0.teishucan.resources.campus_card_recharge_failed
+import com.illustar0.teishucan.resources.campus_card_recharge_next
+import com.illustar0.teishucan.resources.campus_card_recharge_notice
+import com.illustar0.teishucan.resources.electricity_meter_close
+import com.illustar0.teishucan.resources.electricity_recharge
+import com.illustar0.teishucan.resources.electricity_recharge_amount
+import com.illustar0.teishucan.resources.electricity_recharge_balance
+import com.illustar0.teishucan.resources.electricity_recharge_submitting
+import com.illustar0.teishucan.resources.home_not_fetched
+import com.illustar0.teishucan.resources.navigate_back
 import com.illustar0.teishucan.ui.component.LoadingButton
 import com.illustar0.teishucan.ui.component.RechargeAmountInput
 import com.illustar0.teishucan.ui.component.SheetActionButton
@@ -26,6 +37,7 @@ import com.illustar0.teishucan.ui.component.pageSlide
 import com.illustar0.teishucan.ui.component.rememberShownContent
 import com.illustar0.teishucan.ui.component.tryOpenUri
 import com.illustar0.zzu.Decimal
+import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -56,20 +68,20 @@ fun CampusCardRechargeSheet(
     OverlayBottomSheet(
         show = draft != null,
         title = stringResource(
-            if (shown.order == null) R.string.electricity_recharge else R.string.campus_card_recharge_channel_title,
+            if (shown.order == null) Res.string.electricity_recharge else Res.string.campus_card_recharge_channel_title,
         ),
         startAction = {
             if (shown.order == null) {
                 SheetActionButton(
                     icon = MiuixIcons.Close,
-                    contentDescription = stringResource(R.string.electricity_meter_close),
+                    contentDescription = stringResource(Res.string.electricity_meter_close),
                     enabled = !shown.isSubmitting,
                     onClick = onDismissRequest,
                 )
             } else {
                 SheetActionButton(
                     icon = MiuixIcons.Back,
-                    contentDescription = stringResource(R.string.navigate_back),
+                    contentDescription = stringResource(Res.string.navigate_back),
                     onClick = {
                         shown.hasFailed = false
                         shown.order = null
@@ -120,7 +132,7 @@ private fun RechargeAmountPage(
         TextField(
             state = state.amount,
             modifier = Modifier.fillMaxWidth(),
-            label = stringResource(R.string.electricity_recharge_amount),
+            label = stringResource(Res.string.electricity_recharge_amount),
             enabled = !state.isSubmitting,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             lineLimits = TextFieldLineLimits.SingleLine,
@@ -128,20 +140,20 @@ private fun RechargeAmountPage(
         )
         RechargeHelperText(
             stringResource(
-                R.string.electricity_recharge_balance,
-                campusCardBalanceYuan?.let(::formatYuan) ?: stringResource(R.string.home_not_fetched),
+                Res.string.electricity_recharge_balance,
+                campusCardBalanceYuan?.let(::formatYuan) ?: stringResource(Res.string.home_not_fetched),
             ),
         )
         if (state.hasFailed) {
             RechargeFailureText(state.failureReason)
         }
-        RechargeHelperText(stringResource(R.string.campus_card_recharge_notice))
+        RechargeHelperText(stringResource(Res.string.campus_card_recharge_notice))
         LoadingButton(
             text = stringResource(
                 if (state.isSubmitting) {
-                    R.string.electricity_recharge_submitting
+                    Res.string.electricity_recharge_submitting
                 } else {
-                    R.string.campus_card_recharge_next
+                    Res.string.campus_card_recharge_next
                 },
             ),
             isLoading = state.isSubmitting,
@@ -166,7 +178,7 @@ private fun PaymentChannelPage(
     Column {
         Card(colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)) {
             BasicComponent(
-                title = stringResource(R.string.campus_card_recharge_amount),
+                title = stringResource(Res.string.campus_card_recharge_amount),
                 endActions = {
                     Text(
                         text = formatYuan(order.amountYuan),
@@ -213,7 +225,7 @@ private fun RechargeHelperText(text: String) {
 @Composable
 private fun RechargeFailureText(reason: String?) {
     Text(
-        text = reason ?: stringResource(R.string.campus_card_recharge_failed),
+        text = reason ?: stringResource(Res.string.campus_card_recharge_failed),
         modifier = Modifier.padding(RechargeHelperTextPadding),
         style = MiuixTheme.textStyles.footnote1,
         color = MiuixTheme.colorScheme.error,

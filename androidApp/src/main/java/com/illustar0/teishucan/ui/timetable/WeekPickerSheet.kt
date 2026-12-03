@@ -18,18 +18,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.illustar0.teishucan.R
 import com.illustar0.teishucan.domain.TimetableWeek
+import com.illustar0.teishucan.resources.Res
+import com.illustar0.teishucan.resources.timetable_current_week
+import com.illustar0.teishucan.resources.timetable_select_week
+import com.illustar0.teishucan.resources.timetable_week_number
 import com.illustar0.teishucan.ui.theme.CardSpacing
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.number
+import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
@@ -68,7 +71,7 @@ internal fun WeekPickerSheet(
 
     OverlayBottomSheet(
         show = show && weeks.isNotEmpty(),
-        title = stringResource(R.string.timetable_select_week),
+        title = stringResource(Res.string.timetable_select_week),
         onDismissRequest = onDismissRequest,
     ) {
         Column(
@@ -122,11 +125,11 @@ private fun WeekPickerCell(
     modifier: Modifier = Modifier,
 ) {
     val scheme = MiuixTheme.colorScheme
-    val weekTitle = stringResource(R.string.timetable_week_number, week.number)
+    val weekTitle = stringResource(Res.string.timetable_week_number, week.number)
     val compactRange = remember(week) {
         formatCompactWeekRange(start = week.dates.first(), end = week.dates.last())
     }
-    val currentWeekTag = stringResource(R.string.timetable_current_week)
+    val currentWeekTag = stringResource(Res.string.timetable_current_week)
     val containerColor = if (isCurrent) scheme.primary else scheme.surfaceContainer
     val titleColor = if (isCurrent) scheme.onPrimary else scheme.onSurfaceContainer
     val rangeColor = if (isCurrent) {

@@ -25,7 +25,6 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -37,7 +36,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
-import com.illustar0.teishucan.R
 import com.illustar0.teishucan.domain.ConflictChoice
 import com.illustar0.teishucan.domain.DefaultScheduleUnits
 import com.illustar0.teishucan.domain.ScheduleUnit
@@ -45,12 +43,16 @@ import com.illustar0.teishucan.domain.TimetableEntry
 import com.illustar0.teishucan.domain.TimetableWeek
 import com.illustar0.teishucan.domain.frontIn
 import com.illustar0.teishucan.domain.labelOf
+import com.illustar0.teishucan.resources.Res
+import com.illustar0.teishucan.resources.timetable_entry_conflict_position
+import com.illustar0.teishucan.resources.timetable_entry_position
 import com.illustar0.teishucan.ui.component.animation.CalmMotion
 import com.illustar0.teishucan.ui.component.animation.FrameTransition
 import com.illustar0.teishucan.ui.component.animation.rememberFrameTransition
 import kotlin.math.roundToInt
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
@@ -299,9 +301,9 @@ private fun EntryCell(
         val dayName = localizedDayName(entry.day, DayNameStyle.Full)
         val conflictCount = card.stack.entries.size
         val position = if (conflictCount > 1) {
-            stringResource(R.string.timetable_entry_conflict_position, dayName, startPeriodLabel, conflictCount)
+            stringResource(Res.string.timetable_entry_conflict_position, dayName, startPeriodLabel, conflictCount)
         } else {
-            stringResource(R.string.timetable_entry_position, dayName, startPeriodLabel)
+            stringResource(Res.string.timetable_entry_position, dayName, startPeriodLabel)
         }
         Modifier.semantics(mergeDescendants = true) { stateDescription = position }
     } else {

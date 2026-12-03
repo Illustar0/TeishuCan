@@ -10,12 +10,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
-import androidx.compose.ui.res.stringResource
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.os.LocaleListCompat
 import com.illustar0.teishucan.BuildConfig
-import com.illustar0.teishucan.R
+import com.illustar0.teishucan.resources.Res
+import com.illustar0.teishucan.resources.app_name
 import com.illustar0.teishucan.ui.settings.AppLanguage
+import org.jetbrains.compose.resources.stringResource
 
 internal fun currentPlatformAppBuildInfo(): AppBuildInfo = AppBuildInfo(
     versionName = BuildConfig.VERSION_NAME,
@@ -39,5 +40,5 @@ internal fun PlatformAppIcon(modifier: Modifier = Modifier) {
     val icon = remember(context) {
         context.packageManager.getApplicationIcon(context.packageName).toBitmap().asImageBitmap()
     }
-    Image(bitmap = icon, contentDescription = stringResource(R.string.app_name), modifier = modifier)
+    Image(bitmap = icon, contentDescription = stringResource(Res.string.app_name), modifier = modifier)
 }

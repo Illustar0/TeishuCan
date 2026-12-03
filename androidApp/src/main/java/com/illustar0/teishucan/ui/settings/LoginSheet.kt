@@ -27,7 +27,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalAutofillManager
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.password
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.sensitiveContent
@@ -36,8 +35,31 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.withResumed
-import com.illustar0.teishucan.R
 import com.illustar0.teishucan.platform.PasswordCredentialData
+import com.illustar0.teishucan.resources.Res
+import com.illustar0.teishucan.resources.electricity_meter_close
+import com.illustar0.teishucan.resources.login_account
+import com.illustar0.teishucan.resources.login_cas_notice
+import com.illustar0.teishucan.resources.login_credentials_notice
+import com.illustar0.teishucan.resources.login_password
+import com.illustar0.teishucan.resources.login_submitting
+import com.illustar0.teishucan.resources.login_use_saved_password
+import com.illustar0.teishucan.resources.mfa_code
+import com.illustar0.teishucan.resources.mfa_code_destination
+import com.illustar0.teishucan.resources.mfa_code_destination_phone
+import com.illustar0.teishucan.resources.mfa_code_sent
+import com.illustar0.teishucan.resources.mfa_code_sent_phone
+import com.illustar0.teishucan.resources.mfa_resend
+import com.illustar0.teishucan.resources.mfa_resend_countdown
+import com.illustar0.teishucan.resources.mfa_send
+import com.illustar0.teishucan.resources.mfa_sending
+import com.illustar0.teishucan.resources.mfa_title
+import com.illustar0.teishucan.resources.mfa_trust_device
+import com.illustar0.teishucan.resources.mfa_trust_device_summary
+import com.illustar0.teishucan.resources.mfa_verify
+import com.illustar0.teishucan.resources.mfa_verifying
+import com.illustar0.teishucan.resources.navigate_back
+import com.illustar0.teishucan.resources.settings_login
 import com.illustar0.teishucan.ui.component.LoadingButton
 import com.illustar0.teishucan.ui.component.SheetActionButton
 import com.illustar0.teishucan.ui.component.pageSlide
@@ -47,6 +69,7 @@ import kotlin.math.ceil
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -103,19 +126,19 @@ fun LoginSheet(
 
     OverlayBottomSheet(
         show = attempt != null,
-        title = stringResource(if (shown.mfa != null) R.string.mfa_title else R.string.settings_login),
+        title = stringResource(if (shown.mfa != null) Res.string.mfa_title else Res.string.settings_login),
         startAction = {
             if (shown.mfa != null) {
                 SheetActionButton(
                     icon = MiuixIcons.Back,
-                    contentDescription = stringResource(R.string.navigate_back),
+                    contentDescription = stringResource(Res.string.navigate_back),
                     enabled = !isBusy,
                     onClick = onLeaveMfa,
                 )
             } else {
                 SheetActionButton(
                     icon = MiuixIcons.Close,
-                    contentDescription = stringResource(R.string.electricity_meter_close),
+                    contentDescription = stringResource(Res.string.electricity_meter_close),
                     enabled = !isBusy,
                     onClick = dismissLogin,
                 )
@@ -169,7 +192,7 @@ private fun CredentialsPage(
 
     Column {
         LoginHelperText(
-            text = stringResource(R.string.login_cas_notice),
+            text = stringResource(Res.string.login_cas_notice),
             topPadding = 0.dp,
             bottomPadding = 12.dp,
         )
@@ -178,7 +201,7 @@ private fun CredentialsPage(
             modifier = Modifier
                 .fillMaxWidth()
                 .contentType(ContentType.Username),
-            label = stringResource(R.string.login_account),
+            label = stringResource(Res.string.login_account),
             enabled = !isBusy,
             lineLimits = TextFieldLineLimits.SingleLine,
         )
@@ -189,16 +212,16 @@ private fun CredentialsPage(
                 .padding(top = 12.dp)
                 .contentType(ContentType.Password)
                 .semantics { password() },
-            label = stringResource(R.string.login_password),
+            label = stringResource(Res.string.login_password),
             enabled = !isBusy,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
             lineLimits = TextFieldLineLimits.SingleLine,
             outputTransformation = PasswordMask,
         )
         LoginFailureText(attempt.failure)
-        LoginHelperText(stringResource(R.string.login_credentials_notice))
+        LoginHelperText(stringResource(Res.string.login_credentials_notice))
         LoadingButton(
-            text = stringResource(if (isManualLogin) R.string.login_submitting else R.string.settings_login),
+            text = stringResource(if (isManualLogin) Res.string.login_submitting else Res.string.settings_login),
             isLoading = isManualLogin,
             onClick = {
                 focusManager.clearFocus()
@@ -213,7 +236,7 @@ private fun CredentialsPage(
         if (onChooseSavedPassword != null) {
             LoadingButton(
                 text = stringResource(
-                    if (isSavedPasswordLogin) R.string.login_submitting else R.string.login_use_saved_password,
+                    if (isSavedPasswordLogin) Res.string.login_submitting else Res.string.login_use_saved_password,
                 ),
                 isLoading = isChoosingPassword || isSavedPasswordLogin,
                 onClick = onChooseSavedPassword,
@@ -260,7 +283,7 @@ private fun MfaCodePage(
                 .fillMaxWidth()
                 .focusRequester(focusRequester)
                 .contentType(ContentType.SmsOtpCode),
-            label = stringResource(R.string.mfa_code),
+            label = stringResource(Res.string.mfa_code),
             enabled = canEnterCode,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             lineLimits = TextFieldLineLimits.SingleLine,
@@ -275,8 +298,8 @@ private fun MfaCodePage(
             colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer),
         ) {
             CheckboxPreference(
-                title = stringResource(R.string.mfa_trust_device),
-                summary = stringResource(R.string.mfa_trust_device_summary),
+                title = stringResource(Res.string.mfa_trust_device),
+                summary = stringResource(Res.string.mfa_trust_device_summary),
                 checked = mfa.shouldTrustDevice,
                 onCheckedChange = { mfa.shouldTrustDevice = it },
                 enabled = !attempt.isSubmitting,
@@ -288,10 +311,10 @@ private fun MfaCodePage(
         ) {
             LoadingButton(
                 text = when {
-                    attempt.activeAction == LoginAction.SendCode -> stringResource(R.string.mfa_sending)
-                    !isCodeRequested -> stringResource(R.string.mfa_send)
-                    resendSecondsLeft > 0 -> stringResource(R.string.mfa_resend_countdown, resendSecondsLeft)
-                    else -> stringResource(R.string.mfa_resend)
+                    attempt.activeAction == LoginAction.SendCode -> stringResource(Res.string.mfa_sending)
+                    !isCodeRequested -> stringResource(Res.string.mfa_send)
+                    resendSecondsLeft > 0 -> stringResource(Res.string.mfa_resend_countdown, resendSecondsLeft)
+                    else -> stringResource(Res.string.mfa_resend)
                 },
                 isLoading = attempt.activeAction == LoginAction.SendCode,
                 onClick = onSendCode,
@@ -305,7 +328,11 @@ private fun MfaCodePage(
             )
             LoadingButton(
                 text = stringResource(
-                    if (attempt.activeAction == LoginAction.VerifyCode) R.string.mfa_verifying else R.string.mfa_verify,
+                    if (attempt.activeAction == LoginAction.VerifyCode) {
+                        Res.string.mfa_verifying
+                    } else {
+                        Res.string.mfa_verify
+                    },
                 ),
                 isLoading = attempt.activeAction == LoginAction.VerifyCode,
                 onClick = {
@@ -332,10 +359,10 @@ private fun resendSecondsLeft(codeSentAt: TimeMark?): Int {
 
 @Composable
 private fun mfaHelperText(isCodeRequested: Boolean, securePhone: String?): String = when {
-    isCodeRequested && securePhone != null -> stringResource(R.string.mfa_code_sent_phone, securePhone)
-    isCodeRequested -> stringResource(R.string.mfa_code_sent)
-    securePhone != null -> stringResource(R.string.mfa_code_destination_phone, securePhone)
-    else -> stringResource(R.string.mfa_code_destination)
+    isCodeRequested && securePhone != null -> stringResource(Res.string.mfa_code_sent_phone, securePhone)
+    isCodeRequested -> stringResource(Res.string.mfa_code_sent)
+    securePhone != null -> stringResource(Res.string.mfa_code_destination_phone, securePhone)
+    else -> stringResource(Res.string.mfa_code_destination)
 }
 
 @Composable

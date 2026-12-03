@@ -26,17 +26,22 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.illustar0.teishucan.R
 import com.illustar0.teishucan.domain.CalendarGridDaysPerWeek
 import com.illustar0.teishucan.domain.CalendarGridRows
 import com.illustar0.teishucan.domain.buildCalendarMonthGrid
+import com.illustar0.teishucan.resources.Res
+import com.illustar0.teishucan.resources.calendar_date_display
+import com.illustar0.teishucan.resources.calendar_next_month
+import com.illustar0.teishucan.resources.calendar_previous_month
+import com.illustar0.teishucan.resources.calendar_select_date
+import com.illustar0.teishucan.resources.calendar_today
+import com.illustar0.teishucan.resources.calendar_year_month
 import com.illustar0.teishucan.ui.theme.CardSpacing
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DayOfWeek
@@ -44,6 +49,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.number
 import kotlinx.datetime.yearMonth
+import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
@@ -107,13 +113,13 @@ fun MonthCalendar(
             ) {
                 Icon(
                     imageVector = MiuixIcons.ChevronBackward,
-                    contentDescription = stringResource(R.string.calendar_previous_month),
+                    contentDescription = stringResource(Res.string.calendar_previous_month),
                     tint = if (canGoPrevious) titleColor else MiuixTheme.colorScheme.disabledOnSecondaryVariant,
                 )
             }
             Text(
                 text = stringResource(
-                    R.string.calendar_year_month,
+                    Res.string.calendar_year_month,
                     displayedMonth.year,
                     displayedMonth.month.number,
                 ),
@@ -135,7 +141,7 @@ fun MonthCalendar(
             ) {
                 Icon(
                     imageVector = MiuixIcons.ChevronForward,
-                    contentDescription = stringResource(R.string.calendar_next_month),
+                    contentDescription = stringResource(Res.string.calendar_next_month),
                     tint = if (canGoNext) titleColor else MiuixTheme.colorScheme.disabledOnSecondaryVariant,
                 )
             }
@@ -175,7 +181,7 @@ fun DatePickerSheet(
     today: LocalDate,
     onDateConfirm: (LocalDate) -> Unit,
     onDismissRequest: () -> Unit,
-    title: String = stringResource(R.string.calendar_select_date),
+    title: String = stringResource(Res.string.calendar_select_date),
 ) {
     val pagerState = rememberMonthPagerState(selectedDate.yearMonth)
     val coroutineScope = rememberCoroutineScope()
@@ -282,12 +288,12 @@ private fun CalendarDayCell(
     val scheme = MiuixTheme.colorScheme
     val dayOfWeekText = localizedDayName(date.dayOfWeek, DayNameStyle.Full)
     val baseDescription = stringResource(
-        R.string.calendar_date_display,
+        Res.string.calendar_date_display,
         date.month.number,
         date.day,
         dayOfWeekText,
     )
-    val todayTag = stringResource(R.string.calendar_today)
+    val todayTag = stringResource(Res.string.calendar_today)
     val fullDescription = if (isToday) "$baseDescription · $todayTag" else baseDescription
     val container = if (isToday) scheme.primary else Color.Transparent
     val textColor = when {

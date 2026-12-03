@@ -1,0 +1,19 @@
+name: Set up build
+description: Install git-cliff, JDK and Gradle for jobs that run Gradle; check out with fetch-depth 0 first, since Gradle derives versionName and versionCode from the full history and tags
+
+runs:
+  using: composite
+  steps:
+    # 开发构建的 versionName 由 Gradle 调用 git-cliff 算出。
+    - uses: taiki-e/install-action@v2
+      with:
+        tool: git-cliff
+
+    - uses: actions/setup-java@v6
+      with:
+        distribution: temurin
+        java-version: 25
+
+    - uses: gradle/actions/setup-gradle@v6
+      with:
+        cache-provider: basic

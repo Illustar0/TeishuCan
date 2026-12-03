@@ -24,6 +24,7 @@ firebaseBom = "35.2.0"
 firebaseCrashlytics = "3.0.8"
 googleServices = "4.6.0"
 miuix = "0.9.5-rc01"
+okio = "3.17.0"
 profileinstaller = "1.4.1"
 semver = "3.1.0"
 serialization = "1.13.0"
@@ -45,6 +46,7 @@ androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = 
 androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "coreSplashscreen" }
 androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }
 androidx-datastore = { group = "androidx.datastore", name = "datastore", version.ref = "datastore" }
+androidx-datastore-core-okio = { group = "androidx.datastore", name = "datastore-core-okio", version.ref = "datastore" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-profileinstaller = { group = "androidx.profileinstaller", name = "profileinstaller", version.ref = "profileinstaller" }
 firebase-analytics = { module = "com.google.firebase:firebase-analytics" }
@@ -72,6 +74,8 @@ ktor-client-mock = { group = "io.ktor", name = "ktor-client-mock", version.ref =
 markdown = { group = "org.jetbrains", name = "markdown", version.ref = "markdown" }
 metrox-viewmodel = { module = "dev.zacsweers.metro:metrox-viewmodel", version.ref = "metro" }
 metrox-viewmodel-compose = { module = "dev.zacsweers.metro:metrox-viewmodel-compose", version.ref = "metro" }
+okio = { group = "com.squareup.okio", name = "okio", version.ref = "okio" }
+okio-fakefilesystem = { group = "com.squareup.okio", name = "okio-fakefilesystem", version.ref = "okio" }
 semver = { group = "io.github.z4kn4fein", name = "semver", version.ref = "semver" }
 tink-android = { module = "com.google.crypto.tink:tink-android", version.ref = "tink" }
 miuix-blur = { group = "top.yukonga.miuix.kmp", name = "miuix-blur-android", version.ref = "miuix" }

@@ -1,7 +1,7 @@
 <div align="center">
   <img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp" width="96" alt="TeishuCan 图标" />
   <h1>TeishuCan</h1>
-  <p>一款<s>由 <a href="https://github.com/Illustar0/ZZU.Py">ZZU.Py</a> 原班人马震撼开发的</s>开源、免费、面向郑州大学学生的 Android 校园客户端。</p>
+  <p>一款<s>由 <a href="https://github.com/Illustar0/ZZU.Py">ZZU.Py</a> 原班人马震撼打造的</s>开源、免费、面向郑州大学学生的 Android 校园客户端。</p>
 
 [![Android](https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&logoColor=white)](https://www.android.com/)
 [![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)

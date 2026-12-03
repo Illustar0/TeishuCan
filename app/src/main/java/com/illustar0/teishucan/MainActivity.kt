@@ -18,6 +18,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.illustar0.teishucan.domain.AccountState
 import com.illustar0.teishucan.domain.ExternalLinkMode
+import com.illustar0.teishucan.platform.AndroidActivityHolder
 import com.illustar0.teishucan.ui.MainViewModel
 import com.illustar0.teishucan.ui.StartupState
 import com.illustar0.teishucan.ui.TeishuCanApp
@@ -36,6 +37,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
+        AndroidActivityHolder.attach(this)
         FileKit.init(this)
         val startupState = viewModel.state
         // 启动屏保持到主题、偏好和会话都就绪，避免首帧闪白或闪成错误的主题、主页与登录态。
@@ -73,5 +75,10 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    override fun onDestroy() {
+        AndroidActivityHolder.detach(this)
+        super.onDestroy()
     }
 }

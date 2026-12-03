@@ -1,26 +1,14 @@
 package com.illustar0.teishucan.ui.timetable
 
-import android.content.ActivityNotFoundException
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import android.provider.Settings
 import android.widget.Toast
-import androidx.activity.compose.LocalActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
-import androidx.core.app.ActivityCompat
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -31,13 +19,12 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import com.illustar0.teishucan.R
 import com.illustar0.teishucan.concurrency.PendingFailure
 import com.illustar0.teishucan.concurrency.RefreshQueue
-import com.illustar0.teishucan.data.CalendarPermissions
+import com.illustar0.teishucan.data.CalendarAccessState
 import com.illustar0.teishucan.data.CampusZone
 import com.illustar0.teishucan.data.TimetableCalendarRepository
 import com.illustar0.teishucan.data.TimetableRepository
 import com.illustar0.teishucan.data.ZzuSession
 import com.illustar0.teishucan.data.campusDateTicks
-import com.illustar0.teishucan.data.hasCalendarPermissions
 import com.illustar0.teishucan.domain.AccountState
 import com.illustar0.teishucan.domain.CalendarSyncRequest
 import com.illustar0.teishucan.domain.DeviceCalendar
@@ -118,6 +105,7 @@ class TimetableViewModel(
 
         fun create(@Assisted savedState: SavedStateHandle): TimetableViewModel
     }
+
     /** 用户选中的学期，null 时打开默认学期。这里只存 id，内容在进程重建后从数据层重新加载。 */
     private val selectedTermId = savedState.getMutableStateFlow<String?>(SelectedTermIdKey, null)
 
@@ -125,7 +113,9 @@ class TimetableViewModel(
     private val termLoads = MutableStateFlow<Map<String, TermLoad>>(emptyMap())
 
     private val isExportSheetOpen = MutableStateFlow(false)
-    private val hasCalendarPermission = MutableStateFlow(false)
+    private val calendarAccess = MutableStateFlow(
+        if (calendar.isSupported) CalendarAccessState.Promptable else CalendarAccessState.Unsupported,
+    )
     private val permissionDeniedExplicitly = MutableStateFlow(false)
     private val deviceCalendars = MutableStateFlow<List<DeviceCalendar>>(emptyList())
     private val syncedStatus = MutableStateFlow<SyncedCalendarStatus?>(null)
@@ -162,16 +152,18 @@ class TimetableViewModel(
         calendar.settings,
         deviceCalendars,
         syncedStatus,
-        combine(hasCalendarPermission, permissionDeniedExplicitly, isExportBusy, ::Triple),
+        combine(calendarAccess, permissionDeniedExplicitly, isExportBusy, ::Triple),
     ) { sheetOpen, settings, calendars, synced, flags ->
-        val (granted, deniedExplicitly, busy) = flags
+        val (access, deniedExplicitly, busy) = flags
+        val granted = access == CalendarAccessState.Granted
         TimetableExportUiState(
             isSheetOpen = sheetOpen,
+            isSystemCalendarSupported = calendar.isSupported,
             settings = settings,
             deviceCalendars = calendars,
             syncedStatus = synced,
             hasCalendarPermission = granted,
-            isPermissionDenied = deniedExplicitly && !granted,
+            isPermissionDenied = !granted && (deniedExplicitly || access == CalendarAccessState.DeniedInSettings),
             isBusy = busy,
         )
     }
@@ -215,7 +207,7 @@ class TimetableViewModel(
         viewModelScope.launch {
             combine(
                 state.map { it.term?.id }.distinctUntilChanged(),
-                hasCalendarPermission,
+                calendarAccess.map { it == CalendarAccessState.Granted }.distinctUntilChanged(),
             ) { termId, granted -> termId to granted }
                 .collectLatest { (termId, granted) ->
                     syncedStatus.value = if (granted && termId != null) {
@@ -240,7 +232,7 @@ class TimetableViewModel(
     fun setExportSheetOpen(isOpen: Boolean) {
         if (isOpen) {
             isExportSheetOpen.value = true
-            if (hasCalendarPermission.value) refreshCalendarMetadata()
+            refreshCalendarAccess()
         } else if (!isExportBusy.value) {
             isExportSheetOpen.value = false
         }
@@ -250,15 +242,29 @@ class TimetableViewModel(
         viewModelScope.launch { calendar.updateSettings(transform) }
     }
 
-    fun onCalendarPermissionChanged(isGranted: Boolean, fromPrompt: Boolean = false) {
-        hasCalendarPermission.value = isGranted
-        if (isGranted) {
-            permissionDeniedExplicitly.value = false
-            refreshCalendarMetadata()
-        } else {
-            if (fromPrompt) permissionDeniedExplicitly.value = true
-            deviceCalendars.value = emptyList()
-            syncedStatus.value = null
+    fun refreshCalendarAccess() {
+        if (!calendar.isSupported) return
+        viewModelScope.launch {
+            applyCalendarAccess(calendar.checkAccess(), fromPrompt = false)
+        }
+    }
+
+    fun requestCalendarPermission() {
+        if (!calendar.isSupported) return
+        viewModelScope.launch {
+            applyCalendarAccess(calendar.requestAccess(), fromPrompt = true)
+        }
+    }
+
+    fun fixCalendarPermission() {
+        if (!calendar.isSupported) return
+        viewModelScope.launch {
+            when (val current = calendar.checkAccess()) {
+                CalendarAccessState.Granted -> applyCalendarAccess(current, fromPrompt = false)
+                CalendarAccessState.Promptable -> applyCalendarAccess(calendar.requestAccess(), fromPrompt = true)
+                CalendarAccessState.DeniedInSettings -> calendar.openAccessSettings()
+                CalendarAccessState.Unsupported -> Unit
+            }
         }
     }
 
@@ -266,32 +272,42 @@ class TimetableViewModel(
         defaultCalendarName: String,
         formatPeriod: (startLabel: String, lastLabel: String) -> String,
     ) {
-        val currentState = state.value
-        val term = currentState.term?.takeIf { currentState.status == TimetableStatus.Ready } ?: return
-        val settings = calendar.settings.value
-        val lessons = term.lessonsForExport(currentState.conflictChoices, settings.onlyPinned)
-        if (lessons.isEmpty()) return
-        val wasAlreadySynced = syncedStatus.value != null
+        if (!calendar.isSupported) return
+        viewModelScope.launch {
+            val access = if (calendarAccess.value == CalendarAccessState.Granted) {
+                CalendarAccessState.Granted
+            } else {
+                calendar.requestAccess().also { applyCalendarAccess(it, fromPrompt = true) }
+            }
+            if (access != CalendarAccessState.Granted) return@launch
 
-        runExportAction {
-            val status = calendar.syncTerm(
-                CalendarSyncRequest(
-                    term = term,
-                    lessons = lessons,
-                    targetCalendarId = settings.targetCalendarId,
-                    customCalendarName = settings.resolvedCustomCalendarName(defaultCalendarName),
-                    customCalendarColor = settings.customCalendarColor,
-                    reminderMinutes = settings.reminder.minutes,
-                    formatPeriod = formatPeriod,
-                ),
-            )
-            syncedStatus.value = status
-            deviceCalendars.value = calendar.listWritableCalendars()
-            TimetableExportNotice.CalendarSynced(
-                calendarName = status.calendarName,
-                count = status.eventCount,
-                wasAlreadySynced = wasAlreadySynced,
-            )
+            val currentState = state.value
+            val term = currentState.term?.takeIf { currentState.status == TimetableStatus.Ready } ?: return@launch
+            val settings = calendar.settings.value
+            val lessons = term.lessonsForExport(currentState.conflictChoices, settings.onlyPinned)
+            if (lessons.isEmpty()) return@launch
+            val wasAlreadySynced = syncedStatus.value != null
+
+            runExportAction {
+                val status = calendar.syncTerm(
+                    CalendarSyncRequest(
+                        term = term,
+                        lessons = lessons,
+                        targetCalendarId = settings.targetCalendarId,
+                        customCalendarName = settings.resolvedCustomCalendarName(defaultCalendarName),
+                        customCalendarColor = settings.customCalendarColor,
+                        reminderMinutes = settings.reminder.minutes,
+                        formatPeriod = formatPeriod,
+                    ),
+                )
+                syncedStatus.value = status
+                deviceCalendars.value = calendar.listWritableCalendars()
+                TimetableExportNotice.CalendarSynced(
+                    calendarName = status.calendarName,
+                    count = status.eventCount,
+                    wasAlreadySynced = wasAlreadySynced,
+                )
+            }
         }
     }
 
@@ -331,6 +347,20 @@ class TimetableViewModel(
         }
     }
 
+    private suspend fun applyCalendarAccess(access: CalendarAccessState, fromPrompt: Boolean) {
+        calendarAccess.value = access
+        if (access == CalendarAccessState.Granted) {
+            permissionDeniedExplicitly.value = false
+            deviceCalendars.value = calendar.listWritableCalendars()
+            val termId = state.value.term?.id
+            syncedStatus.value = termId?.let { calendar.queryTermSyncStatus(it) }
+        } else {
+            if (fromPrompt) permissionDeniedExplicitly.value = true
+            deviceCalendars.value = emptyList()
+            syncedStatus.value = null
+        }
+    }
+
     private fun runExportAction(
         wrapError: (Exception) -> Exception = { it },
         action: suspend () -> TimetableExportNotice?,
@@ -352,14 +382,6 @@ class TimetableViewModel(
             } finally {
                 isExportBusy.value = false
             }
-        }
-    }
-
-    private fun refreshCalendarMetadata() {
-        viewModelScope.launch {
-            deviceCalendars.value = calendar.listWritableCalendars()
-            val termId = state.value.term?.id
-            syncedStatus.value = termId?.let { calendar.queryTermSyncStatus(it) }
         }
     }
 
@@ -420,37 +442,12 @@ fun TimetableRoute(bottomPadding: Dp) {
     val viewModel = assistedMetroViewModel<TimetableViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val activity = LocalActivity.current
     val resources = LocalResources.current
     val defaultCalendarName = stringResource(R.string.destination_timetable)
 
-    val triggerSyncCalendar = rememberUpdatedState {
-        viewModel.syncCalendar(
-            defaultCalendarName = defaultCalendarName,
-            formatPeriod = { startLabel, lastLabel ->
-                if (startLabel == lastLabel) {
-                    resources.getString(R.string.timetable_period, startLabel)
-                } else {
-                    resources.getString(R.string.timetable_periods_range, startLabel, lastLabel)
-                }
-            },
-        )
-    }
-
-    var syncAfterPermissionGrant by remember { mutableStateOf(false) }
-
-    LifecycleResumeEffect(viewModel, context) {
-        viewModel.onCalendarPermissionChanged(hasCalendarPermissions(context))
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refreshCalendarAccess()
         onPauseOrDispose {}
-    }
-
-    val calendarPermissionLauncher = rememberLauncherForActivityResult(RequestMultiplePermissions()) { results ->
-        val isGranted = CalendarPermissions.all { results[it] == true } || hasCalendarPermissions(context)
-        viewModel.onCalendarPermissionChanged(isGranted = isGranted, fromPrompt = true)
-        if (syncAfterPermissionGrant) {
-            syncAfterPermissionGrant = false
-            if (isGranted) triggerSyncCalendar.value()
-        }
     }
 
     FailureToasts(viewModel.failure)
@@ -483,7 +480,7 @@ fun TimetableRoute(bottomPadding: Dp) {
         }
     }
 
-    val callbacks = remember(viewModel, context, activity, resources, defaultCalendarName, state.term, state.export.settings) {
+    val callbacks = remember(viewModel, resources, defaultCalendarName, state.term, state.export.settings) {
         TimetableExportSheetCallbacks(
             onOpenSheet = { viewModel.setExportSheetOpen(true) },
             onTargetCalendarSelect = { calendarId ->
@@ -504,21 +501,8 @@ fun TimetableRoute(bottomPadding: Dp) {
             onOnlyPinnedChange = { onlyPinned ->
                 viewModel.updateExportSettings { it.copy(onlyPinned = onlyPinned) }
             },
-            onRequestCalendarPermission = {
-                syncAfterPermissionGrant = false
-                calendarPermissionLauncher.launch(CalendarPermissions)
-            },
-            onFixCalendarPermission = {
-                syncAfterPermissionGrant = false
-                val canPrompt = activity != null && CalendarPermissions.any { permission ->
-                    ActivityCompat.shouldShowRequestPermissionRationale(activity, permission)
-                }
-                if (canPrompt) {
-                    calendarPermissionLauncher.launch(CalendarPermissions)
-                } else {
-                    openAppPermissionSettings(context)
-                }
-            },
+            onRequestCalendarPermission = viewModel::requestCalendarPermission,
+            onFixCalendarPermission = viewModel::fixCalendarPermission,
             onExportIcs = {
                 val term = state.term ?: return@TimetableExportSheetCallbacks
                 val fileName = resources.getString(
@@ -532,12 +516,16 @@ fun TimetableRoute(bottomPadding: Dp) {
                 )
             },
             onSyncCalendar = {
-                if (hasCalendarPermissions(context)) {
-                    triggerSyncCalendar.value()
-                } else {
-                    syncAfterPermissionGrant = true
-                    calendarPermissionLauncher.launch(CalendarPermissions)
-                }
+                viewModel.syncCalendar(
+                    defaultCalendarName = defaultCalendarName,
+                    formatPeriod = { startLabel, lastLabel ->
+                        if (startLabel == lastLabel) {
+                            resources.getString(R.string.timetable_period, startLabel)
+                        } else {
+                            resources.getString(R.string.timetable_periods_range, startLabel, lastLabel)
+                        }
+                    },
+                )
             },
             onRemoveSyncedEvents = viewModel::removeSyncedCalendarEvents,
             onDismissRequest = { viewModel.setExportSheetOpen(false) },
@@ -552,16 +540,4 @@ fun TimetableRoute(bottomPadding: Dp) {
         bottomPadding = bottomPadding,
         exportCallbacks = callbacks,
     )
-}
-
-private fun openAppPermissionSettings(context: Context) {
-    val detailsIntent = Intent(
-        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-        Uri.fromParts("package", context.packageName, null),
-    )
-    try {
-        context.startActivity(detailsIntent)
-    } catch (_: ActivityNotFoundException) {
-        context.startActivity(Intent(Settings.ACTION_SETTINGS))
-    }
 }

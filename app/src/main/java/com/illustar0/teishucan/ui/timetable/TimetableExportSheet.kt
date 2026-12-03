@@ -79,6 +79,7 @@ internal enum class ExportSheetPage { Main, CustomCalendar }
 @Immutable
 data class TimetableExportUiState(
     val isSheetOpen: Boolean = false,
+    val isSystemCalendarSupported: Boolean = true,
     val settings: TimetableExportSettings = TimetableExportSettings(),
     val deviceCalendars: List<DeviceCalendar> = emptyList(),
     val syncedStatus: SyncedCalendarStatus? = null,
@@ -255,7 +256,7 @@ private fun ExportMainContent(
             .overScrollVertical()
             .verticalScroll(rememberScrollState()),
     ) {
-        AnimatedVisibility(visible = exportState.isPermissionDenied) {
+        AnimatedVisibility(visible = exportState.isSystemCalendarSupported && exportState.isPermissionDenied) {
             Column(modifier = Modifier.padding(bottom = CardSpacing)) {
                 SmallTitle(
                     text = stringResource(R.string.settings_class_reminder_permissions_section),
@@ -272,13 +273,15 @@ private fun ExportMainContent(
         }
 
         Card(colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)) {
-            TargetCalendarDropdown(
-                exportState = exportState,
-                selectedDeviceCalendar = selectedDeviceCalendar,
-                onTargetCalendarSelect = callbacks.onTargetCalendarSelect,
-                onRequestCalendarPermission = callbacks.onRequestCalendarPermission,
-            )
-            AnimatedVisibility(visible = isCustomSelected) {
+            if (exportState.isSystemCalendarSupported) {
+                TargetCalendarDropdown(
+                    exportState = exportState,
+                    selectedDeviceCalendar = selectedDeviceCalendar,
+                    onTargetCalendarSelect = callbacks.onTargetCalendarSelect,
+                    onRequestCalendarPermission = callbacks.onRequestCalendarPermission,
+                )
+            }
+            AnimatedVisibility(visible = !exportState.isSystemCalendarSupported || isCustomSelected) {
                 ArrowPreference(
                     title = stringResource(R.string.timetable_export_custom_calendar_settings),
                     enabled = !exportState.isBusy,
@@ -339,23 +342,30 @@ private fun ExportMainContent(
                 onClick = callbacks.onExportIcs,
                 modifier = Modifier.weight(1f),
                 enabled = canExport,
+                colors = if (exportState.isSystemCalendarSupported) {
+                    ButtonDefaults.textButtonColors()
+                } else {
+                    ButtonDefaults.textButtonColorsPrimary()
+                },
             )
-            TextButton(
-                text = stringResource(
-                    if (exportState.syncedStatus != null) {
-                        R.string.timetable_export_calendar_update_button
-                    } else {
-                        R.string.timetable_export_calendar_import_button
-                    },
-                ),
-                onClick = callbacks.onSyncCalendar,
-                modifier = Modifier.weight(1f),
-                enabled = canExport,
-                colors = ButtonDefaults.textButtonColorsPrimary(),
-            )
+            if (exportState.isSystemCalendarSupported) {
+                TextButton(
+                    text = stringResource(
+                        if (exportState.syncedStatus != null) {
+                            R.string.timetable_export_calendar_update_button
+                        } else {
+                            R.string.timetable_export_calendar_import_button
+                        },
+                    ),
+                    onClick = callbacks.onSyncCalendar,
+                    modifier = Modifier.weight(1f),
+                    enabled = canExport,
+                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                )
+            }
         }
 
-        if (exportState.syncedStatus != null) {
+        if (exportState.isSystemCalendarSupported && exportState.syncedStatus != null) {
             TextButton(
                 text = stringResource(R.string.timetable_export_remove_button),
                 onClick = onRequestRemoveConfirm,

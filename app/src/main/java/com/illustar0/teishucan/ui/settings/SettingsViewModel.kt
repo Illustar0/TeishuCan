@@ -1,6 +1,6 @@
 package com.illustar0.teishucan.ui.settings
 
-import android.graphics.Bitmap
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
@@ -12,7 +12,6 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
-import java.io.IOException
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -25,6 +24,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import okio.IOException
 
 private val log = Logger.withTag("TeishuCan.Settings")
 private val StateStopTimeout = 5.seconds
@@ -40,7 +40,7 @@ class SettingsViewModel(
     private val cacheSizeFlow = MutableStateFlow<Long?>(null)
     private val cacheOutcomeChannel = Channel<ActionOutcome>(Channel.CONFLATED)
 
-    val portrait: StateFlow<Bitmap?> = portraits.portrait
+    val portrait: StateFlow<ImageBitmap?> = portraits.portrait
 
     val meterCount: StateFlow<Int?> = electricity.meters
         .map { it?.size }

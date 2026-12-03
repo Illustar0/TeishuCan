@@ -44,7 +44,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
@@ -181,7 +180,7 @@ fun SettingsRoute(
     }
     val accountSummary = remember(signedIn, portrait) {
         signedIn?.let {
-            SignedInAccountSummary(account = it.account, profile = it.profile, portrait = portrait?.asImageBitmap())
+            SignedInAccountSummary(account = it.account, profile = it.profile, portrait = portrait)
         }
     }
 

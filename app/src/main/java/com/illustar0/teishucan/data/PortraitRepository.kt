@@ -1,11 +1,11 @@
 package com.illustar0.teishucan.data
 
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
+import androidx.compose.ui.graphics.ImageBitmap
 import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.concurrency.RefreshTracker
 import com.illustar0.teishucan.di.ApplicationScope
 import com.illustar0.teishucan.domain.CampusFeature
+import com.illustar0.teishucan.platform.decodeImageBitmapOrNull
 import com.illustar0.zzu.cas.Portrait
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
@@ -40,8 +40,8 @@ class PortraitRepository(
     private val refreshTracker = RefreshTracker()
 
     /** 解码后的当前账号头像；未登录、尚未查询、账号未设置头像或图像无法解码时为 null。 */
-    val portrait: StateFlow<Bitmap?> = snapshot.value
-        .map { it?.decodeBitmap() }
+    val portrait: StateFlow<ImageBitmap?> = snapshot.value
+        .map { it?.decodeImageBitmap() }
         .stateIn(scope, SharingStarted.Eagerly, null)
 
     val isRefreshing: StateFlow<Boolean> = refreshTracker.isRefreshing
@@ -61,8 +61,8 @@ class PortraitRepository(
     }
 }
 
-private fun Portrait.decodeBitmap(): Bitmap? =
-    BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: run {
+private fun Portrait.decodeImageBitmap(): ImageBitmap? =
+    decodeImageBitmapOrNull(bytes) ?: run {
         log.w { "Could not decode portrait image of ${bytes.size} bytes" }
         null
     }

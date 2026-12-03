@@ -112,3 +112,9 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     uses: ./.github/workflows/package.yml
     secrets: inherit
+
+  # 与 Android 一样只打包 main 的构建。
+  package-ios:
+    needs: ios
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/package-ios.yml

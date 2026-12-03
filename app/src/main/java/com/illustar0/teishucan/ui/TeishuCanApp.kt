@@ -464,9 +464,10 @@ private fun MainScreen(
         LoginSheet(
             attempt = accountViewModel.login,
             passwordSave = accountViewModel.pendingPasswordSave,
-            onConsumePasswordSave = accountViewModel::consumePasswordSave,
+            isSystemPasswordManagerSupported = accountViewModel.isSystemPasswordManagerSupported,
+            onSavePassword = accountViewModel::savePendingPassword,
             onSubmitCredentials = accountViewModel::submitCredentials,
-            onSubmitSavedPassword = accountViewModel::submitSavedPassword,
+            onChooseSavedPassword = accountViewModel::chooseSavedPassword,
             onSendMfaCode = accountViewModel::sendMfaCode,
             onVerifyMfa = accountViewModel::verifyMfa,
             onLeaveMfa = accountViewModel::leaveMfa,

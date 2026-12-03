@@ -1,6 +1,5 @@
 package com.illustar0.teishucan.ui.settings
 
-import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,9 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -37,31 +34,19 @@ import androidx.compose.ui.sensitiveContent
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.credentials.CreatePasswordRequest
-import androidx.credentials.CredentialManager
-import androidx.credentials.GetCredentialRequest
-import androidx.credentials.GetPasswordOption
-import androidx.credentials.PasswordCredential
-import androidx.credentials.exceptions.CreateCredentialCancellationException
-import androidx.credentials.exceptions.CreateCredentialException
-import androidx.credentials.exceptions.GetCredentialCancellationException
-import androidx.credentials.exceptions.GetCredentialException
-import androidx.credentials.exceptions.NoCredentialException
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.withResumed
-import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.R
-import com.illustar0.teishucan.platform.PlatformCapabilities
+import com.illustar0.teishucan.platform.PasswordCredentialData
 import com.illustar0.teishucan.ui.component.LoadingButton
 import com.illustar0.teishucan.ui.component.SheetActionButton
 import com.illustar0.teishucan.ui.component.pageSlide
 import com.illustar0.teishucan.ui.component.rememberShownContent
 import com.illustar0.teishucan.ui.theme.ActionButtonSpacing
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlin.math.ceil
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
+import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -75,8 +60,6 @@ import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-private val log = Logger.withTag("TeishuCan.Account")
-
 private val MfaResendInterval = 60.seconds
 
 private val MfaCodeInput = InputTransformation.byValue { _, proposed ->
@@ -87,88 +70,31 @@ private val MfaCodeInput = InputTransformation.byValue { _, proposed ->
 @Composable
 fun LoginSheet(
     attempt: LoginAttempt?,
-    passwordSave: CreatePasswordRequest?,
-    onConsumePasswordSave: (CreatePasswordRequest) -> Unit,
+    passwordSave: PasswordCredentialData?,
+    isSystemPasswordManagerSupported: Boolean,
+    onSavePassword: suspend (PasswordCredentialData) -> Unit,
     onSubmitCredentials: () -> Unit,
-    onSubmitSavedPassword: (PasswordCredential) -> Unit,
+    onChooseSavedPassword: (onPicked: () -> Unit) -> Unit,
     onSendMfaCode: () -> Unit,
     onVerifyMfa: () -> Unit,
     onLeaveMfa: () -> Unit,
     onDismissRequest: () -> Unit,
 ) {
     val autofillManager = LocalAutofillManager.current
-    // 密码管理器的界面要从 Activity 启动，才会留在本应用的任务栈里。
-    val credentialActivity = LocalActivity.current.takeIf { PlatformCapabilities.isSystemPasswordManagerSupported }
-    val credentialManager = remember(credentialActivity) {
-        credentialActivity?.let { CredentialManager.create(it.applicationContext) }
-    }
-    val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
-    var isChoosingPassword by remember { mutableStateOf(false) }
-    val currentOnConsumePasswordSave by rememberUpdatedState(onConsumePasswordSave)
-    if (credentialActivity != null && credentialManager != null && passwordSave != null) {
+    val currentOnSavePassword by rememberUpdatedState(onSavePassword)
+    if (isSystemPasswordManagerSupported && passwordSave != null) {
         val lifecycle = LocalLifecycleOwner.current.lifecycle
         // 界面重建打断这次保存时不确认，新的界面会重新发起。
-        LaunchedEffect(credentialManager, lifecycle, passwordSave, autofillManager) {
+        LaunchedEffect(lifecycle, passwordSave, autofillManager) {
             lifecycle.withResumed { autofillManager?.cancel() }
-            try {
-                credentialManager.createCredential(credentialActivity, passwordSave)
-            } catch (cause: CreateCredentialException) {
-                if (cause !is CreateCredentialCancellationException) {
-                    log.w { "Could not save password to password manager: ${cause.javaClass.simpleName}" }
-                }
-            }
-            currentOnConsumePasswordSave(passwordSave)
+            currentOnSavePassword(passwordSave)
         }
     }
 
     val sheet = rememberShownContent(attempt)
     val shown = sheet.value ?: return
-    val isBusy = shown.isSubmitting || isChoosingPassword
-
-    fun chooseSavedPassword() {
-        if (credentialActivity == null || credentialManager == null) return
-        // 关闭动画期间尝试已经结束，不再为它发起任何操作。
-        val target = attempt ?: return
-        if (isChoosingPassword || !target.canSubmitCredentials) return
-        focusManager.clearFocus()
-        target.failure = null
-        target.passwordManagerFeedback = null
-        isChoosingPassword = true
-        scope.launch {
-            try {
-                val request = GetCredentialRequest(listOf(GetPasswordOption()))
-                val password = credentialManager.getCredential(credentialActivity, request).credential
-                if (password is PasswordCredential) {
-                    autofillManager?.cancel()
-                    onSubmitSavedPassword(password)
-                } else {
-                    target.passwordManagerFeedback = PasswordManagerFeedback(
-                        messageRes = R.string.login_saved_password_unavailable,
-                        isError = true,
-                    )
-                }
-            } catch (cause: GetCredentialException) {
-                target.passwordManagerFeedback = when (cause) {
-                    is GetCredentialCancellationException -> return@launch
-                    is NoCredentialException -> PasswordManagerFeedback(
-                        messageRes = R.string.login_no_saved_password,
-                        isError = false,
-                    )
-
-                    else -> {
-                        log.w { "Could not get saved password from password manager: ${cause.javaClass.simpleName}" }
-                        PasswordManagerFeedback(
-                            messageRes = R.string.login_saved_password_unavailable,
-                            isError = true,
-                        )
-                    }
-                }
-            } finally {
-                isChoosingPassword = false
-            }
-        }
-    }
+    val isBusy = shown.isSubmitting || shown.isChoosingPassword
 
     val dismissLogin: () -> Unit = {
         autofillManager?.cancel()
@@ -213,9 +139,16 @@ fun LoginSheet(
             } else {
                 CredentialsPage(
                     attempt = shown,
-                    isChoosingPassword = isChoosingPassword,
-                    onChooseSavedPassword = if (credentialManager != null) ::chooseSavedPassword else null,
-                    onSubmit = { if (!isChoosingPassword) onSubmitCredentials() },
+                    isChoosingPassword = shown.isChoosingPassword,
+                    onChooseSavedPassword = if (isSystemPasswordManagerSupported) {
+                        {
+                            focusManager.clearFocus()
+                            onChooseSavedPassword { autofillManager?.cancel() }
+                        }
+                    } else {
+                        null
+                    },
+                    onSubmit = { if (!shown.isChoosingPassword) onSubmitCredentials() },
                 )
             }
         }

@@ -1,6 +1,5 @@
 package com.illustar0.teishucan.ui.settings
 
-import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
@@ -8,21 +7,17 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.credentials.ClearCredentialStateRequest
-import androidx.credentials.CreatePasswordRequest
-import androidx.credentials.CredentialManager
-import androidx.credentials.PasswordCredential
-import androidx.credentials.exceptions.ClearCredentialException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.R
 import com.illustar0.teishucan.concurrency.PendingFailure
 import com.illustar0.teishucan.data.ZzuSession
 import com.illustar0.teishucan.domain.AccountState
 import com.illustar0.teishucan.domain.LoginResult
 import com.illustar0.teishucan.domain.campusReason
-import com.illustar0.teishucan.platform.PlatformCapabilities
+import com.illustar0.teishucan.platform.PasswordCredentialData
+import com.illustar0.teishucan.platform.PickPasswordResult
+import com.illustar0.teishucan.platform.SystemPasswordManager
 import com.illustar0.teishucan.ui.component.ActionOutcome
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
@@ -36,8 +31,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
-
-private val log = Logger.withTag("TeishuCan.Account")
 
 enum class LoginAction { Login, SavedPasswordLogin, SendCode, VerifyCode }
 
@@ -53,6 +46,7 @@ class LoginAttempt {
     var activeAction by mutableStateOf<LoginAction?>(null)
     var failure by mutableStateOf<LoginFailure?>(null)
     var passwordManagerFeedback by mutableStateOf<PasswordManagerFeedback?>(null)
+    var isChoosingPassword by mutableStateOf(false)
 
     /** 等待短信验证时不为 null，回到账号密码页就丢弃。 */
     var mfa by mutableStateOf<MfaVerification?>(null)
@@ -61,12 +55,12 @@ class LoginAttempt {
         get() = activeAction != null
 
     internal val canSubmitCredentials: Boolean
-        get() = !isSubmitting && mfa == null
+        get() = !isSubmitting && !isChoosingPassword && mfa == null
 }
 
 /** 登录尝试里的短信验证一步。[passwordSave] 等验证通过后才交给系统密码管理器。 */
 class MfaVerification(
-    internal val passwordSave: CreatePasswordRequest?,
+    internal val passwordSave: PasswordCredentialData?,
     securePhone: String? = null,
 ) {
     var securePhone by mutableStateOf(securePhone)
@@ -91,7 +85,7 @@ data class PasswordManagerFeedback(@param:StringRes val messageRes: Int, val isE
 @ContributesIntoMap(AppScope::class)
 class AccountViewModel(
     private val session: ZzuSession,
-    private val appContext: Context,
+    private val passwordManager: SystemPasswordManager,
 ) : ViewModel() {
     private val outcomes = Channel<ActionOutcome>(Channel.CONFLATED)
 
@@ -99,12 +93,15 @@ class AccountViewModel(
     val loginOutcomes: Flow<ActionOutcome> = outcomes.receiveAsFlow()
     val logoutFailure = PendingFailure()
 
+    val isSystemPasswordManagerSupported: Boolean
+        get() = passwordManager.isSupported
+
     /**
      * 等待交给系统密码管理器保存的账号密码，没有时为 null。
      *
-     * 用状态而不是事件保存：界面在保存途中重建时会重新发起，处理完后由界面用 [consumePasswordSave] 确认。
+     * 用状态而不是事件保存：界面在保存途中重建时会重新发起，处理完后由 [savePendingPassword] 确认。
      */
-    var pendingPasswordSave by mutableStateOf<CreatePasswordRequest?>(null)
+    var pendingPasswordSave by mutableStateOf<PasswordCredentialData?>(null)
         private set
 
     /** 进行中的登录尝试，只在登录面板打开期间存在。 */
@@ -118,7 +115,7 @@ class AccountViewModel(
     /** 用户关闭登录面板，尝试就此结束，服务端那次未完成的登录也一并放弃。 */
     fun cancelLogin() {
         val attempt = login ?: return
-        if (attempt.isSubmitting) return
+        if (attempt.isSubmitting || attempt.isChoosingPassword) return
         login = null
         session.abandonLogin()
     }
@@ -133,11 +130,49 @@ class AccountViewModel(
         )
     }
 
-    fun submitSavedPassword(credential: PasswordCredential) {
+    fun chooseSavedPassword(onPicked: () -> Unit = {}) {
+        if (!passwordManager.isSupported) return
         val attempt = login ?: return
         if (!attempt.canSubmitCredentials) return
-        attempt.password.clearText()
-        authenticate(attempt, credential.id.trim(), credential.password, LoginAction.SavedPasswordLogin)
+        attempt.failure = null
+        attempt.passwordManagerFeedback = null
+        attempt.isChoosingPassword = true
+        viewModelScope.launch {
+            val picked = try {
+                passwordManager.pickPassword()
+            } finally {
+                attempt.isChoosingPassword = false
+            }
+            // 关闭动画期间尝试若已结束，不再为它发起后续操作。
+            if (login !== attempt) return@launch
+            when (picked) {
+                is PickPasswordResult.Picked -> {
+                    onPicked()
+                    attempt.password.clearText()
+                    authenticate(
+                        attempt,
+                        picked.credential.account.trim(),
+                        picked.credential.password,
+                        LoginAction.SavedPasswordLogin,
+                    )
+                }
+
+                PickPasswordResult.Cancelled -> Unit
+                PickPasswordResult.NoSavedPassword -> {
+                    attempt.passwordManagerFeedback = PasswordManagerFeedback(
+                        messageRes = R.string.login_no_saved_password,
+                        isError = false,
+                    )
+                }
+
+                PickPasswordResult.Unavailable -> {
+                    attempt.passwordManagerFeedback = PasswordManagerFeedback(
+                        messageRes = R.string.login_saved_password_unavailable,
+                        isError = true,
+                    )
+                }
+            }
+        }
     }
 
     private fun authenticate(
@@ -152,10 +187,9 @@ class AccountViewModel(
             return
         }
         attempt.account.setTextAndPlaceCursorAtEnd(account)
-        val shouldOfferPasswordSave =
-            action == LoginAction.Login && PlatformCapabilities.isSystemPasswordManagerSupported
+        val shouldOfferPasswordSave = action == LoginAction.Login && passwordManager.isSupported
         submit(attempt, action, R.string.login_failed, onFailure = { attempt.password.clearText() }) {
-            val passwordSave = if (shouldOfferPasswordSave) CreatePasswordRequest(account, password) else null
+            val passwordSave = if (shouldOfferPasswordSave) PasswordCredentialData(account, password) else null
             when (val result = session.login(account, password)) {
                 LoginResult.SignedIn -> finishLogin(passwordSave)
                 is LoginResult.MfaRequired -> attempt.mfa = MfaVerification(passwordSave, result.securePhone)
@@ -195,13 +229,7 @@ class AccountViewModel(
             logoutFailure.capture {
                 session.logout()
                 pendingPasswordSave = null
-                if (PlatformCapabilities.isSystemPasswordManagerSupported) {
-                    try {
-                        CredentialManager.create(appContext).clearCredentialState(ClearCredentialStateRequest())
-                    } catch (cause: ClearCredentialException) {
-                        log.w { "Could not clear credential state: ${cause.javaClass.simpleName}" }
-                    }
-                }
+                passwordManager.clearCredentialState()
             }
         }
     }
@@ -211,7 +239,7 @@ class AccountViewModel(
         session.abandonLogin()
     }
 
-    private fun finishLogin(passwordSave: CreatePasswordRequest?) {
+    private fun finishLogin(passwordSave: PasswordCredentialData?) {
         outcomes.trySend(ActionOutcome.Succeeded)
         login = null
         if (passwordSave != null) {
@@ -219,9 +247,10 @@ class AccountViewModel(
         }
     }
 
-    /** 确认 [request] 已交给系统密码管理器处理过，不论用户是否保存。这期间又到来的新请求会保留。 */
-    fun consumePasswordSave(request: CreatePasswordRequest) {
-        if (pendingPasswordSave === request) pendingPasswordSave = null
+    /** 交由系统密码管理器处理 [credential]，完成后确认消费（不论用户是否同意保存）。这期间又到来的新请求会保留。 */
+    suspend fun savePendingPassword(credential: PasswordCredentialData) {
+        passwordManager.savePassword(credential)
+        if (pendingPasswordSave === credential) pendingPasswordSave = null
     }
 
     private fun submit(

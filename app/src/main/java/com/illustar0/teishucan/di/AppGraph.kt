@@ -40,6 +40,11 @@ annotation class ApplicationScope
 @Retention(AnnotationRetention.BINARY)
 annotation class IoDispatcher
 
+/** 按当前平台产物读取编译期生成的开源许可证 JSON 清单。 */
+fun interface OpenSourceLibrariesJsonLoader {
+    suspend fun load(): String
+}
+
 /** 汇总进程常驻后台协调器的启动入口，使各平台宿主共用同一套启动顺序。 */
 @SingleIn(AppScope::class)
 @Inject
@@ -99,6 +104,9 @@ interface AppGraph : ViewModelGraph {
 
     @DependencyGraph.Factory
     fun interface Factory {
-        fun create(@Provides context: Context): AppGraph
+        fun create(
+            @Provides context: Context,
+            @Provides openSourceLibrariesJsonLoader: OpenSourceLibrariesJsonLoader,
+        ): AppGraph
     }
 }

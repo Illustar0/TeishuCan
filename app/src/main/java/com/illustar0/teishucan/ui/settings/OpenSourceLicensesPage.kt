@@ -18,19 +18,22 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
 import com.illustar0.teishucan.R
+import com.illustar0.teishucan.di.IoDispatcher
+import com.illustar0.teishucan.di.OpenSourceLibrariesJsonLoader
 import com.illustar0.teishucan.ui.component.rememberShownContent
 import com.illustar0.teishucan.ui.theme.ActionButtonSpacing
 import com.illustar0.teishucan.ui.theme.BlurredBar
@@ -39,9 +42,17 @@ import com.illustar0.teishucan.ui.theme.blurSource
 import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
 import com.mikepenz.aboutlibraries.Libs
 import com.mikepenz.aboutlibraries.entity.Library
-import com.mikepenz.aboutlibraries.util.withJson
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import dev.zacsweers.metrox.viewmodel.metroViewModel
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.stateIn
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -66,14 +77,27 @@ private const val LicenseChipAlpha = 0.2f
 /** 许可证全文在弹窗里的最大高度，更长时在弹窗内滚动。 */
 private val LicenseTextMaxHeight = 420.dp
 
+@Inject
+@ViewModelKey
+@ContributesIntoMap(AppScope::class)
+class OpenSourceLicensesViewModel(
+    loader: OpenSourceLibrariesJsonLoader,
+    @IoDispatcher ioDispatcher: CoroutineDispatcher,
+) : ViewModel() {
+    val libraries: StateFlow<List<Library>> = flow {
+        emit(Libs.Builder().withJson(loader.load()).build().libraries)
+    }.flowOn(ioDispatcher).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+}
+
 @Composable
-fun OpenSourceLicensesPage(onBack: () -> Unit) {
-    val context = LocalContext.current
-    val libraries by produceState<List<Library>>(initialValue = emptyList()) {
-        value = withContext(Dispatchers.IO) {
-            Libs.Builder().withJson(context, R.raw.aboutlibraries).build().libraries
-        }
-    }
+fun OpenSourceLicensesRoute(onBack: () -> Unit) {
+    val viewModel = metroViewModel<OpenSourceLicensesViewModel>()
+    val libraries by viewModel.libraries.collectAsStateWithLifecycle()
+    OpenSourceLicensesPage(libraries = libraries, onBack = onBack)
+}
+
+@Composable
+fun OpenSourceLicensesPage(libraries: List<Library>, onBack: () -> Unit) {
     val scrollBehavior = MiuixScrollBehavior()
     val backdrop = rememberBlurBackdrop()
     var selectedLibrary by remember { mutableStateOf<Library?>(null) }

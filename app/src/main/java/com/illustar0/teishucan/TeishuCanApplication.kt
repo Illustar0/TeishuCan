@@ -25,7 +25,9 @@ class TeishuCanApplication : Application() {
         Logger.addLogWriter(fileLogWriter)
         Logger.addLogWriter(CrashlyticsLogWriter(minCrashSeverity = Severity.Error))
         super.onCreate()
-        appGraph = createGraphFactory<AppGraph.Factory>().create(applicationContext)
+        appGraph = createGraphFactory<AppGraph.Factory>().create(applicationContext) {
+            applicationContext.resources.openRawResource(R.raw.aboutlibraries).bufferedReader().use { it.readText() }
+        }
         // 监听进程而不是页面生命周期，切换分页、进出子页面和转屏都不算进入前台。
         val isForeground = ProcessLifecycleOwner.get().lifecycle.currentStateFlow
             .map { it.isAtLeast(Lifecycle.State.STARTED) }

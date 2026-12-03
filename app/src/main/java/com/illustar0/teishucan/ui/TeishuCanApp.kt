@@ -54,7 +54,7 @@ import com.illustar0.teishucan.ui.settings.AccountViewModel
 import com.illustar0.teishucan.ui.settings.ClassReminderSettingsRoute
 import com.illustar0.teishucan.ui.settings.ElectricitySettingsRoute
 import com.illustar0.teishucan.ui.settings.LoginSheet
-import com.illustar0.teishucan.ui.settings.OpenSourceLicensesPage
+import com.illustar0.teishucan.ui.settings.OpenSourceLicensesRoute
 import com.illustar0.teishucan.ui.settings.SettingsRoute
 import com.illustar0.teishucan.ui.settings.ThemeSettingsPage
 import com.illustar0.teishucan.ui.theme.BlurredBar
@@ -302,7 +302,7 @@ internal fun TeishuCanApp(
                 enabled = isPredictiveBackDisabled,
                 onCommit = { navController.pop() },
             )
-            OpenSourceLicensesPage(onBack = { navController.pop() })
+            OpenSourceLicensesRoute(onBack = { navController.pop() })
         }
     }
 }

@@ -76,7 +76,7 @@ internal fun markdownToAnnotatedString(
     linkInteractionListener: LinkInteractionListener? = null,
 ): AnnotatedString {
     if (markdown.isBlank()) return AnnotatedString("")
-    val source = markdown.replace("\r\n", "\n").replace('\r', '\n')
+    val source: CharSequence = markdown.replace("\r\n", "\n").replace('\r', '\n')
     val tree = MarkdownParser(
         ReleaseNotesFlavour,
         assertionsEnabled = false,
@@ -102,7 +102,7 @@ private const val BulletPrefix = "• "
 private val BackslashEscape = Regex("""\\([!-/:-@\[-`{-~])""")
 
 private class ReleaseNotesRenderer(
-    private val source: String,
+    private val source: CharSequence,
     private val linkStyles: TextLinkStyles?,
     private val linkInteractionListener: LinkInteractionListener?,
 ) {

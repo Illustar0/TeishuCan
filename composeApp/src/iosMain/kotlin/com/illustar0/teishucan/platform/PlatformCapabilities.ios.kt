@@ -27,7 +27,7 @@ internal actual object PlatformCapabilities {
         get() = false
 
     actual val isInAppBrowserSupported: Boolean
-        get() = false
+        get() = true
 
     /** App Store 之外不能自行安装应用，只做版本提示。 */
     actual val isSelfInstallUpdateSupported: Boolean

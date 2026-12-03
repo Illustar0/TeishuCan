@@ -66,14 +66,39 @@ jobs:
         with:
           cache-provider: basic
 
-      # Kotlin/Native 编译器与依赖放在 ~/.konan，不在 Gradle 缓存里。
-      - uses: actions/cache@v6
+      # Kotlin/Native 编译器、依赖与编译缓存放在 ~/.konan，不在 Gradle 缓存里。
+      - uses: actions/cache/restore@v6
+        id: konan-cache
         with:
           path: ~/.konan
           key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
 
+      # SwiftPM 把克隆的仓库和下载的二进制包（Firebase 等）放在全局缓存里，Kotlin 的 SwiftPM 导入与 xcodebuild 共用。
+      - uses: actions/cache/restore@v6
+        id: swiftpm-cache
+        with:
+          path: |
+            ~/Library/Caches/org.swift.swiftpm/repositories
+            ~/Library/Caches/org.swift.swiftpm/artifacts
+          key: swiftpm-${{ runner.os }}-${{ hashFiles('.swiftpm-locks/**/Package.resolved', 'iosApp/**/Package.resolved') }}
+
       - name: Test on iOS simulator
         run: ./gradlew :composeApp:iosSimulatorArm64Test
+
+      # 测试跑完就保存，不等 job 结束：后面的构建被新推送取消时，下载和编译的结果也能留下来。
+      - uses: actions/cache/save@v6
+        if: steps.konan-cache.outputs.cache-hit != 'true'
+        with:
+          path: ~/.konan
+          key: ${{ steps.konan-cache.outputs.cache-primary-key }}
+
+      - uses: actions/cache/save@v6
+        if: steps.swiftpm-cache.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/Library/Caches/org.swift.swiftpm/repositories
+            ~/Library/Caches/org.swift.swiftpm/artifacts
+          key: ${{ steps.swiftpm-cache.outputs.cache-primary-key }}
 
       # 不签名构建真机版本：顺带验证 Kotlin 框架、SwiftPM 引入的 Firebase 与 Swift 宿主能一起链接。
       - name: Build iosApp

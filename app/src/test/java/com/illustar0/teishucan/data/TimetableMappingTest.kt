@@ -53,7 +53,7 @@ class TimetableMappingTest {
             id = 2,
             code = "CS101",
             nameZh = "程序设计",
-            periodInfo = PeriodInfo(total = 32),
+            periodInfo = PeriodInfo(total = 32.0),
         ),
         scheduleState = ScheduleState.PUBLISHED,
     )
@@ -66,7 +66,7 @@ class TimetableMappingTest {
             id = 3,
             code = "PHY201",
             nameZh = "大学物理实验",
-            periodInfo = PeriodInfo(total = 16),
+            periodInfo = PeriodInfo(total = 16.0),
         ),
         scheduleState = ScheduleState.PUBLISHED,
     )

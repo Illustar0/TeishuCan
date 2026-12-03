@@ -18,15 +18,31 @@ plugins {
 
 val projectVersion = computeProjectVersion()
 
+val appBuildInfoKotlinDir = layout.buildDirectory.dir("generated/appBuildInfo/commonMain/kotlin")
+
 val generateAppBuildInfo = tasks.register("generateAppBuildInfo") {
     val versionName = projectVersion.versionName
     val versionCode = projectVersion.versionCode
-    val outputDir = layout.buildDirectory.dir("generated/appBuildInfo/commonMain/kotlin")
+    // doLast 不能引用脚本顶层的变量，否则配置缓存无法序列化，先存成局部变量。
+    val kotlinDir = appBuildInfoKotlinDir
+    // 给 Kotlin 之外的构建读取版本号：iosApp 的构建阶段与 CI 的 IPA 打包。
+    val versionPropertiesFile = layout.buildDirectory.file("generated/appBuildInfo/version.properties")
     inputs.property("versionName", versionName)
     inputs.property("versionCode", versionCode)
-    outputs.dir(outputDir)
+    outputs.dir(kotlinDir)
+    outputs.file(versionPropertiesFile)
     doLast {
-        val pkgDir = outputDir.get().dir("com/illustar0/teishucan/platform").asFile
+        // Apple 的 CFBundleShortVersionString 只允许数字和点，取 SemVer 的 version core，如 1.1.0-dev.61+gd06cf44 取 1.1.0。
+        val versionCore = versionName.substringBefore('-').substringBefore('+')
+        versionPropertiesFile.get().asFile.writeText(
+            """
+            versionName=$versionName
+            versionCode=$versionCode
+            versionCore=$versionCore
+            """.trimIndent() + "\n",
+        )
+
+        val pkgDir = kotlinDir.get().dir("com/illustar0/teishucan/platform").asFile
         pkgDir.mkdirs()
         val escapedName = versionName.replace("\\", "\\\\").replace("\"", "\\\"")
         pkgDir.resolve("GeneratedAppBuildInfo.kt").writeText(
@@ -89,7 +105,8 @@ kotlin {
 
     sourceSets {
         commonMain {
-            kotlin.srcDir(generateAppBuildInfo)
+            // 只把 Kotlin 目录加入源码，version.properties 不属于源码；map 保留对生成任务的依赖。
+            kotlin.srcDir(generateAppBuildInfo.map { appBuildInfoKotlinDir.get() })
             dependencies {
                 implementation(libs.aboutlibraries.core)
                 implementation(libs.compose.components.resources)

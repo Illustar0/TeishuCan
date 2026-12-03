@@ -19,7 +19,6 @@ private val log = Logger.withTag("TeishuCan.Diagnostics")
  * 没有配置文件的构建（如本地开发、CI）照常运行，只是不收集遥测。
  */
 internal fun configureFirebaseIfAvailable(): Boolean {
-    if (FIRApp.defaultApp() != null) return true
     if (NSBundle.mainBundle.pathForResource("GoogleService-Info", ofType = "plist") == null) {
         log.i { "Skipped Firebase setup: GoogleService-Info.plist is not bundled" }
         return false

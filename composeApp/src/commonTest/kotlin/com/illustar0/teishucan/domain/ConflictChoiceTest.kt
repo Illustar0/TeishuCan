@@ -2,6 +2,7 @@ package com.illustar0.teishucan.domain
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlinx.datetime.DayOfWeek
@@ -74,9 +75,11 @@ class ConflictChoiceTest {
         assertEquals(listOf(unrelated, ConflictChoice(classIds = setOf(1, 2), frontClassId = 2)), choices)
     }
 
-    @Test(expected = IllegalArgumentException::class)
+    @Test
     fun withFront_frontOutsideConflict_isRejected() {
-        emptyList<ConflictChoice>().withFront(listOf(dataStructures, networks), elective)
+        assertFailsWith<IllegalArgumentException> {
+            emptyList<ConflictChoice>().withFront(listOf(dataStructures, networks), elective)
+        }
     }
 
     @Test

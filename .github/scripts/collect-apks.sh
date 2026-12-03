@@ -4,7 +4,7 @@
 set -euo pipefail
 
 output_dir="$1"
-apk_dir=app/build/outputs/apk/release
+apk_dir=androidApp/build/outputs/apk/release
 metadata="$apk_dir/output-metadata.json"
 
 mkdir -p "$output_dir"

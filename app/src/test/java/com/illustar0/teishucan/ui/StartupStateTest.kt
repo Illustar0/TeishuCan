@@ -6,6 +6,8 @@ import com.illustar0.teishucan.domain.StartDestination
 import com.illustar0.teishucan.domain.StudentProfile
 import com.illustar0.teishucan.domain.ThemeMode
 import com.illustar0.teishucan.domain.ThemeSettings
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,8 +16,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import org.junit.Assert.assertEquals
-import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class StartupStateTest {
@@ -63,7 +63,7 @@ class StartupStateTest {
         preferences.emit(initialPreferences)
         account.value = AccountState.SignedOut
         runCurrent()
-        assertEquals(listOf(StartupState.Ready(initialTheme, initialPreferences)), emissions)
+        assertEquals<List<StartupState>>(listOf(StartupState.Ready(initialTheme, initialPreferences)), emissions)
 
         account.value = AccountState.SignedIn(
             account = "202300140821",
@@ -80,7 +80,7 @@ class StartupStateTest {
         val updatedPreferences = initialPreferences.copy(isDiagnosticsEnabled = false)
         preferences.emit(updatedPreferences)
         runCurrent()
-        assertEquals(
+        assertEquals<List<StartupState>>(
             listOf(
                 StartupState.Ready(initialTheme, initialPreferences),
                 StartupState.Ready(updatedTheme, initialPreferences),

@@ -1,10 +1,10 @@
 package com.illustar0.teishucan.domain
 
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
-import org.junit.Assert.assertEquals
-import org.junit.Test
 
 class TimetableExportTest {
     private val wednesday = LocalDate(2026, 11, 25)

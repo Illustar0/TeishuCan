@@ -1,9 +1,9 @@
 package com.illustar0.teishucan.ui.classrooms
 
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlinx.datetime.LocalDate
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Test
 
 class ClassroomDatePagerTest {
     @Test

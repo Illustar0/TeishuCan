@@ -21,14 +21,15 @@ import com.illustar0.zzu.eas.SessionKind
 import com.illustar0.zzu.eas.SessionTeacher
 import com.illustar0.zzu.eas.TeachingClass
 import com.illustar0.zzu.eas.Timetable
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlinx.serialization.serializer
 
 class TimetableMappingTest {
     private val semester = Semester(

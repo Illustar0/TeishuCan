@@ -4,18 +4,18 @@ import com.illustar0.teishucan.data.classroomRequestKey
 import com.illustar0.teishucan.domain.ClassroomDaySnapshot
 import com.illustar0.teishucan.domain.ClassroomFilter
 import com.illustar0.teishucan.domain.ClassroomLoadProgress
-import java.io.IOException
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import okio.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ClassroomLoadCoordinatorTest {

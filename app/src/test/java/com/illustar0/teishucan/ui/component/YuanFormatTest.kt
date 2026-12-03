@@ -1,9 +1,9 @@
 package com.illustar0.teishucan.ui.component
 
 import com.illustar0.zzu.Decimal
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class YuanFormatTest {
     @Test

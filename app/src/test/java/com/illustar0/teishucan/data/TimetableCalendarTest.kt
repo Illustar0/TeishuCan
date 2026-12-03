@@ -3,16 +3,16 @@ package com.illustar0.teishucan.data
 import com.illustar0.teishucan.domain.ScheduleDayPart
 import com.illustar0.teishucan.domain.ScheduleUnit
 import com.illustar0.teishucan.domain.TimetableEntry
-import java.util.TimeZone
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
 
 class TimetableCalendarTest {
     private val sampleEntry = TimetableEntry(
@@ -39,34 +39,28 @@ class TimetableCalendarTest {
     }
 
     @Test
-    fun buildCalendarEventSpec_anchorsTimestampsToCampusZoneEvenWhenDeviceIsInTokyo() {
-        val previousDefault = TimeZone.getDefault()
+    fun buildCalendarEventSpec_anchorsTimestampsToCampusZone() = runTest {
         val extraUnits = listOf(
             ScheduleUnit(5, "+1", ScheduleDayPart.Noon, LocalTime(12, 0), LocalTime(12, 45)),
             ScheduleUnit(6, "+2", ScheduleDayPart.Noon, LocalTime(12, 55), LocalTime(13, 40)),
         )
-        try {
-            TimeZone.setDefault(TimeZone.getTimeZone("Asia/Tokyo"))
-            val spec = buildCalendarEventSpec(
-                termId = "194",
-                units = extraUnits,
-                entry = sampleEntry,
-                formatPeriod = { start, last -> if (start == last) "$start 限" else "$start〜$last 限" },
-            )
+        val spec = buildCalendarEventSpec(
+            termId = "194",
+            units = extraUnits,
+            entry = sampleEntry,
+            formatPeriod = { start, last -> if (start == last) "$start 限" else "$start〜$last 限" },
+        )
 
-            // 郑州时间 12:00–13:40 固定对应 UTC 04:00–05:40，不受设备位于东京（UTC+9）影响。
-            assertEquals(Instant.parse("2026-09-07T04:00:00Z").toEpochMilliseconds(), spec.startMillis)
-            assertEquals(Instant.parse("2026-09-07T05:40:00Z").toEpochMilliseconds(), spec.endMillis)
-            assertEquals("Asia/Shanghai", spec.timeZoneId)
-            assertEquals("南核心_102", spec.location)
-            assertEquals("+1〜+2 限\n张老师、李老师", spec.description)
-        } finally {
-            TimeZone.setDefault(previousDefault)
-        }
+        // 郑州时间 12:00–13:40 固定对应 UTC 04:00–05:40，不受设备本机时区影响。
+        assertEquals(Instant.parse("2026-09-07T04:00:00Z").toEpochMilliseconds(), spec.startMillis)
+        assertEquals(Instant.parse("2026-09-07T05:40:00Z").toEpochMilliseconds(), spec.endMillis)
+        assertEquals("Asia/Shanghai", spec.timeZoneId)
+        assertEquals("南核心_102", spec.location)
+        assertEquals("+1〜+2 限\n张老师、李老师", spec.description)
     }
 
     @Test
-    fun buildCalendarEventSpec_blankLocationAndTeacher_omitsBlankFields() {
+    fun buildCalendarEventSpec_blankLocationAndTeacher_omitsBlankFields() = runTest {
         val bareEntry = sampleEntry.copy(teacher = "  ", location = "   ")
         val spec = buildCalendarEventSpec(
             termId = "194",

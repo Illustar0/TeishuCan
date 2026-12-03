@@ -221,7 +221,7 @@ dependencies {
     implementation(libs.okio)
     implementation(libs.semver)
     implementation(libs.tink.android)
-    testImplementation(libs.junit)
+    testImplementation(kotlin("test-junit"))
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.ktor.client.mock)
     testImplementation(libs.okio.fakefilesystem)

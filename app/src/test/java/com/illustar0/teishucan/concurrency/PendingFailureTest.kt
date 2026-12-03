@@ -1,13 +1,12 @@
 package com.illustar0.teishucan.concurrency
 
-import java.io.IOException
+import kotlin.test.Test
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertSame
-import org.junit.Assert.assertThrows
-import org.junit.Test
+import okio.IOException
 
 class PendingFailureTest {
     @Test
@@ -36,11 +35,11 @@ class PendingFailureTest {
     }
 
     @Test
-    fun capture_cancellation_propagatesWithoutRecording() {
+    fun capture_cancellation_propagatesWithoutRecording() = runTest {
         val pending = PendingFailure()
 
-        assertThrows(CancellationException::class.java) {
-            runBlocking { pending.capture { throw CancellationException("left the page") } }
+        assertFailsWith<CancellationException> {
+            pending.capture { throw CancellationException("left the page") }
         }
         assertNull(pending.failure.value)
     }

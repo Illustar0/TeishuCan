@@ -1,5 +1,7 @@
 package com.illustar0.teishucan.data
 
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
@@ -21,8 +23,6 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.toInstant
-import org.junit.Assert.assertEquals
-import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CampusTimeTicksTest {

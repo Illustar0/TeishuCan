@@ -1,8 +1,8 @@
 package com.illustar0.teishucan.domain
 
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.datetime.LocalDate
-import org.junit.Assert.assertEquals
-import org.junit.Test
 
 class TimetableTermFilterTest {
     private val today = LocalDate(2026, 12, 3)

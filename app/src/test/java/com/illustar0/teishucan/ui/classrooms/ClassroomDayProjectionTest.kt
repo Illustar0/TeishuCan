@@ -9,14 +9,14 @@ import com.illustar0.teishucan.domain.ClassroomLoadProgress
 import com.illustar0.teishucan.domain.ClassroomOccupation
 import com.illustar0.teishucan.domain.ClassroomTimeFilter
 import com.illustar0.teishucan.domain.DefaultScheduleUnits
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
 
 class ClassroomDayProjectionTest {
     private val today = LocalDate(2026, 11, 24)

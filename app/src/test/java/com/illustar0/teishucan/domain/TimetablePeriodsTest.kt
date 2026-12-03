@@ -1,14 +1,14 @@
 package com.illustar0.teishucan.domain
 
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.plus
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
 
 class TimetablePeriodsTest {
     private val monday = LocalDate(2026, 9, 7)
@@ -119,8 +119,7 @@ class TimetablePeriodsTest {
         )
 
         assertTrue(upcoming is NextClass)
-        val next = upcoming as NextClass
-        assertEquals("Course 7", next.name)
-        assertEquals(listOf(1..4, 5..6, 7..11, 12..14), next.dayParts)
+        assertEquals("Course 7", upcoming.name)
+        assertEquals(listOf(1..4, 5..6, 7..11, 12..14), upcoming.dayParts)
     }
 }

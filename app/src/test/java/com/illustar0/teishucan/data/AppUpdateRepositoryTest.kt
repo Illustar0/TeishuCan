@@ -13,6 +13,13 @@ import io.ktor.client.engine.mock.respondError
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.test.fail
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
@@ -36,13 +43,6 @@ import okio.Path.Companion.toPath
 import okio.buffer
 import okio.fakefilesystem.FakeFileSystem
 import okio.use
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
-import org.junit.Test
 
 @OptIn(ExperimentalUuidApi::class)
 class AppUpdateRepositoryTest {
@@ -136,9 +136,9 @@ class AppUpdateRepositoryTest {
 
         assertEquals("https://gh.sevencdn.com/$UpdateManifestUrl", requestedUrl)
         assertNotNull(release)
-        assertEquals("0.2.0", release?.version)
-        assertEquals("v0.2.0", release?.displayTag)
-        assertEquals("arm64-v8a", release?.asset?.abi)
+        assertEquals("0.2.0", release.version)
+        assertEquals("v0.2.0", release.displayTag)
+        assertEquals("arm64-v8a", release.asset?.abi)
         assertTrue(repo.isUpdateAvailable.first { it })
     }
 

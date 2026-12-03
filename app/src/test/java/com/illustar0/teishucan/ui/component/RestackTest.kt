@@ -1,7 +1,7 @@
 package com.illustar0.teishucan.ui.component
 
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 class RestackTest {
     private val back = CardFrame(

@@ -5,9 +5,9 @@ import com.illustar0.zzu.AuthenticationErrorKind
 import com.illustar0.zzu.RequestContext
 import com.illustar0.zzu.TransportErrorKind
 import com.illustar0.zzu.ZzuException
-import java.io.IOException
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import okio.IOException
 
 class CampusFailureSeverityTest {
     @Test
@@ -23,7 +23,7 @@ class CampusFailureSeverityTest {
         )
 
         for (failure in failures) {
-            assertEquals(failure.toString(), Severity.Warn, campusFailureSeverity(failure, isLoginStep = false))
+            assertEquals(Severity.Warn, campusFailureSeverity(failure, isLoginStep = false), failure.toString())
         }
     }
 
@@ -41,7 +41,7 @@ class CampusFailureSeverityTest {
         )
 
         for (failure in failures) {
-            assertEquals(failure.toString(), Severity.Error, campusFailureSeverity(failure, isLoginStep = false))
+            assertEquals(Severity.Error, campusFailureSeverity(failure, isLoginStep = false), failure.toString())
         }
     }
 

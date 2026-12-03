@@ -4,6 +4,8 @@ import com.illustar0.teishucan.domain.AppPreferences
 import com.illustar0.teishucan.domain.ExternalLinkMode
 import com.illustar0.teishucan.domain.GithubUpdateChannel
 import com.illustar0.teishucan.domain.StartDestination
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -17,8 +19,6 @@ import okio.Path.Companion.toPath
 import okio.buffer
 import okio.fakefilesystem.FakeFileSystem
 import okio.use
-import org.junit.Assert.assertEquals
-import org.junit.Test
 
 class AppPreferencesStorageTest {
     private val serializer = JsonSerializer(AppPreferences(), AppPreferences.serializer())

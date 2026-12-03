@@ -1,7 +1,7 @@
 package com.illustar0.teishucan.ui.timetable
 
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 class ConflictBlockTest {
     private val corner = 16f

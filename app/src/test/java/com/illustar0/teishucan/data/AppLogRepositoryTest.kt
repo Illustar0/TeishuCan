@@ -3,6 +3,13 @@ package com.illustar0.teishucan.data
 import co.touchlab.kermit.LogWriter
 import co.touchlab.kermit.Severity
 import com.illustar0.teishucan.domain.AppPreferences
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -13,27 +20,21 @@ import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import okio.FileSystem
 import okio.Path
 import okio.Path.Companion.toPath
 import okio.buffer
 import okio.fakefilesystem.FakeFileSystem
 import okio.use
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertSame
-import org.junit.Assert.assertTrue
-import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class, ExperimentalUuidApi::class)
 class AppLogRepositoryTest {
@@ -113,7 +114,7 @@ class AppLogRepositoryTest {
         val exported = repository.export()
 
         assertNotNull(exported)
-        val content = fs.readUtf8(exported!!)
+        val content = fs.readUtf8(exported)
         assertFalse(content.contains("Startup step 1"))
         val step2Index = content.indexOf("Startup step 2")
         val step3Index = content.indexOf("Startup step 3")
@@ -121,62 +122,64 @@ class AppLogRepositoryTest {
     }
 
     @Test
-    fun export_withKermitRollingFileLogWriter_mergesRolledShardsChronologically() = runBlocking {
-        val sysFs = FileSystem.SYSTEM
-        val logsDir = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "teishucan-rolling-${Uuid.random()}"
-        val clock = MutableClock(Instant.parse("2026-12-02T06:00:00Z"))
-        val preferencesFlow = MutableStateFlow(AppPreferences(isFileLoggingEnabled = true))
-        val writer = FileLogWriter()
-        val scope = CoroutineScope(SupervisorJob())
-        try {
-            val repository = AppLogRepository(
-                logsDir = logsDir,
-                fileSystem = sysFs,
-                preferencesFlow = preferencesFlow,
-                headerProvider = ::sampleHeader,
-                scope = scope,
-                ioDispatcher = Dispatchers.IO,
-                rollOnSizeBytes = 60L,
-                maxLogFiles = 2,
-                clock = clock,
-            )
-            repository.start(writer)
-            awaitCondition {
-                sysFs.metadataOrNull(logsDir)?.isDirectory == true && writer.isLoggable("Tag", Severity.Info)
+    fun export_withKermitRollingFileLogWriter_mergesRolledShardsChronologically() = runTest {
+        withContext(Dispatchers.Default) {
+            val sysFs = testSystemFileSystem
+            val logsDir = testSystemTempDir / "teishucan-rolling-${Uuid.random()}"
+            val clock = MutableClock(Instant.parse("2026-12-02T06:00:00Z"))
+            val preferencesFlow = MutableStateFlow(AppPreferences(isFileLoggingEnabled = true))
+            val writer = FileLogWriter()
+            val scope = CoroutineScope(SupervisorJob())
+            try {
+                val repository = AppLogRepository(
+                    logsDir = logsDir,
+                    fileSystem = sysFs,
+                    preferencesFlow = preferencesFlow,
+                    headerProvider = ::sampleHeader,
+                    scope = scope,
+                    ioDispatcher = Dispatchers.IO,
+                    rollOnSizeBytes = 60L,
+                    maxLogFiles = 2,
+                    clock = clock,
+                )
+                repository.start(writer)
+                awaitCondition {
+                    sysFs.metadataOrNull(logsDir)?.isDirectory == true && writer.isLoggable("Tag", Severity.Info)
+                }
+
+                val primaryLog = logsDir / "$LogFileBaseName.log"
+                val rolledLog = logsDir / "$LogFileBaseName-1.log"
+                writer.log(Severity.Info, "First message long enough to trigger rollover soon", "TeishuCan.Zzu", null)
+                awaitCondition { (sysFs.metadataOrNull(primaryLog)?.size ?: 0L) > 60L }
+                writer.log(Severity.Info, "Second message that pushes first into rolled shard", "TeishuCan.Zzu", null)
+                awaitCondition { sysFs.metadataOrNull(rolledLog)?.isRegularFile == true }
+                writer.log(Severity.Warn, "Third message remaining in primary shard", "TeishuCan.Zzu", null)
+                awaitCondition {
+                    sysFs.metadataOrNull(primaryLog)?.takeIf { it.isRegularFile }?.let {
+                        sysFs.readUtf8(primaryLog).contains("Third message remaining in primary shard")
+                    } == true
+                }
+
+                val firstExport = repository.export()
+                assertNotNull(firstExport)
+                val text = sysFs.readUtf8(firstExport)
+                assertTrue(text.startsWith("# TeishuCan 0.3.0-dev.5+gfa4b11e (1234)\n# Android 16 (SDK 36)\n"))
+                assertTrue(text.contains("# Device Xiaomi 24129PN74C\n# ABIs arm64-v8a, armeabi-v7a\n"))
+                assertFalse(text.contains("First message long enough to trigger rollover soon"))
+                val secondIndex = text.indexOf("Second message that pushes first into rolled shard")
+                val thirdIndex = text.indexOf("Third message remaining in primary shard")
+                assertTrue(secondIndex >= 0 && thirdIndex > secondIndex)
+
+                clock.now += 5.seconds
+                val secondExport = repository.export()
+                assertNotNull(secondExport)
+                val exportFiles = sysFs.listOrNull(logsDir / LogExportsSubdirName).orEmpty().map(Path::name)
+                assertEquals(listOf(secondExport.name), exportFiles)
+            } finally {
+                preferencesFlow.value = AppPreferences(isFileLoggingEnabled = false)
+                scope.coroutineContext[Job]?.cancel()
+                sysFs.deleteRecursively(logsDir, mustExist = false)
             }
-
-            val primaryLog = logsDir / "$LogFileBaseName.log"
-            val rolledLog = logsDir / "$LogFileBaseName-1.log"
-            writer.log(Severity.Info, "First message long enough to trigger rollover soon", "TeishuCan.Zzu", null)
-            awaitCondition { (sysFs.metadataOrNull(primaryLog)?.size ?: 0L) > 60L }
-            writer.log(Severity.Info, "Second message that pushes first into rolled shard", "TeishuCan.Zzu", null)
-            awaitCondition { sysFs.metadataOrNull(rolledLog)?.isRegularFile == true }
-            writer.log(Severity.Warn, "Third message remaining in primary shard", "TeishuCan.Zzu", null)
-            awaitCondition {
-                sysFs.metadataOrNull(primaryLog)?.takeIf { it.isRegularFile }?.let {
-                    sysFs.readUtf8(primaryLog).contains("Third message remaining in primary shard")
-                } == true
-            }
-
-            val firstExport = repository.export()
-            assertNotNull(firstExport)
-            val text = sysFs.readUtf8(firstExport!!)
-            assertTrue(text.startsWith("# TeishuCan 0.3.0-dev.5+gfa4b11e (1234)\n# Android 16 (SDK 36)\n"))
-            assertTrue(text.contains("# Device Xiaomi 24129PN74C\n# ABIs arm64-v8a, armeabi-v7a\n"))
-            assertFalse(text.contains("First message long enough to trigger rollover soon"))
-            val secondIndex = text.indexOf("Second message that pushes first into rolled shard")
-            val thirdIndex = text.indexOf("Third message remaining in primary shard")
-            assertTrue(secondIndex >= 0 && thirdIndex > secondIndex)
-
-            clock.now += 5.seconds
-            val secondExport = repository.export()
-            assertNotNull(secondExport)
-            val exportFiles = sysFs.listOrNull(logsDir / LogExportsSubdirName).orEmpty().map(Path::name)
-            assertEquals(listOf(secondExport!!.name), exportFiles)
-        } finally {
-            preferencesFlow.value = AppPreferences(isFileLoggingEnabled = false)
-            scope.coroutineContext[Job]?.cancel()
-            sysFs.deleteRecursively(logsDir, mustExist = false)
         }
     }
 
@@ -246,7 +249,7 @@ class AppLogRepositoryTest {
         assertSame(crash, delegatedThrowable)
         val exported = repository.export()
         assertNotNull(exported)
-        val content = fs.readUtf8(exported!!)
+        val content = fs.readUtf8(exported)
         val breadcrumbIndex = content.indexOf("Breadcrumb before crash")
         val fatalIndex = content.indexOf("Assert: (TeishuCan.Crash)")
         assertTrue(breadcrumbIndex >= 0 && fatalIndex > breadcrumbIndex)

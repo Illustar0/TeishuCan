@@ -2,15 +2,15 @@ package com.illustar0.teishucan.ui.component
 
 import com.illustar0.teishucan.domain.ConflictChoice
 import com.illustar0.teishucan.domain.TimetableEntry
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.plus
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Test
 
 class TimetableLayoutTest {
     private val mondayDate = LocalDate(2026, 10, 12)

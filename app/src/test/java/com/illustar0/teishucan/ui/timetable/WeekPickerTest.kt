@@ -1,14 +1,14 @@
 package com.illustar0.teishucan.ui.timetable
 
 import com.illustar0.teishucan.domain.TimetableWeek
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
 
 class WeekPickerTest {
     private fun sampleWeek(number: Int, monday: LocalDate): TimetableWeek = TimetableWeek(

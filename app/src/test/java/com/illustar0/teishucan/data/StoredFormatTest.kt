@@ -21,11 +21,11 @@ import com.illustar0.teishucan.domain.TimetableExportReminder
 import com.illustar0.teishucan.domain.TimetableExportSettings
 import com.illustar0.teishucan.reminder.SavedClassReminders
 import com.illustar0.zzu.cas.Tokens
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Instant
 import kotlinx.datetime.LocalDateTime
 import kotlinx.serialization.builtins.ListSerializer
-import org.junit.Assert.assertEquals
-import org.junit.Test
-import kotlin.time.Instant
 
 /**
  * 固定已发布版本写在本机的格式：每份样本都是旧版本可能留在用户设备上的内容，新版本必须原样读回。

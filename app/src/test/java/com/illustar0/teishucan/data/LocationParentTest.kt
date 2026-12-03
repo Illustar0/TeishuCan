@@ -1,8 +1,8 @@
 package com.illustar0.teishucan.data
 
 import com.illustar0.teishucan.domain.MeterOption
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 class LocationParentTest {
     private fun path(vararg ids: String) = ids.map { MeterOption(it, name = "") }

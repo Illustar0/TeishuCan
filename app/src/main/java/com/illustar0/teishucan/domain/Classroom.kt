@@ -1,6 +1,5 @@
 package com.illustar0.teishucan.domain
 
-import java.math.BigInteger
 import java.text.CollationKey
 import java.text.Collator
 import java.util.Locale
@@ -329,9 +328,10 @@ private fun newChineseNaturalCollator(): Collator =
     Collator.getInstance(Locale.CHINA).apply { strength = Collator.SECONDARY }
 
 private sealed interface NaturalChunk : Comparable<NaturalChunk> {
-    data class Digits(val value: BigInteger, val rawLength: Int) : NaturalChunk {
+    data class Digits(val normalized: String, val rawLength: Int) : NaturalChunk {
         override fun compareTo(other: NaturalChunk): Int = when (other) {
-            is Digits -> value.compareTo(other.value).takeIf { it != 0 }
+            is Digits -> normalized.length.compareTo(other.normalized.length).takeIf { it != 0 }
+                ?: normalized.compareTo(other.normalized).takeIf { it != 0 }
                 ?: rawLength.compareTo(other.rawLength)
             is Text -> -1
         }
@@ -371,7 +371,7 @@ private fun buildNaturalSortKey(text: String, collator: Collator): NaturalSortKe
     val chunks = NaturalChunkPattern.findAll(text).map { match ->
         val token = match.value
         if (token[0].isAsciiDigit()) {
-            NaturalChunk.Digits(value = token.toBigInteger(), rawLength = token.length)
+            NaturalChunk.Digits(normalized = token.trimStart('0'), rawLength = token.length)
         } else {
             NaturalChunk.Text(collationKey = collator.getCollationKey(token))
         }

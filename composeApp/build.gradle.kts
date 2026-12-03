@@ -1,3 +1,6 @@
+import com.mikepenz.aboutlibraries.plugin.AboutLibrariesTask
+import com.mikepenz.aboutlibraries.plugin.DuplicateMode
+import com.mikepenz.aboutlibraries.plugin.DuplicateRule
 import dev.detekt.gradle.Detekt
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -9,6 +12,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.metro)
     alias(libs.plugins.detekt)
+    alias(libs.plugins.aboutlibraries)
 }
 
 val projectVersion = computeProjectVersion()
@@ -142,9 +146,44 @@ kotlin {
     }
 }
 
+// iOS 的开源许可证清单在构建时生成，作为 iosMain 的 Compose 资源 files/aboutlibraries.json 打进框架；
+// Android 端仍由 :androidApp 的 Android 插件生成 raw 资源。
+val iosLicensesDir = layout.buildDirectory.dir("generated/aboutLibraries/ios")
+
+// 插件只从 *CompileClasspath 配置收集依赖，认不出 iOS 目标的 klib 配置；
+// iosMain 的元数据类路径涵盖两个 iOS 目标共同的依赖，变体名即配置名去掉该后缀。
+val iosLicensesVariant = "metadataIosMain"
+
+aboutLibraries {
+    library {
+        // 与 :androidApp 一致：同一项目拆出的多个构件按根坐标与名称合并为一条。
+        duplicationMode = DuplicateMode.MERGE
+        duplicationRule = DuplicateRule.SIMPLE
+        mergePlatformArtifacts = true
+    }
+    collect {
+        filterVariants.add(iosLicensesVariant)
+    }
+    exports {
+        create(iosLicensesVariant) {
+            outputFile = iosLicensesDir.map { it.file("files/aboutlibraries.json") }
+        }
+    }
+}
+
+// 插件按目标名注册任务；把它的变体改成上面收集的那份，导出时才取得到这些依赖。
+val exportIosLicenses = tasks.named<AboutLibrariesTask>("exportLibraryDefinitionsIosArm64") {
+    variant.set(iosLicensesVariant)
+}
+
 compose.resources {
     packageOfResClass = "com.illustar0.teishucan.resources"
     generateResClass = always
+    customDirectory(
+        sourceSetName = "iosMain",
+        // 从任务 map 出的 Provider 带着任务依赖，取资源前会先导出。
+        directoryProvider = exportIosLicenses.map { iosLicensesDir.get() },
+    )
 }
 
 detekt {

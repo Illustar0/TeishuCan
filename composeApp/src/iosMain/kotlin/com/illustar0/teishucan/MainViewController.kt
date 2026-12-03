@@ -1,0 +1,119 @@
+package com.illustar0.teishucan
+
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.window.ComposeUIViewController
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import co.touchlab.kermit.Logger
+import com.illustar0.teishucan.data.FileLogWriter
+import com.illustar0.teishucan.di.IosAppGraph
+import com.illustar0.teishucan.domain.AccountState
+import com.illustar0.teishucan.domain.ExternalLinkMode
+import com.illustar0.teishucan.platform.ToastHost
+import com.illustar0.teishucan.platform.keyWindow
+import com.illustar0.teishucan.platform.selectedAppLanguage
+import com.illustar0.teishucan.ui.MainViewModel
+import com.illustar0.teishucan.ui.StartupState
+import com.illustar0.teishucan.ui.TeishuCanApp
+import com.illustar0.teishucan.ui.component.SafariUriHandler
+import com.illustar0.teishucan.ui.theme.TeishuCanTheme
+import dev.zacsweers.metro.createGraph
+import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.launch
+import platform.Foundation.NSNotificationCenter
+import platform.UIKit.UIApplication
+import platform.UIKit.UIApplicationDidEnterBackgroundNotification
+import platform.UIKit.UIApplicationState
+import platform.UIKit.UIApplicationWillEnterForegroundNotification
+import platform.UIKit.UIUserInterfaceStyle
+import platform.UIKit.UIViewController
+
+private lateinit var appGraph: IosAppGraph
+
+/**
+ * 在 App 启动时（SwiftUI `App.init`）调用一次，对应 Android 的 `Application.onCreate`：挂载日志、构建依赖图、
+ * 注册通知代理并启动常驻协调器。
+ */
+fun startApplication() {
+    check(!::appGraph.isInitialized) { "startApplication() must be called only once" }
+    val fileLogWriter = FileLogWriter()
+    // 赶在构建依赖图之前挂载：单例一构造就可能在后台记日志，比如恢复保存的会话。
+    Logger.addLogWriter(fileLogWriter)
+    val graph = createGraph<IosAppGraph>()
+    appGraph = graph
+    graph.notificationDelegate.install()
+    val isForeground = foregroundStates()
+    graph.bootstrap.start(fileLogWriter, isForeground)
+    // iOS 不能在提醒阶段切换时唤醒应用，每次回到前台补排一轮，滚动续上待发通知。
+    graph.applicationScope.launch {
+        isForeground.filter { it }.collect { graph.classReminders.sync() }
+    }
+}
+
+/** 应用是否在前台，对应 Android 监听进程生命周期：切页面、弹出系统面板都不算离开前台。 */
+private fun foregroundStates(): Flow<Boolean> {
+    val application = UIApplication.sharedApplication
+    val states = MutableStateFlow(application.applicationState != UIApplicationState.UIApplicationStateBackground)
+    val center = NSNotificationCenter.defaultCenter
+    center.addObserverForName(UIApplicationWillEnterForegroundNotification, null, null) { states.value = true }
+    center.addObserverForName(UIApplicationDidEnterBackgroundNotification, null, null) { states.value = false }
+    return states
+}
+
+@Suppress("FunctionName") // 供 Swift 调用的 UIKit 工厂函数，沿用 Compose Multiplatform 模板的命名。
+fun MainViewController(): UIViewController = ComposeUIViewController { IosApp(appGraph) }
+
+@Composable
+private fun IosApp(graph: IosAppGraph) {
+    val metroViewModelFactory = graph.metroViewModelFactory
+    val viewModel: MainViewModel = viewModel(factory = metroViewModelFactory)
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    // 启动屏一直盖着，直到主题、偏好和会话都就绪，避免首帧闪白或闪成错误的主题、主页与登录态。
+    val ready = state as? StartupState.Ready ?: return
+    val account by viewModel.account.collectAsStateWithLifecycle()
+    val isDark = ready.themeSettings.mode.isDark(isSystemInDarkTheme())
+    val defaultUriHandler = LocalUriHandler.current
+    val useInAppBrowser = ready.appPreferences.externalLinkMode == ExternalLinkMode.InAppCustomTabs
+    val uriHandler = remember(defaultUriHandler, useInAppBrowser) {
+        SafariUriHandler(defaultUriHandler, useInAppBrowser = useInAppBrowser)
+    }
+
+    // 让状态栏文字、系统弹窗与应用内 Safari 跟随应用自己的深浅色，而不是系统设置。
+    LaunchedEffect(isDark) {
+        keyWindow()?.overrideUserInterfaceStyle = if (isDark) {
+            UIUserInterfaceStyle.UIUserInterfaceStyleDark
+        } else {
+            UIUserInterfaceStyle.UIUserInterfaceStyleLight
+        }
+    }
+
+    // 切换界面语言后整体重建，已组合的文字与日期格式随之换成新语言。
+    key(selectedAppLanguage.value) {
+        TeishuCanTheme(settings = ready.themeSettings, isDark = isDark) {
+            ToastHost {
+                CompositionLocalProvider(
+                    LocalMetroViewModelFactory provides metroViewModelFactory,
+                    LocalUriHandler provides uriHandler,
+                ) {
+                    TeishuCanApp(
+                        themeSettings = ready.themeSettings,
+                        onThemeSettingsUpdate = viewModel::updateTheme,
+                        appPreferences = ready.appPreferences,
+                        onAppPreferencesUpdate = viewModel::updateAppPreferences,
+                        isSignedOut = account == AccountState.SignedOut,
+                    )
+                }
+            }
+        }
+    }
+}

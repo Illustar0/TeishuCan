@@ -52,6 +52,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -60,7 +61,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.BuildConfig
 import com.illustar0.teishucan.R
 import com.illustar0.teishucan.domain.AppPreferences
@@ -68,7 +68,6 @@ import com.illustar0.teishucan.domain.AppRelease
 import com.illustar0.teishucan.domain.UpdateDownload
 import com.illustar0.teishucan.domain.isHttpsUrl
 import com.illustar0.teishucan.platform.PlatformCapabilities
-import com.illustar0.teishucan.platform.shareLogFile
 import com.illustar0.teishucan.ui.component.FailureToasts
 import com.illustar0.teishucan.ui.component.effect.BgEffectBackground
 import com.illustar0.teishucan.ui.component.rememberShownContent
@@ -81,7 +80,6 @@ import com.illustar0.teishucan.ui.theme.LocalIsDarkTheme
 import com.illustar0.teishucan.ui.theme.blurSource
 import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
 import dev.zacsweers.metrox.viewmodel.metroViewModel
-import java.io.File
 import okio.Path
 import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -115,8 +113,6 @@ import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
-
-private val logsLog = Logger.withTag("TeishuCan.Logs")
 
 private const val SourceCodeUrl = "https://github.com/Illustar0/TeishuCan"
 private const val LicenseUrl = "https://www.gnu.org/licenses/gpl-3.0.html"
@@ -183,25 +179,16 @@ fun AboutRoute(
     val viewModel = metroViewModel<AboutViewModel>()
     val updateState by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val emptyLogsMessage = stringResource(R.string.settings_about_export_logs_empty)
-    val exportChooserTitle = stringResource(R.string.settings_about_export_logs)
+    val resources = LocalResources.current
 
-    LaunchedEffect(viewModel, context) {
+    LaunchedEffect(viewModel, context, resources) {
         viewModel.notices.collect { notice ->
             val (resId, duration) = when (notice) {
                 AboutNotice.UpToDate -> R.string.settings_about_update_none to Toast.LENGTH_SHORT
+                AboutNotice.EmptyLogs -> R.string.settings_about_export_logs_empty to Toast.LENGTH_SHORT
                 AboutNotice.InstallPermissionRequired -> R.string.about_update_install_permission to Toast.LENGTH_LONG
             }
-            Toast.makeText(context, context.getString(resId), duration).show()
-        }
-    }
-
-    LaunchedEffect(viewModel, context, emptyLogsMessage, exportChooserTitle) {
-        viewModel.logExportEvents.collect { event ->
-            when (event) {
-                LogExportEvent.Empty -> Toast.makeText(context, emptyLogsMessage, Toast.LENGTH_SHORT).show()
-                is LogExportEvent.Ready -> launchLogShare(context, event.file.toFile(), exportChooserTitle)
-            }
+            Toast.makeText(context, resources.getString(resId), duration).show()
         }
     }
 
@@ -608,23 +595,6 @@ private fun UpdateReleaseDialog(
                 }
             }
         }
-    }
-}
-
-private fun launchLogShare(
-    context: Context,
-    logFile: File,
-    chooserTitle: String,
-) {
-    try {
-        shareLogFile(context = context, logFile = logFile, chooserTitle = chooserTitle)
-    } catch (cause: Exception) {
-        logsLog.e(cause) { "Could not share log file ${logFile.name}: $cause" }
-        Toast.makeText(
-            context,
-            context.getString(R.string.settings_about_export_logs_failed),
-            Toast.LENGTH_LONG,
-        ).show()
     }
 }
 

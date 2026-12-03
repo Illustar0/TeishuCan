@@ -7,9 +7,11 @@ import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.concurrency.PendingFailure
 import com.illustar0.teishucan.data.AppLogRepository
 import com.illustar0.teishucan.data.AppUpdateRepository
+import com.illustar0.teishucan.data.LogExportException
 import com.illustar0.teishucan.data.UpdateCheckException
 import com.illustar0.teishucan.domain.AppRelease
 import com.illustar0.teishucan.domain.UpdateDownload
+import com.illustar0.teishucan.platform.DocumentExporter
 import com.illustar0.teishucan.platform.InvalidUpdateApkException
 import com.illustar0.teishucan.platform.UpdateInstallException
 import com.illustar0.teishucan.platform.UpdateInstallResult
@@ -31,16 +33,12 @@ import kotlinx.coroutines.launch
 import okio.Path
 
 private val log = Logger.withTag("TeishuCan.Update")
+private val logsLog = Logger.withTag("TeishuCan.Logs")
 
 enum class AboutNotice {
     UpToDate,
+    EmptyLogs,
     InstallPermissionRequired,
-}
-
-sealed interface LogExportEvent {
-    data class Ready(val file: Path) : LogExportEvent
-
-    data object Empty : LogExportEvent
 }
 
 @Immutable
@@ -62,15 +60,14 @@ class AboutViewModel(
     private val updates: AppUpdateRepository,
     private val logs: AppLogRepository,
     private val installer: UpdateInstaller,
+    private val documentExporter: DocumentExporter,
 ) : ViewModel() {
     private val isDialogVisible = MutableStateFlow(false)
     private val isExportingLogs = MutableStateFlow(false)
     private val noticeChannel = Channel<AboutNotice>(Channel.CONFLATED)
-    private val logExportChannel = Channel<LogExportEvent>(Channel.CONFLATED)
 
     val failure: PendingFailure = updates.failure
     val notices: Flow<AboutNotice> = noticeChannel.receiveAsFlow()
-    val logExportEvents: Flow<LogExportEvent> = logExportChannel.receiveAsFlow()
 
     val state: StateFlow<AboutUpdateUiState> = combine(
         updates.isChecking,
@@ -149,12 +146,19 @@ class AboutViewModel(
         viewModelScope.launch {
             try {
                 val exportedFile = logs.export()
-                val event = if (exportedFile == null) LogExportEvent.Empty else LogExportEvent.Ready(exportedFile)
-                logExportChannel.trySend(event)
+                if (exportedFile == null) {
+                    noticeChannel.trySend(AboutNotice.EmptyLogs)
+                } else {
+                    documentExporter.shareFile(exportedFile)
+                }
             } catch (cause: CancellationException) {
                 throw cause
             } catch (cause: Exception) {
-                failure.capture { throw cause }
+                val exportFailure = cause as? LogExportException ?: run {
+                    logsLog.e(cause) { "Could not share exported logs: $cause" }
+                    LogExportException(cause)
+                }
+                failure.capture { throw exportFailure }
             } finally {
                 isExportingLogs.value = false
             }

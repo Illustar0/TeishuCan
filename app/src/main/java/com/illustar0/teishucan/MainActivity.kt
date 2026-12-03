@@ -24,6 +24,8 @@ import com.illustar0.teishucan.ui.TeishuCanApp
 import com.illustar0.teishucan.ui.component.CustomTabsUriHandler
 import com.illustar0.teishucan.ui.theme.TeishuCanTheme
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
+import io.github.vinceglb.filekit.FileKit
+import io.github.vinceglb.filekit.dialogs.init
 
 class MainActivity : AppCompatActivity() {
     private val metroViewModelFactory by lazy {
@@ -34,6 +36,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
+        FileKit.init(this)
         val startupState = viewModel.state
         // 启动屏保持到主题、偏好和会话都就绪，避免首帧闪白或闪成错误的主题、主页与登录态。
         splashScreen.setKeepOnScreenCondition { startupState.value is StartupState.Loading }

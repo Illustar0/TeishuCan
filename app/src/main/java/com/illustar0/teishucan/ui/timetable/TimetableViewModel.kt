@@ -1,7 +1,6 @@
 package com.illustar0.teishucan.ui.timetable
 
 import android.content.ActivityNotFoundException
-import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -9,7 +8,6 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,7 +38,6 @@ import com.illustar0.teishucan.data.TimetableRepository
 import com.illustar0.teishucan.data.ZzuSession
 import com.illustar0.teishucan.data.campusDateTicks
 import com.illustar0.teishucan.data.hasCalendarPermissions
-import com.illustar0.teishucan.di.IoDispatcher
 import com.illustar0.teishucan.domain.AccountState
 import com.illustar0.teishucan.domain.CalendarSyncRequest
 import com.illustar0.teishucan.domain.DeviceCalendar
@@ -51,6 +48,7 @@ import com.illustar0.teishucan.domain.TimetableTerm
 import com.illustar0.teishucan.domain.defaultTerm
 import com.illustar0.teishucan.domain.fromEnrollmentOf
 import com.illustar0.teishucan.domain.lessonsForExport
+import com.illustar0.teishucan.platform.DocumentExporter
 import com.illustar0.teishucan.ui.component.ActionOutcome
 import com.illustar0.teishucan.ui.component.FailureToasts
 import com.illustar0.teishucan.ui.component.IcsExportException
@@ -63,11 +61,9 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
-import java.io.IOException
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -85,11 +81,10 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.datetime.todayIn
 
 private const val SelectedTermIdKey = "selectedTermId"
-private const val ICalendarMimeType = "text/calendar"
+private const val ICalendarExtension = "ics"
 
 private val StateStopTimeout = 5.seconds
 
@@ -113,7 +108,7 @@ class TimetableViewModel(
     session: ZzuSession,
     private val timetable: TimetableRepository,
     private val calendar: TimetableCalendarRepository,
-    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+    private val documentExporter: DocumentExporter,
 ) : ViewModel() {
     @AssistedFactory
     @ViewModelAssistedFactoryKey(TimetableViewModel::class)
@@ -311,7 +306,7 @@ class TimetableViewModel(
         }
     }
 
-    fun exportIcsToUri(resolver: ContentResolver, uri: Uri, calendarName: String) {
+    fun exportIcs(suggestedFileName: String, calendarName: String) {
         val currentState = state.value
         val term = currentState.term?.takeIf { currentState.status == TimetableStatus.Ready } ?: return
         val settings = calendar.settings.value
@@ -325,11 +320,12 @@ class TimetableViewModel(
                 reminderMinutes = settings.reminder.minutes,
                 calendarName = calendarName,
             )
-            withContext(ioDispatcher) {
-                val stream = resolver.openOutputStream(uri)
-                    ?: throw IOException("Could not open output stream for $uri")
-                stream.use { it.write(ics.encodeToByteArray()) }
-            }
+            val saved = documentExporter.saveTextDocument(
+                suggestedName = suggestedFileName,
+                extension = ICalendarExtension,
+                content = ics,
+            )
+            if (!saved) return@runExportAction null
             isExportSheetOpen.value = false
             TimetableExportNotice.IcsExported(lessonCount)
         }
@@ -337,15 +333,17 @@ class TimetableViewModel(
 
     private fun runExportAction(
         wrapError: (Exception) -> Exception = { it },
-        action: suspend () -> TimetableExportNotice,
+        action: suspend () -> TimetableExportNotice?,
     ) {
         if (isExportBusy.value) return
         isExportBusy.value = true
         viewModelScope.launch {
             try {
                 val notice = action()
-                outcomeChannel.trySend(ActionOutcome.Succeeded)
-                noticeChannel.trySend(notice)
+                if (notice != null) {
+                    outcomeChannel.trySend(ActionOutcome.Succeeded)
+                    noticeChannel.trySend(notice)
+                }
             } catch (cause: CancellationException) {
                 throw cause
             } catch (cause: Exception) {
@@ -455,19 +453,6 @@ fun TimetableRoute(bottomPadding: Dp) {
         }
     }
 
-    val currentCalendarName by rememberUpdatedState(
-        state.export.settings.resolvedCustomCalendarName(defaultCalendarName),
-    )
-    val createIcsLauncher = rememberLauncherForActivityResult(CreateDocument(ICalendarMimeType)) { uri ->
-        if (uri != null) {
-            viewModel.exportIcsToUri(
-                resolver = context.contentResolver,
-                uri = uri,
-                calendarName = currentCalendarName,
-            )
-        }
-    }
-
     FailureToasts(viewModel.failure)
     OutcomeHaptics(outcomes = viewModel.exportOutcomes)
 
@@ -498,7 +483,7 @@ fun TimetableRoute(bottomPadding: Dp) {
         }
     }
 
-    val callbacks = remember(viewModel, context, activity, state.term) {
+    val callbacks = remember(viewModel, context, activity, resources, defaultCalendarName, state.term, state.export.settings) {
         TimetableExportSheetCallbacks(
             onOpenSheet = { viewModel.setExportSheetOpen(true) },
             onTargetCalendarSelect = { calendarId ->
@@ -541,7 +526,10 @@ fun TimetableRoute(bottomPadding: Dp) {
                     term.schoolYear,
                     term.number,
                 )
-                createIcsLauncher.launch(fileName)
+                viewModel.exportIcs(
+                    suggestedFileName = fileName,
+                    calendarName = state.export.settings.resolvedCustomCalendarName(defaultCalendarName),
+                )
             },
             onSyncCalendar = {
                 if (hasCalendarPermissions(context)) {

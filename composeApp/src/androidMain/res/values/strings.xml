@@ -1,8 +1,8 @@
 <resources>
-    <string name="class_reminder_channel">授業リマインダー</string>
-    <string name="class_reminder_channel_description">授業の %1$d 分前からライブアップデートで表示します</string>
-    <string name="class_reminder_upcoming">%1$s 開始</string>
-    <string name="class_reminder_imminent">まもなく開始</string>
-    <string name="class_reminder_started">授業が始まりました</string>
-    <string name="class_reminder_status_at">%1$s・%2$s</string>
+    <string name="class_reminder_channel">Class Reminders</string>
+    <string name="class_reminder_channel_description">Shows a Live Update starting %1$d minutes before class</string>
+    <string name="class_reminder_upcoming">Starts at %1$s</string>
+    <string name="class_reminder_imminent">Starting soon</string>
+    <string name="class_reminder_started">In session</string>
+    <string name="class_reminder_status_at">%1$s · %2$s</string>
 </resources>

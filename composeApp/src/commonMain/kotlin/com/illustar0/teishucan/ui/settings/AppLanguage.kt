@@ -5,7 +5,7 @@ import com.illustar0.teishucan.platform.currentPlatformAppLanguage
 
 enum class AppLanguage(val languageTag: String) {
     System(""),
-    Japanese("ja"),
+    English("en"),
     Chinese("zh");
 
     companion object {

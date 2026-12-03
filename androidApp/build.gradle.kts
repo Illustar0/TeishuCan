@@ -58,7 +58,7 @@ android {
     }
     androidResources {
         // 只保留依赖库中与应用支持的语言相对应的翻译。
-        localeFilters += listOf("ja", "zh")
+        localeFilters += listOf("en", "zh")
     }
     // 不上架 Google Play，不需要只有 Play 能解密的依赖清单。
     dependenciesInfo {

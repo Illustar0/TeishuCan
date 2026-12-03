@@ -84,7 +84,7 @@ import com.illustar0.teishucan.resources.home_profile_faculty
 import com.illustar0.teishucan.resources.home_profile_identity
 import com.illustar0.teishucan.resources.home_profile_name
 import com.illustar0.teishucan.resources.language_chinese
-import com.illustar0.teishucan.resources.language_japanese
+import com.illustar0.teishucan.resources.language_english
 import com.illustar0.teishucan.resources.language_system
 import com.illustar0.teishucan.resources.logout_summary
 import com.illustar0.teishucan.resources.logout_title
@@ -954,7 +954,7 @@ private val GithubUpdateChannel.labelRes: StringResource
 private val AppLanguage.labelRes: StringResource
     get() = when (this) {
         AppLanguage.System -> Res.string.language_system
-        AppLanguage.Japanese -> Res.string.language_japanese
+        AppLanguage.English -> Res.string.language_english
         AppLanguage.Chinese -> Res.string.language_chinese
     }
 

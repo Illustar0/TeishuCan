@@ -25,7 +25,7 @@ import com.illustar0.teishucan.ui.component.formatYuan
 import com.illustar0.teishucan.ui.component.pageSlide
 import com.illustar0.teishucan.ui.component.rememberShownContent
 import com.illustar0.teishucan.ui.component.tryOpenUri
-import java.math.BigDecimal
+import com.illustar0.zzu.Decimal
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -43,7 +43,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 fun CampusCardRechargeSheet(
     draft: CampusCardRechargeDraft?,
-    campusCardBalanceYuan: BigDecimal?,
+    campusCardBalanceYuan: Decimal?,
     onSubmitAmount: () -> Unit,
     onCheckoutOpen: () -> Unit,
     onCheckoutFail: () -> Unit,
@@ -111,7 +111,7 @@ fun CampusCardRechargeSheet(
 @Composable
 private fun RechargeAmountPage(
     state: CampusCardRechargeDraft,
-    campusCardBalanceYuan: BigDecimal?,
+    campusCardBalanceYuan: Decimal?,
     onSubmit: () -> Unit,
 ) {
     val focusManager = LocalFocusManager.current

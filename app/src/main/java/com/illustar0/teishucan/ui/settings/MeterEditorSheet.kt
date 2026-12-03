@@ -49,7 +49,7 @@ import com.illustar0.teishucan.ui.component.pageSlide
 import com.illustar0.teishucan.ui.component.parseRechargeAmountYuan
 import com.illustar0.teishucan.ui.component.rememberShownContent
 import com.illustar0.teishucan.ui.theme.ActionButtonSpacing
-import java.math.BigDecimal
+import com.illustar0.zzu.Decimal
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.BreadcrumbBar
 import top.yukonga.miuix.kmp.basic.BreadcrumbItem
@@ -138,7 +138,7 @@ class MeterRecharge {
     val paymentPassword = TextFieldState()
     var status by mutableStateOf<RechargeStatus>(RechargeStatus.Idle)
 
-    val amountYuan: BigDecimal?
+    val amountYuan: Decimal?
         get() = parseRechargeAmountYuan(amount.text)
 
     val canSubmit: Boolean
@@ -152,7 +152,7 @@ class MeterRecharge {
 fun MeterEditorSheet(
     editor: MeterEditorState?,
     meters: List<MeterReading>?,
-    campusCardBalanceYuan: BigDecimal?,
+    campusCardBalanceYuan: Decimal?,
     onLoadOptions: (List<MeterOption>) -> Unit,
     onSave: () -> Unit,
     onDelete: () -> Unit,
@@ -298,7 +298,7 @@ private fun MeterDetail(
 @Composable
 private fun MeterRechargeForm(
     recharge: MeterRecharge,
-    campusCardBalanceYuan: BigDecimal?,
+    campusCardBalanceYuan: Decimal?,
     onSubmit: () -> Unit,
 ) {
     val focusManager = LocalFocusManager.current

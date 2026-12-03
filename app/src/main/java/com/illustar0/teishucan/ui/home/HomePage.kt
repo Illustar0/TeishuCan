@@ -53,7 +53,7 @@ import com.illustar0.teishucan.ui.theme.CardSpacing
 import com.illustar0.teishucan.ui.theme.TeishuCanTheme
 import com.illustar0.teishucan.ui.theme.blurSource
 import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
-import java.math.BigDecimal
+import com.illustar0.zzu.Decimal
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.toJavaLocalTime
 import top.yukonga.miuix.kmp.basic.Card
@@ -106,7 +106,7 @@ private val StatArrowSize = DpSize(width = 10.dp, height = 16.dp)
 
 data class HomeState(
     val upcomingClass: UpcomingClass = UpcomingClass.NotFetched,
-    val campusCardBalanceYuan: BigDecimal? = null,
+    val campusCardBalanceYuan: Decimal? = null,
     val electricityKilowattHours: Double? = null,
     val hasMeters: Boolean = false,
     val profile: StudentProfile? = null,
@@ -647,7 +647,7 @@ private fun HomePagePreview() {
                     ),
                     isTomorrow = false,
                 ),
-                campusCardBalanceYuan = "56.78".toBigDecimal(),
+                campusCardBalanceYuan = Decimal.parse("56.78"),
                 electricityKilowattHours = 165.95,
                 profile = StudentProfile(
                     name = "Sample Name",

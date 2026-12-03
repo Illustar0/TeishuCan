@@ -2,12 +2,12 @@ package com.illustar0.teishucan.ui.component
 
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.byValue
-import java.math.BigDecimal
-import java.text.NumberFormat
-import java.util.Locale
+import com.illustar0.zzu.Decimal
 
 private const val MaxRechargeAmountDigits = 6
 private const val MaxRechargeFractionDigits = 2
+private const val GroupingSize = 3
+private const val HalfDigit = '5'
 
 /** 只保留不带前导 0 的数字，最多 [maxDigits] 位。 */
 fun positiveIntInput(maxDigits: Int): InputTransformation = InputTransformation.byValue { _, proposed ->
@@ -43,10 +43,63 @@ val RechargeAmountInput = InputTransformation.byValue { _, proposed ->
     sanitizeRechargeAmount(proposed)
 }
 
-/** 解析大于 0 且最多两位小数的充值金额（元）；不合法时返回 null。 */
-fun parseRechargeAmountYuan(input: CharSequence): BigDecimal? = input.toString()
-    .toBigDecimalOrNull()
-    ?.takeIf { it > BigDecimal.ZERO && it.scale() in 0..MaxRechargeFractionDigits }
+/** 解析大于 0 且最多两位小数的充值金额（元）；不合法或含指数记法时返回 null。 */
+fun parseRechargeAmountYuan(input: CharSequence): Decimal? {
+    val text = input.toString()
+    if (text.isEmpty() || text.any { it != '.' && it !in '0'..'9' }) return null
+    val parsed = try {
+        Decimal.parse(text)
+    } catch (_: NumberFormatException) {
+        return null
+    }
+    return parsed.takeIf { it > Decimal.ZERO && it.scale in 0..MaxRechargeFractionDigits }
+}
 
-/** 校园卡以人民币计价，无论界面语言都按中国大陆的人民币格式显示。 */
-fun formatYuan(amount: BigDecimal): String = NumberFormat.getCurrencyInstance(Locale.CHINA).format(amount)
+/** 校园卡以人民币计价，无论界面语言都按中国大陆的人民币格式（`¥1,234.50`）显示。 */
+fun formatYuan(amount: Decimal): String {
+    val isNegative = amount < Decimal.ZERO
+    val plain = (if (isNegative) -amount else amount).toPlainString()
+    val dotIndex = plain.indexOf('.')
+    val rawInt = if (dotIndex < 0) plain else plain.substring(0, dotIndex)
+    val rawFrac = if (dotIndex < 0) "" else plain.substring(dotIndex + 1)
+    val (roundedInt, roundedFrac) = roundToTwoDecimalsHalfEven(rawInt, rawFrac)
+    val groupedInt = groupThousands(roundedInt)
+    return if (isNegative) "-¥$groupedInt.$roundedFrac" else "¥$groupedInt.$roundedFrac"
+}
+
+private fun roundToTwoDecimalsHalfEven(intPart: String, fracPart: String): Pair<String, String> {
+    if (fracPart.length <= MaxRechargeFractionDigits) {
+        return intPart to fracPart.padEnd(MaxRechargeFractionDigits, '0')
+    }
+    val kept = intPart + fracPart.substring(0, MaxRechargeFractionDigits)
+    val guard = fracPart[MaxRechargeFractionDigits]
+    val hasStickyRemainder = fracPart.drop(MaxRechargeFractionDigits + 1).any { it != '0' }
+    val lastKeptIsOdd = (kept.last() - '0') % 2 == 1
+    val shouldRoundUp = guard > HalfDigit || (guard == HalfDigit && (hasStickyRemainder || lastKeptIsOdd))
+    val roundedDigits = if (shouldRoundUp) incrementDigits(kept) else kept
+    val padded = roundedDigits.padStart(MaxRechargeFractionDigits + 1, '0')
+    val split = padded.length - MaxRechargeFractionDigits
+    return padded.substring(0, split) to padded.substring(split)
+}
+
+private fun incrementDigits(digits: String): String {
+    val chars = digits.toCharArray()
+    for (index in chars.indices.reversed()) {
+        if (chars[index] < '9') {
+            chars[index] = chars[index] + 1
+            return chars.concatToString()
+        }
+        chars[index] = '0'
+    }
+    return "1${chars.concatToString()}"
+}
+
+private fun groupThousands(intDigits: String): String {
+    if (intDigits.length <= GroupingSize) return intDigits
+    return buildString(intDigits.length + (intDigits.length - 1) / GroupingSize) {
+        intDigits.forEachIndexed { index, ch ->
+            if (index > 0 && (intDigits.length - index) % GroupingSize == 0) append(',')
+            append(ch)
+        }
+    }
+}

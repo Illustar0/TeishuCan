@@ -1,6 +1,6 @@
 package com.illustar0.teishucan.ui.component
 
-import java.math.BigDecimal
+import com.illustar0.zzu.Decimal
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -40,10 +40,10 @@ class YuanFormatTest {
 
     @Test
     fun parseRechargeAmountYuan_acceptsPositiveUpToTwoDecimalPlaces() {
-        assertEquals(BigDecimal("10"), parseRechargeAmountYuan("10"))
-        assertEquals(BigDecimal("10"), parseRechargeAmountYuan("10."))
-        assertEquals(BigDecimal("0.01"), parseRechargeAmountYuan("0.01"))
-        assertEquals(BigDecimal("12.50"), parseRechargeAmountYuan("12.50"))
+        assertEquals(Decimal.parse("10"), parseRechargeAmountYuan("10"))
+        assertEquals(Decimal.parse("10"), parseRechargeAmountYuan("10."))
+        assertEquals(Decimal.parse("0.01"), parseRechargeAmountYuan("0.01"))
+        assertEquals(Decimal.parse("12.50"), parseRechargeAmountYuan("12.50"))
     }
 
     @Test
@@ -56,5 +56,17 @@ class YuanFormatTest {
         assertNull(parseRechargeAmountYuan("-1.5"))
         assertNull(parseRechargeAmountYuan("1.234"))
         assertNull(parseRechargeAmountYuan("1e2"))
+    }
+
+    @Test
+    fun formatYuan_formatsGroupingFixedScaleAndHalfEvenRounding() {
+        assertEquals("¥0.00", formatYuan(Decimal.ZERO))
+        assertEquals("¥10.00", formatYuan(Decimal.parse("10")))
+        assertEquals("¥56.78", formatYuan(Decimal.parse("56.78")))
+        assertEquals("¥1,234,567.50", formatYuan(Decimal.parse("1234567.5")))
+        assertEquals("-¥5.20", formatYuan(Decimal.parse("-5.2")))
+        assertEquals("¥1.22", formatYuan(Decimal.parse("1.225")))
+        assertEquals("¥1.24", formatYuan(Decimal.parse("1.235")))
+        assertEquals("¥10.00", formatYuan(Decimal.parse("9.995")))
     }
 }

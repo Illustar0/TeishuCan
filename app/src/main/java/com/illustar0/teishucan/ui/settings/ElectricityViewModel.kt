@@ -25,8 +25,8 @@ import com.illustar0.teishucan.domain.campusReason
 import com.illustar0.teishucan.ui.component.ActionOutcome
 import com.illustar0.teishucan.ui.component.FailureToasts
 import com.illustar0.teishucan.ui.component.OutcomeHaptics
+import com.illustar0.zzu.Decimal
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.math.BigDecimal
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -44,7 +44,7 @@ import top.yukonga.miuix.kmp.basic.SnackbarHostState
 
 data class ElectricityUiState(
     val meters: List<MeterReading>?,
-    val campusCardBalanceYuan: BigDecimal?,
+    val campusCardBalanceYuan: Decimal?,
 )
 
 @HiltViewModel

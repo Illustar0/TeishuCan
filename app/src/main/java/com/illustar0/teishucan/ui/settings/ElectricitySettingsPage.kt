@@ -26,7 +26,7 @@ import com.illustar0.teishucan.ui.theme.CardSpacing
 import com.illustar0.teishucan.ui.theme.TeishuCanTheme
 import com.illustar0.teishucan.ui.theme.blurSource
 import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
-import java.math.BigDecimal
+import com.illustar0.zzu.Decimal
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -47,7 +47,7 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 @Composable
 fun ElectricitySettingsPage(
     meters: List<MeterReading>?,
-    campusCardBalanceYuan: BigDecimal?,
+    campusCardBalanceYuan: Decimal?,
     isRefreshing: Boolean,
     onRefresh: () -> Unit,
     editor: MeterEditorState?,
@@ -194,7 +194,7 @@ private fun ElectricitySettingsPagePreview() {
                 ),
                 MeterReading(ElectricityMeter("2", "Lighting", MeterLocation("b", "Campus / A / 3 / 302")), 123.45),
             ),
-            campusCardBalanceYuan = "56.78".toBigDecimal(),
+            campusCardBalanceYuan = Decimal.parse("56.78"),
             isRefreshing = false,
             onRefresh = {},
             editor = null,

@@ -20,8 +20,8 @@ import com.illustar0.teishucan.domain.UpcomingClass
 import com.illustar0.teishucan.domain.totalKilowattHours
 import com.illustar0.teishucan.domain.upcomingClassAfter
 import com.illustar0.teishucan.ui.component.OutcomeHaptics
+import com.illustar0.zzu.Decimal
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.math.BigDecimal
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -79,7 +79,7 @@ class HomeViewModel @Inject constructor(
 
     private fun homeState(
         upcomingClass: UpcomingClass,
-        campusCardBalanceYuan: BigDecimal?,
+        campusCardBalanceYuan: Decimal?,
         meters: List<MeterReading>?,
         account: AccountState,
     ) = HomeState(

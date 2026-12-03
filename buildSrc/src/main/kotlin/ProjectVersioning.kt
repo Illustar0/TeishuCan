@@ -1,0 +1,75 @@
+import java.io.File
+import org.gradle.api.GradleException
+import org.gradle.api.Project
+
+data class ProjectVersion(
+    val versionCode: Int,
+    val versionName: String,
+)
+
+private val GitDescriptionPattern = Regex("""(v\d+\.\d+\.\d+)-(\d+)-g([0-9a-f]+)(-dirty)?""")
+private val VersionTagPattern = Regex("""v(\d+)\.(\d+)\.(\d+)""")
+private val VersionOrder = compareBy<List<Int>>({ it[0] }, { it[1] }, { it[2] })
+
+/**
+ * 基于 Git 历史与 `cliff.toml` 推导全平台共享的版本号：
+ * - [ProjectVersion.versionCode]：`1000 + HEAD 提交数`，单调递增且预留偏移余量。
+ * - [ProjectVersion.versionName]：遵循 SemVer 2.0.0，tag 上为正式版，tag 后按 `git-cliff --bumped-version` 生成预发布版本。
+ */
+fun Project.computeProjectVersion(): ProjectVersion {
+    val commitCount = runGit("rev-list", "--count", "HEAD").toInt()
+    // 还没有 tag 时 --always 只输出 hash，当作根提交上有个 v0.0.0，补全成与有 tag 时一致的格式。
+    val description = runGit("describe", "--tags", "--long", "--dirty", "--always", "--match", "v[0-9]*")
+        .let { if (it.startsWith("v")) it else "v0.0.0-$commitCount-g$it" }
+    val bumpedTag = runGitCliff("--bumped-version")
+    return ProjectVersion(
+        versionCode = 1000 + commitCount,
+        versionName = semVerFromGitDescription(description, bumpedTag),
+    )
+}
+
+private fun Project.runGit(vararg args: String): String =
+    providers.exec {
+        commandLine("git", *args)
+        workingDir = rootDir
+    }.standardOutput.asText.get().trim()
+
+private fun Project.runGitCliff(vararg args: String): String {
+    val isWindows = providers.systemProperty("os.name").get().startsWith("Windows")
+    val executableName = if (isWindows) "git-cliff.exe" else "git-cliff"
+    val pathEntries = providers.environmentVariable("PATH")
+        .map { it.split(File.pathSeparatorChar) }
+        .getOrElse(emptyList())
+
+    // JVM 守护进程可能沿用旧命令搜索路径，按本次构建的 PATH 解析绝对路径。
+    val executable = pathEntries.asSequence()
+        .map { rootDir.resolve(it).resolve(executableName) }
+        .firstOrNull { it.isFile && it.canExecute() }
+        ?: throw GradleException("git-cliff was not found on Gradle's PATH. Install git-cliff and add it to PATH.")
+
+    return providers.exec {
+        commandLine(executable.absolutePath, *args)
+        // 在子模块目录运行时 git-cliff 只统计改动过该子目录的提交，固定在根仓库运行以对齐全工程提交。
+        workingDir = rootDir
+    }.standardOutput.asText.get().trim()
+}
+
+private fun versionOf(tag: String): List<Int> =
+    requireNotNull(VersionTagPattern.matchEntire(tag)) { "Cannot parse version tag: $tag" }
+        .destructured.toList().map(String::toInt)
+
+private fun semVerFromGitDescription(description: String, bumpedTag: String): String {
+    val match = requireNotNull(GitDescriptionPattern.matchEntire(description)) {
+        "Cannot parse `git describe` output: $description"
+    }
+    val (tag, distance, hash, dirtyMarker) = match.destructured
+    val isDirty = dirtyMarker.isNotEmpty()
+    val buildMetadata = if (isDirty) "g$hash.dirty" else "g$hash"
+    val (major, minor, patch) = versionOf(tag)
+    if (distance == "0") {
+        return if (isDirty) "$major.$minor.$patch+$buildMetadata" else "$major.$minor.$patch"
+    }
+    // tag 之后只有不符合约定式提交的记录时，git-cliff 会原样返回该 tag。
+    val next = maxOf(versionOf(bumpedTag), listOf(major, minor, patch + 1), VersionOrder)
+    return "${next.joinToString(".")}-dev.$distance+$buildMetadata"
+}

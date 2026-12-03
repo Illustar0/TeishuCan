@@ -57,24 +57,35 @@ jobs:
             ~/Library/Caches/org.swift.swiftpm/artifacts
           key: swiftpm-${{ runner.os }}-${{ hashFiles('.swiftpm-locks/**/Package.resolved', 'iosApp/**/Package.resolved') }}
 
-      # 先单独生成 GeneratedAppBuildInfo，从中读出 versionName 用于文件名。
+      # 先单独生成 GeneratedAppBuildInfo，从中读出 versionName 与 versionCode，用于文件名和 App 的版本号。
       - name: Read version
         id: version
         run: |
           ./gradlew :composeApp:generateAppBuildInfo
           build_info=composeApp/build/generated/appBuildInfo/commonMain/kotlin/com/illustar0/teishucan/platform/GeneratedAppBuildInfo.kt
           version="$(sed -n 's/.*VERSION_NAME: String = "\(.*\)"/\1/p' "$build_info")"
-          if [ -z "$version" ]; then
-            echo "::error::Could not read VERSION_NAME from $build_info."
+          version_code="$(sed -n 's/.*VERSION_CODE: Int = \([0-9]*\).*/\1/p' "$build_info")"
+          if [ -z "$version" ] || [ -z "$version_code" ]; then
+            echo "::error::Could not read VERSION_NAME and VERSION_CODE from $build_info."
             exit 1
           fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"
+          {
+            echo "version=$version"
+            # CFBundleShortVersionString 只能是数字和点，去掉 SemVer 的预发布与构建元数据部分，如 1.1.0-dev.59+g3df0707 取 1.1.0。
+            echo "marketing-version=${version%%[-+]*}"
+            echo "version-code=$version_code"
+          } >> "$GITHUB_OUTPUT"
 
+      # 版本号只在打包时盖上，Xcode 工程里的 MARKETING_VERSION 与 CURRENT_PROJECT_VERSION 留给本地调试构建。
       # 仓库没有 Apple 签名证书，IPA 不签名，由用户用侧载工具自行签名。
       - name: Build iosApp
+        env:
+          APP_MARKETING_VERSION: ${{ steps.version.outputs.marketing-version }}
+          APP_VERSION_CODE: ${{ steps.version.outputs.version-code }}
         run: >-
           xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Release
           -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/DerivedData"
+          MARKETING_VERSION="$APP_MARKETING_VERSION" CURRENT_PROJECT_VERSION="$APP_VERSION_CODE"
           CODE_SIGNING_ALLOWED=NO build
 
       # 文件名沿用 APK 的 TeishuCan-<versionName> 格式。

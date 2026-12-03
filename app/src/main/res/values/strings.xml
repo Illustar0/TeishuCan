@@ -120,7 +120,7 @@
     <string name="timetable_export_title">カレンダーと書き出し</string>
     <string name="timetable_export_target_calendar">書き込み先カレンダー</string>
     <string name="timetable_export_custom_calendar">カスタムカレンダー</string>
-    <string name="timetable_export_custom_calendar_summary">端末内に専用カレンダーを作成し、名前と色を設定します</string>
+    <string name="timetable_export_custom_calendar_summary">ローカルカレンダーを新規作成</string>
     <string name="timetable_export_pick_device_calendar">端末内の既存カレンダーを選択…</string>
     <string name="timetable_export_pick_device_calendar_summary">カレンダーの権限を許可して一覧を読み込みます</string>
     <string name="timetable_export_local_account_summary">端末ローカル</string>

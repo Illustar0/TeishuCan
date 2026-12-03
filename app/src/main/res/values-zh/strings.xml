@@ -115,7 +115,7 @@
     <string name="timetable_export_title">日历与导出</string>
     <string name="timetable_export_target_calendar">目标日历</string>
     <string name="timetable_export_custom_calendar">自定义日历</string>
-    <string name="timetable_export_custom_calendar_summary">新建独立本地日历，可设名称与颜色</string>
+    <string name="timetable_export_custom_calendar_summary">新建本地日历</string>
     <string name="timetable_export_pick_device_calendar">选择本机已有日历…</string>
     <string name="timetable_export_pick_device_calendar_summary">授予日历权限后读取系统日历列表</string>
     <string name="timetable_export_local_account_summary">系统本地账户</string>

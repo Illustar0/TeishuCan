@@ -152,7 +152,7 @@ internal class SignIn(override val clients: ZzuClients, val session: StoredSessi
 @Inject
 class ZzuSession(
     private val context: Context,
-    private val store: EncryptedSessionStore,
+    private val store: SessionStore,
     @ApplicationScope private val scope: CoroutineScope,
 ) {
     private val mutableState = MutableStateFlow<SessionState>(SessionState.Restoring)

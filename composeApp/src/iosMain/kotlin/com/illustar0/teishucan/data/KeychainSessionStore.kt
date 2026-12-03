@@ -8,7 +8,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import kotlinx.cinterop.CValuesRef
+import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.convert
 import kotlinx.cinterop.memScoped
@@ -22,7 +22,6 @@ import platform.CoreFoundation.CFDictionaryCreateMutable
 import platform.CoreFoundation.CFDictionaryRef
 import platform.CoreFoundation.CFRelease
 import platform.CoreFoundation.CFStringRef
-import platform.CoreFoundation.CFTypeRef
 import platform.CoreFoundation.CFTypeRefVar
 import platform.CoreFoundation.kCFBooleanTrue
 import platform.CoreFoundation.kCFTypeDictionaryKeyCallBacks
@@ -153,8 +152,8 @@ private inline fun <T> withQuery(items: List<Pair<CFStringRef?, Any?>>, block: (
     )
     try {
         for ((key, value) in items) {
-            if (value is CValuesRef<*>) {
-                CFDictionaryAddValue(dictionary, key, value as CFTypeRef?)
+            if (value is CPointer<*>) {
+                CFDictionaryAddValue(dictionary, key, value)
             } else {
                 val bridged = CFBridgingRetain(value)
                 CFDictionaryAddValue(dictionary, key, bridged)

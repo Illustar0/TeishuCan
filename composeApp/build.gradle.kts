@@ -69,6 +69,7 @@ kotlin {
     listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
         target.binaries.framework {
             baseName = "ComposeApp"
+            binaryOption("bundleId", "com.illustar0.teishucan.ComposeApp")
             // SwiftPM 导入的 Firebase 与 CrashKiOS 都要求静态链接，由 App 在最终链接时提供原生库。
             isStatic = true
         }
@@ -135,6 +136,7 @@ kotlin {
         // 平台适配器全是 Foundation / UIKit 互操作，统一放行而非逐处标注；依赖链上的源集须保持一致。
         matching { it.name.startsWith("ios") }.configureEach {
             languageSettings.optIn("kotlinx.cinterop.ExperimentalForeignApi")
+            languageSettings.optIn("kotlinx.cinterop.BetaInteropApi")
         }
 
         commonTest.dependencies {

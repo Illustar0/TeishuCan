@@ -51,14 +51,26 @@ import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.serializer
 import kotlin.time.Duration
 import kotlin.time.Instant
 
 internal const val TimetableSnapshotFileName = "timetable_snapshot.json"
-internal const val TimetableRawSnapshotFileName = "timetable_raw_snapshot.json"
+internal const val LegacyTimetableRawSnapshotFileName = "timetable_raw_snapshot.json"
 
 private val log = Logger.withTag("TeishuCan.Timetable")
+
+@Serializable
+internal data class TimetableCacheSnapshot(
+    val semesters: List<Semester> = emptyList(),
+    val timetables: Map<String, Timetable> = emptyMap(),
+) {
+    fun toTerms(): List<TimetableTerm> = semesters.map { semester ->
+        val loaded = timetables[semester.id.value.toString()]
+        if (loaded != null) loaded.semester.toTerm(loaded) else semester.toTerm()
+    }
+}
 
 @Singleton
 class TimetableRepository @Inject constructor(
@@ -69,14 +81,8 @@ class TimetableRepository @Inject constructor(
 ) {
     private val cache = stores.createSnapshotStore(
         name = TimetableSnapshotFileName,
-        initial = emptyList(),
-        serializer = serializer<List<TimetableTerm>>(),
-        session = session.state,
-    )
-    private val rawCache = stores.createSnapshotStore(
-        name = TimetableRawSnapshotFileName,
-        initial = emptyMap(),
-        serializer = serializer<Map<String, Timetable>>(),
+        initial = TimetableCacheSnapshot(),
+        serializer = TimetableCacheSnapshot.serializer(),
         session = session.state,
     )
     private val refreshTracker = RefreshTracker()
@@ -89,6 +95,8 @@ class TimetableRepository @Inject constructor(
     )
 
     val terms: StateFlow<List<TimetableTerm>> = cache.value
+        .map(TimetableCacheSnapshot::toTerms)
+        .stateIn(scope, SharingStarted.Eagerly, emptyList())
     val isRefreshing: StateFlow<Boolean> = refreshTracker.isRefreshing
 
     /** 冲突课程的置顶选择，按选择的先后排列。尚未读出时为空，课表暂按默认叠放。 */
@@ -100,7 +108,7 @@ class TimetableRepository @Inject constructor(
      * 应用不在前台时也要据此行动的功能用它，不会把还没读出的课表当成没有课。
      */
     val restoredSchedule: Flow<Pair<List<TimetableTerm>, List<ConflictChoice>>> =
-        combine(cache.restoredValue, choiceStore.data, ::Pair)
+        combine(cache.restoredValue.map(TimetableCacheSnapshot::toTerms), choiceStore.data, ::Pair)
 
     /** 把 [front] 置顶在 [conflict] 这组冲突课程里。写入失败时记录日志并抛出 IOException，原有的选择保持不变。 */
     suspend fun putInFront(conflict: List<TimetableEntry>, front: TimetableEntry) {
@@ -116,7 +124,6 @@ class TimetableRepository @Inject constructor(
 
     suspend fun clearCache() {
         cache.clear()
-        rawCache.clear()
     }
 
     private class SharedRefresh(val owner: ZzuClients, val result: Deferred<Unit>)
@@ -174,35 +181,25 @@ class TimetableRepository @Inject constructor(
         val semesters = (listedSemesters + current).distinctBy { it.id }.sortedBy { it.startDate }
         val currentId = current.id.value.toString()
         val validIds = semesters.mapTo(HashSet()) { it.id.value.toString() }
-        cache.update(clients, refreshVersion) { terms ->
-            val loaded = terms.associateBy { it.id }
-            semesters.map { semester ->
-                if (semester.id == current.id) {
-                    timetable.semester.toTerm(timetable)
-                } else {
-                    loaded[semester.id.value.toString()] ?: semester.toTerm()
-                }
-            }
-        }
-        rawCache.update(clients, refreshVersion) { loaded ->
-            (loaded + (currentId to timetable)).filterKeys(validIds::contains)
+        cache.update(clients, refreshVersion) { snapshot ->
+            TimetableCacheSnapshot(
+                semesters = semesters,
+                timetables = (snapshot.timetables + (currentId to timetable)).filterKeys(validIds::contains),
+            )
         }
     }
 
     suspend fun loadTerm(termId: String) = session.request(CampusFeature.Timetable) {
         val timetable = eas().timetable(SemesterId(termId.toLong()))
-        cache.amend(this) { terms ->
-            terms.map { term ->
-                if (term.id != termId) term else timetable.semester.toTerm(timetable)
-            }
+        cache.amend(this) { snapshot ->
+            snapshot.copy(timetables = snapshot.timetables + (termId to timetable))
         }
-        rawCache.amend(this) { it + (termId to timetable) }
     }
 
     /**
      * 将 [termId] 对应的课表导出为 RFC 5545 `.ics` 文本。
      *
-     * 优先使用本机离线快照中的原始课表在 IO 调度器上本地生成；若旧版本升级后尚未缓存原始课表，则补拉一次并写入缓存。
+     * 优先使用本机离线快照中的原始课表在 IO 调度器上本地生成；尚未缓存该学期时补拉一次并写入缓存。
      */
     suspend fun exportICalendar(
         termId: String,
@@ -210,7 +207,7 @@ class TimetableRepository @Inject constructor(
         reminderMinutes: Int?,
         calendarName: String?,
     ): String {
-        val raw = rawCache.value.value[termId] ?: fetchAndCacheRawTimetable(termId)
+        val raw = cache.value.value.timetables[termId] ?: fetchAndCacheRawTimetable(termId)
         val choices = conflictChoices.value
         return withContext(ioDispatcher) {
             val prepared = prepareICalendarExport(
@@ -227,7 +224,9 @@ class TimetableRepository @Inject constructor(
     private suspend fun fetchAndCacheRawTimetable(termId: String): Timetable =
         session.request(CampusFeature.Timetable) {
             eas().timetable(SemesterId(termId.toLong())).also { timetable ->
-                rawCache.amend(this) { it + (termId to timetable) }
+                cache.amend(this) { snapshot ->
+                    snapshot.copy(timetables = snapshot.timetables + (termId to timetable))
+                }
             }
         }
 }

@@ -15,7 +15,7 @@ private const val EmptySnapshotBytes = 4L
 
 private val SnapshotFileNames = listOf(
     TimetableSnapshotFileName,
-    TimetableRawSnapshotFileName,
+    LegacyTimetableRawSnapshotFileName,
     ClassroomsSnapshotFileName,
     CampusCardSnapshotFileName,
     ElectricitySnapshotFileName,
@@ -43,6 +43,9 @@ class OfflineCacheRepository @Inject constructor(
         campusCard.clearCache()
         electricity.clearCache()
         portrait.clearCache()
+        withContext(ioDispatcher) {
+            context.dataStoreFile(LegacyTimetableRawSnapshotFileName).delete()
+        }
     }
 }
 

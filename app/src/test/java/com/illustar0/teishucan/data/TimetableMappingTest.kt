@@ -25,7 +25,6 @@ import kotlin.time.Instant
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
-import kotlinx.serialization.serializer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -270,20 +269,23 @@ class TimetableMappingTest {
     )
 
     @Test
-    fun rawTimetableSnapshot_roundTripsThroughStoreJson() {
-        val rawById = mapOf(
-            "194" to Timetable(
-                semester = semester,
-                classes = listOf(regularClass),
-                sessions = listOf(sampleSession(classId = regularClass.id, groupId = 1)),
+    fun timetableCacheSnapshot_roundTripsAndProjectsTerms() {
+        val snapshot = TimetableCacheSnapshot(
+            semesters = listOf(semester),
+            timetables = mapOf(
+                "194" to Timetable(
+                    semester = semester,
+                    classes = listOf(regularClass),
+                    sessions = listOf(sampleSession(classId = regularClass.id, groupId = 1)),
+                ),
             ),
         )
-        val mapSerializer = serializer<Map<String, Timetable>>()
 
-        val encoded = StoreJson.encodeToString(mapSerializer, rawById)
-        val decoded = StoreJson.decodeFromString(mapSerializer, encoded)
+        val encoded = StoreJson.encodeToString(TimetableCacheSnapshot.serializer(), snapshot)
+        val decoded = StoreJson.decodeFromString(TimetableCacheSnapshot.serializer(), encoded)
 
-        assertEquals(rawById, decoded)
+        assertEquals(snapshot, decoded)
+        assertTrue(decoded.toTerms().single().isLoaded)
     }
 
     @Test

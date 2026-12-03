@@ -1,8 +1,8 @@
 package com.illustar0.teishucan.domain
 
-import java.text.CollationKey
-import java.text.Collator
-import java.util.Locale
+import com.illustar0.teishucan.platform.TextCollationKey
+import com.illustar0.teishucan.platform.TextCollator
+import com.illustar0.teishucan.platform.newChineseTextCollator
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
@@ -223,7 +223,7 @@ fun ClassroomItem.matchesAvailability(
 /** 按教学楼和教室名称排序：中文按拼音排，连续数字按数值比大小。 */
 fun sortClassrooms(items: List<ClassroomItem>): List<ClassroomItem> {
     if (items.size <= 1) return items
-    val collator = newChineseNaturalCollator()
+    val collator = newChineseTextCollator()
     val keyCache = HashMap<String, NaturalSortKey>()
     fun keyOf(text: String): NaturalSortKey = keyCache.getOrPut(text) { buildNaturalSortKey(text, collator) }
 
@@ -308,7 +308,7 @@ internal fun contiguousPeriodEndpoints(
 
 internal fun compareNatural(first: String, second: String): Int {
     if (first == second) return 0
-    val collator = newChineseNaturalCollator()
+    val collator = newChineseTextCollator()
     return buildNaturalSortKey(first, collator).compareTo(buildNaturalSortKey(second, collator))
 }
 
@@ -324,9 +324,6 @@ private fun ClassroomItem.matchesToken(token: String): Boolean =
         buildingName.contains(token, ignoreCase = true) ||
         campusName.contains(token, ignoreCase = true)
 
-private fun newChineseNaturalCollator(): Collator =
-    Collator.getInstance(Locale.CHINA).apply { strength = Collator.SECONDARY }
-
 private sealed interface NaturalChunk : Comparable<NaturalChunk> {
     data class Digits(val normalized: String, val rawLength: Int) : NaturalChunk {
         override fun compareTo(other: NaturalChunk): Int = when (other) {
@@ -337,7 +334,7 @@ private sealed interface NaturalChunk : Comparable<NaturalChunk> {
         }
     }
 
-    data class Text(val collationKey: CollationKey) : NaturalChunk {
+    data class Text(val collationKey: TextCollationKey) : NaturalChunk {
         override fun compareTo(other: NaturalChunk): Int = when (other) {
             is Digits -> 1
             is Text -> collationKey.compareTo(other.collationKey)
@@ -367,13 +364,13 @@ private class SortedClassroomEntry(
             ?: item.id.compareTo(other.item.id)
 }
 
-private fun buildNaturalSortKey(text: String, collator: Collator): NaturalSortKey {
+private fun buildNaturalSortKey(text: String, collator: TextCollator): NaturalSortKey {
     val chunks = NaturalChunkPattern.findAll(text).map { match ->
         val token = match.value
         if (token[0].isAsciiDigit()) {
             NaturalChunk.Digits(normalized = token.trimStart('0'), rawLength = token.length)
         } else {
-            NaturalChunk.Text(collationKey = collator.getCollationKey(token))
+            NaturalChunk.Text(collationKey = collator.keyOf(token))
         }
     }.toList()
     return NaturalSortKey(chunks)

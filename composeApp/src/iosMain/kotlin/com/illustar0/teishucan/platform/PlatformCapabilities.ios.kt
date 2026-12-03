@@ -34,7 +34,7 @@ internal actual object PlatformCapabilities {
         get() = false
 
     actual val isSystemCalendarSupported: Boolean
-        get() = false
+        get() = true
 
     actual val isDiagnosticsSupported: Boolean
         get() = false

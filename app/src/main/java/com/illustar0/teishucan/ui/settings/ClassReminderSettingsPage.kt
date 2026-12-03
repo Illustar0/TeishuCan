@@ -1,9 +1,5 @@
 package com.illustar0.teishucan.ui.settings
 
-import android.Manifest
-import android.content.pm.PackageManager
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Column
@@ -15,11 +11,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.illustar0.teishucan.R
@@ -27,8 +21,6 @@ import com.illustar0.teishucan.domain.ClassReminderLeadTime
 import com.illustar0.teishucan.domain.ThemeSettings
 import com.illustar0.teishucan.platform.PlatformCapabilities
 import com.illustar0.teishucan.reminder.ClassReminderAccess
-import com.illustar0.teishucan.reminder.missingClassReminderAccess
-import com.illustar0.teishucan.reminder.openSettings
 import com.illustar0.teishucan.ui.theme.BlurredBar
 import com.illustar0.teishucan.ui.theme.CardSpacing
 import com.illustar0.teishucan.ui.theme.TeishuCanTheme
@@ -55,32 +47,17 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 fun ClassReminderSettingsRoute(onBack: () -> Unit) {
     val viewModel = metroViewModel<ClassReminderViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-    val locale = LocalConfiguration.current.locales[0]
-    val checkEnvironment = {
-        viewModel.onEnvironmentChecked(missingClassReminderAccess(context), locale)
-    }
-    LifecycleResumeEffect(viewModel, context, locale) {
-        checkEnvironment()
+    val localeTag = LocalConfiguration.current.locales[0]?.toLanguageTag().orEmpty()
+    LifecycleResumeEffect(viewModel, localeTag) {
+        viewModel.checkEnvironment(localeTag)
         onPauseOrDispose {}
-    }
-    val notificationPermission = rememberLauncherForActivityResult(RequestPermission()) {
-        checkEnvironment()
     }
 
     ClassReminderSettingsPage(
         state = state,
-        onEnabledChange = { isEnabled ->
-            viewModel.setEnabled(isEnabled)
-            val needsPermissionPrompt = PlatformCapabilities.isNotificationPermissionRequired &&
-                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
-                PackageManager.PERMISSION_GRANTED
-            if (isEnabled && needsPermissionPrompt) {
-                notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-            }
-        },
+        onEnabledChange = viewModel::setEnabled,
         onLeadTimeChange = viewModel::setLeadTime,
-        onFixAccess = { access -> access.openSettings(context) },
+        onFixAccess = viewModel::openAccessSettings,
         onBack = onBack,
     )
 }

@@ -1,9 +1,5 @@
 package com.illustar0.teishucan.reminder
 
-import android.app.AlarmManager
-import android.content.Context
-import androidx.core.app.AlarmManagerCompat
-import androidx.core.content.getSystemService
 import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.data.CampusZone
 import com.illustar0.teishucan.data.JsonDataStoreFactory
@@ -12,15 +8,11 @@ import com.illustar0.teishucan.di.ApplicationScope
 import com.illustar0.teishucan.domain.ClassOccurrence
 import com.illustar0.teishucan.domain.ClassOccurrenceId
 import com.illustar0.teishucan.domain.ClassReminderLeadTime
-import com.illustar0.teishucan.domain.ClassReminderSchedule
 import com.illustar0.teishucan.domain.classOccurrences
-import com.illustar0.teishucan.domain.remindersAt
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import java.io.IOException
 import kotlin.time.Clock
-import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -32,6 +24,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Serializable
+import okio.IOException
 
 private val log = Logger.withTag("TeishuCan.ClassReminder")
 
@@ -49,16 +42,12 @@ internal data class SavedClassReminders(
 )
 
 /**
- * 上课提醒：上课前 30 分钟起显示实时动态，前 15 分钟进入在路上、即将上课的阶段，上课时实时动态结束，
- * 转为一条普通通知，下课时消失。用户在设置里打开后才提醒，划掉的那次课不再提醒。
- *
- * 通知要跟上课表、置顶选择和时间的推移。[sync] 负责对齐，并把闹钟定在下次需要对齐的时刻：
- * 应用进程里由 [syncOnChanges] 在数据变化时调用，进程不在时由 [ClassReminderReceiver] 在闹钟和系统广播到来时调用。
+ * 协调上课提醒偏好、划掉记录与课表排期，在变更或外部唤醒时交由平台 [ClassReminderEngine] 对齐通知。
  */
 @SingleIn(AppScope::class)
 @Inject
 class ClassReminders(
-    private val context: Context,
+    private val engine: ClassReminderEngine,
     timetable: TimetableRepository,
     stores: JsonDataStoreFactory,
     @ApplicationScope private val scope: CoroutineScope,
@@ -68,9 +57,8 @@ class ClassReminders(
         defaultValue = SavedClassReminders(),
         serializer = SavedClassReminders.serializer(),
     )
-    private val notifications = ClassReminderNotifications(context)
 
-    /** 串行化对齐：数据变化与闹钟可能同时到来，后一次要看到前一次发出的通知。 */
+    /** 串行化对齐：数据变化与系统唤醒可能同时到来，后一次要建立在前一次状态之上。 */
     private val syncLock = Mutex()
 
     private val inputs: Flow<SyncInputs> = combine(store.data, timetable.restoredSchedule) { saved, schedule ->
@@ -90,7 +78,7 @@ class ClassReminders(
         update { it.copy(leadTime = leadTime) }
     }
 
-    /** 不再为 [id] 这次课提醒。顺带忘掉今天以前的课，记录不会越积越多。 */
+    /** 不再为 [id] 这次课提醒，顺带忘掉今天以前的课，记录不会越积越多。 */
     suspend fun dismiss(id: ClassOccurrenceId) {
         val today = Clock.System.now().toLocalDateTime(CampusZone).date
         update { saved ->
@@ -102,52 +90,24 @@ class ClassReminders(
 
     /** 在应用进程的生命周期内，每当开关、课表或置顶选择变化就对齐一次。进程启动时调用一次。 */
     fun syncOnChanges() {
+        if (!engine.isSupported) return
         scope.launch { inputs.collect { sync(it) } }
     }
 
-    /** 按此刻的时间与数据对齐通知，并把闹钟定在下次需要对齐的时刻。会先等会话恢复。 */
+    /** 按此刻的时间与课表对齐通知排程，会先等会话恢复。 */
     suspend fun sync() {
+        if (!engine.isSupported) return
         sync(inputs.first())
     }
 
     private suspend fun sync(inputs: SyncInputs) = syncLock.withLock {
-        val now = Clock.System.now()
-        val leadTime = inputs.saved.leadTime
-        val schedule = if (inputs.saved.isEnabled) {
-            inputs.occurrences
-                .filterNot { it.id in inputs.saved.dismissed }
-                .remindersAt(now, leadTime.duration)
-        } else {
-            ClassReminderSchedule.None
-        }
-        notifications.show(schedule.reminders, now, leadTime.minutes)
-        scheduleSync(schedule.nextChangeAt)
-        log.i {
-            val nextSync = schedule.nextChangeAt?.let { "next sync at $it" } ?: "no next sync"
-            "Synced class reminders: ${schedule.reminders.size} active, $nextSync"
-        }
-    }
-
-    /**
-     * 在 [at] 唤起 [ClassReminderReceiver] 再对齐一次，[at] 为 null 时取消。同一时间只有一个闹钟。
-     *
-     * 用户没允许精确闹钟时退而用非精确的，系统可能把它推迟几分钟。
-     */
-    private fun scheduleSync(at: Instant?) {
-        val alarmManager = checkNotNull(context.getSystemService<AlarmManager>())
-        val operation = ClassReminderReceiver.syncIntent(context)
-        if (at == null) {
-            alarmManager.cancel(operation)
-            return
-        }
-        val type = AlarmManager.RTC_WAKEUP
-        val triggerAtMillis = at.toEpochMilliseconds()
-        if (AlarmManagerCompat.canScheduleExactAlarms(alarmManager)) {
-            AlarmManagerCompat.setExactAndAllowWhileIdle(alarmManager, type, triggerAtMillis, operation)
-        } else {
-            AlarmManagerCompat.setAndAllowWhileIdle(alarmManager, type, triggerAtMillis, operation)
-            log.i { "Scheduled inexact class reminder sync: exact alarms not allowed" }
-        }
+        engine.syncSchedule(
+            isEnabled = inputs.saved.isEnabled,
+            leadTime = inputs.saved.leadTime,
+            occurrences = inputs.occurrences,
+            dismissed = inputs.saved.dismissed,
+            now = Clock.System.now(),
+        )
     }
 
     /** 写入失败时保持原样：错过一次设置不值得让应用崩溃。 */

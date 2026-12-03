@@ -73,7 +73,6 @@ import com.illustar0.teishucan.domain.StudentProfile
 import com.illustar0.teishucan.domain.ThemeMode
 import com.illustar0.teishucan.domain.ThemeSettings
 import com.illustar0.teishucan.domain.isValidCustomProxyUrl
-import com.illustar0.teishucan.reminder.missingClassReminderAccess
 import com.illustar0.teishucan.ui.component.DestructiveConfirmDialog
 import com.illustar0.teishucan.ui.component.LabeledDetailRow
 import com.illustar0.teishucan.ui.component.OutcomeHaptics
@@ -164,9 +163,10 @@ fun SettingsRoute(
     val cacheClearedMessage = stringResource(R.string.settings_cache_cleared)
 
     // 用户可能刚从二级页或系统设置回来，同步提醒权限状态与最新缓存体积。
-    LifecycleResumeEffect(settingsViewModel, classReminderViewModel, context, locale) {
+    val localeTag = locale?.toLanguageTag().orEmpty()
+    LifecycleResumeEffect(settingsViewModel, classReminderViewModel, localeTag) {
         settingsViewModel.refreshCacheSize()
-        classReminderViewModel.onEnvironmentChecked(missingClassReminderAccess(context), locale)
+        classReminderViewModel.checkEnvironment(localeTag)
         onPauseOrDispose {}
     }
 

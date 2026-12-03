@@ -27,7 +27,11 @@ enum class ClassReminderLeadTime(val minutes: Int) {
 
 /** 教学班 [classId] 在 [startsAt]（校园时区）开始的那一次课。 */
 @Serializable
-data class ClassOccurrenceId(val classId: Long, val startsAt: LocalDateTime)
+data class ClassOccurrenceId(val classId: Long, val startsAt: LocalDateTime) {
+    /** 这次课在持久集合与平台系统提醒里的稳定标识。 */
+    val tag: String
+        get() = "$classId@$startsAt"
+}
 
 /** [entry] 这一次课实际的开始时刻 [startsAt] 与结束时刻 [endsAt]。 */
 data class ClassOccurrence(val entry: TimetableEntry, val startsAt: Instant, val endsAt: Instant) {

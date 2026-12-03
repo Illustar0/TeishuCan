@@ -12,7 +12,6 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import co.touchlab.kermit.Logger
-import com.illustar0.teishucan.MainActivity
 import com.illustar0.teishucan.R
 import com.illustar0.teishucan.domain.ClassOccurrenceId
 import com.illustar0.teishucan.domain.ClassReminder
@@ -96,7 +95,13 @@ internal class ClassReminderNotifications(private val context: Context) {
 
     /** 像从桌面点开一样回到应用：已有任务时切回去，不叠一个新的页面。 */
     private fun openAppIntent(): PendingIntent {
-        val intent = Intent.makeMainActivity(ComponentName(context, MainActivity::class.java))
+        val launchIntent = checkNotNull(context.packageManager.getLaunchIntentForPackage(context.packageName)) {
+            "Missing launcher activity for ${context.packageName}"
+        }
+        val component = checkNotNull(launchIntent.component) {
+            "Missing component on launch intent for ${context.packageName}"
+        }
+        val intent = Intent.makeMainActivity(ComponentName(component.packageName, component.className))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
         return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
     }
@@ -117,7 +122,3 @@ private fun ClassReminder.contentText(localizedContext: Context): String {
     val location = entry.location?.takeIf(String::isNotBlank)
     return location?.let { localizedContext.getString(R.string.class_reminder_status_at, status, it) } ?: status
 }
-
-/** 这次课在通知与 PendingIntent 里的标识。 */
-internal val ClassOccurrenceId.tag: String
-    get() = "$classId@$startsAt"

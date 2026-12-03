@@ -39,7 +39,7 @@ jobs:
           cache-provider: basic
 
       - name: Check
-        run: ./gradlew --continue :androidApp:detekt :androidApp:lintDebug :androidApp:testDebugUnitTest :androidApp:assembleDebug
+        run: ./gradlew --continue :composeApp:detekt :androidApp:detekt :androidApp:lintDebug :composeApp:testAndroidHostTest :androidApp:assembleDebug
 
   # 只给 main 的构建签名并上传，其他分支和 PR 拿不到签名用的 secrets。
   package:

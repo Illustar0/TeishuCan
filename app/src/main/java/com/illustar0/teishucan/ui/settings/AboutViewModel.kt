@@ -10,6 +10,10 @@ import com.illustar0.teishucan.data.AppUpdateRepository
 import com.illustar0.teishucan.data.UpdateCheckException
 import com.illustar0.teishucan.domain.AppRelease
 import com.illustar0.teishucan.domain.UpdateDownload
+import com.illustar0.teishucan.platform.InvalidUpdateApkException
+import com.illustar0.teishucan.platform.UpdateInstallException
+import com.illustar0.teishucan.platform.UpdateInstallResult
+import com.illustar0.teishucan.platform.UpdateInstaller
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -27,6 +31,11 @@ import kotlinx.coroutines.launch
 import okio.Path
 
 private val log = Logger.withTag("TeishuCan.Update")
+
+enum class AboutNotice {
+    UpToDate,
+    InstallPermissionRequired,
+}
 
 sealed interface LogExportEvent {
     data class Ready(val file: Path) : LogExportEvent
@@ -52,14 +61,15 @@ data class AboutUpdateUiState(
 class AboutViewModel(
     private val updates: AppUpdateRepository,
     private val logs: AppLogRepository,
+    private val installer: UpdateInstaller,
 ) : ViewModel() {
     private val isDialogVisible = MutableStateFlow(false)
     private val isExportingLogs = MutableStateFlow(false)
-    private val upToDateChannel = Channel<Unit>(Channel.CONFLATED)
+    private val noticeChannel = Channel<AboutNotice>(Channel.CONFLATED)
     private val logExportChannel = Channel<LogExportEvent>(Channel.CONFLATED)
 
     val failure: PendingFailure = updates.failure
-    val upToDateNotices: Flow<Unit> = upToDateChannel.receiveAsFlow()
+    val notices: Flow<AboutNotice> = noticeChannel.receiveAsFlow()
     val logExportEvents: Flow<LogExportEvent> = logExportChannel.receiveAsFlow()
 
     val state: StateFlow<AboutUpdateUiState> = combine(
@@ -94,7 +104,7 @@ class AboutViewModel(
             try {
                 val release = updates.checkForUpdate()
                 if (release == null) {
-                    upToDateChannel.trySend(Unit)
+                    noticeChannel.trySend(AboutNotice.UpToDate)
                 } else {
                     isDialogVisible.value = true
                 }
@@ -109,6 +119,24 @@ class AboutViewModel(
     fun startDownload() {
         val release = updates.availableRelease.value ?: return
         updates.startDownload(release)
+    }
+
+    fun installUpdate(apk: Path) {
+        try {
+            when (installer.install(apk)) {
+                UpdateInstallResult.PermissionRequired -> {
+                    noticeChannel.trySend(AboutNotice.InstallPermissionRequired)
+                }
+
+                UpdateInstallResult.InstallerOpened -> Unit
+            }
+        } catch (cause: InvalidUpdateApkException) {
+            log.w(cause) { "Rejected invalid update APK ${apk.name}: $cause" }
+            viewModelScope.launch { failure.capture { throw cause } }
+        } catch (cause: Exception) {
+            log.e(cause) { "Could not open system installer for ${apk.name}: $cause" }
+            viewModelScope.launch { failure.capture { throw UpdateInstallException(cause) } }
+        }
     }
 
     fun dismissUpdateDialog() {

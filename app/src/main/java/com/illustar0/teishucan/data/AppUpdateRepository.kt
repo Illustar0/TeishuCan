@@ -1,10 +1,8 @@
 package com.illustar0.teishucan.data
 
-import android.content.Context
-import android.os.Build
 import co.touchlab.kermit.Logger
-import com.illustar0.teishucan.BuildConfig
 import com.illustar0.teishucan.concurrency.PendingFailure
+import com.illustar0.teishucan.concurrency.PlatformLock
 import com.illustar0.teishucan.concurrency.RefreshTracker
 import com.illustar0.teishucan.di.ApplicationScope
 import com.illustar0.teishucan.di.IoDispatcher
@@ -20,7 +18,8 @@ import com.illustar0.teishucan.domain.isValidSha256Hex
 import com.illustar0.teishucan.domain.resolveGithubUrl
 import com.illustar0.teishucan.domain.selectAssetForAbis
 import com.illustar0.teishucan.platform.InvalidUpdateApkException
-import com.illustar0.teishucan.platform.verifyUpdateApkArchive
+import com.illustar0.teishucan.platform.PlatformEnvironment
+import com.illustar0.teishucan.platform.UpdateInstaller
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -37,11 +36,6 @@ import io.ktor.http.contentLength
 import io.ktor.http.isSuccess
 import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.readAvailable
-import java.io.File
-import java.io.FileOutputStream
-import java.io.IOException
-import java.security.MessageDigest
-import java.util.Locale
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
@@ -69,6 +63,14 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import okio.FileSystem
+import okio.HashingSink
+import okio.HashingSource
+import okio.IOException
+import okio.Path
+import okio.blackholeSink
+import okio.buffer
+import okio.use
 
 private val log = Logger.withTag("TeishuCan.Update")
 
@@ -79,7 +81,6 @@ private const val UpdateCacheDirectoryName = "updates"
 private const val UpdateCheckCacheFileName = "update_check_cache.json"
 private const val PartFileSuffix = ".part"
 private const val ApkFileSuffix = ".apk"
-private const val Sha256Algorithm = "SHA-256"
 
 private val ManifestJson = Json { ignoreUnknownKeys = true }
 
@@ -97,7 +98,7 @@ internal data class UpdateCheckCache(
 )
 
 /**
- * 负责拉取 `latest.json` 更新清单、维护已发现的新版本缓存、在应用进入前台时按周期自动检查，以及按 ABI 流式下载和校验 APK。
+ * 负责拉取 `latest.json` 更新清单、维护已发现的新版本缓存、在应用进入前台时按周期自动检查，以及按 ABI 流式下载和校验安装包。
  *
  * 检查与下载任务均运行在应用级 [scope] 中，进出页面不会中断在途请求或丢失已知更新状态。
  */
@@ -106,18 +107,20 @@ class AppUpdateRepository internal constructor(
     private val httpClient: HttpClient,
     private val preferencesFlow: Flow<AppPreferences>,
     private val cacheStore: JsonDataStore<UpdateCheckCache>,
-    private val updatesDir: File,
+    private val updatesDir: Path,
+    private val fileSystem: FileSystem,
     private val supportedAbis: () -> List<String>,
     private val installedVersion: () -> String,
     private val installedVersionCode: () -> Int = { 0 },
-    private val verifyApkArchive: (File) -> Unit = {},
+    private val verifyApkArchive: (Path) -> Unit = {},
     private val clock: Clock = Clock.System,
     private val scope: CoroutineScope,
     private val ioDispatcher: CoroutineDispatcher,
 ) {
     @Inject
     constructor(
-        context: Context,
+        environment: PlatformEnvironment,
+        installer: UpdateInstaller,
         httpClient: HttpClient,
         preferences: AppPreferencesRepository,
         stores: JsonDataStoreFactory,
@@ -131,17 +134,18 @@ class AppUpdateRepository internal constructor(
             defaultValue = UpdateCheckCache(),
             serializer = UpdateCheckCache.serializer(),
         ),
-        updatesDir = File(context.cacheDir, UpdateCacheDirectoryName),
-        supportedAbis = { Build.SUPPORTED_ABIS.toList() },
-        installedVersion = { BuildConfig.VERSION_NAME },
-        installedVersionCode = { BuildConfig.VERSION_CODE },
-        verifyApkArchive = { apk -> verifyUpdateApkArchive(context, apk) },
+        updatesDir = environment.storagePaths.cacheDir / UpdateCacheDirectoryName,
+        fileSystem = environment.fileSystem,
+        supportedAbis = environment::supportedUpdateAbis,
+        installedVersion = { environment.buildInfo.versionName },
+        installedVersionCode = { environment.buildInfo.versionCode },
+        verifyApkArchive = installer::verifyArchive,
         scope = scope,
         ioDispatcher = ioDispatcher,
     )
 
     private val checkMutex = Mutex()
-    private val downloadLock = Any()
+    private val downloadLock = PlatformLock()
     private val checkTracker = RefreshTracker()
     private var inFlightCheck: Deferred<Result<AppRelease?>>? = null
     private var downloadJob: Job? = null
@@ -230,7 +234,7 @@ class AppUpdateRepository internal constructor(
     /** 启动应用内流式下载；若已有下载进行中则忽略重复触发。 */
     fun startDownload(release: AppRelease) {
         if (release.asset == null) return
-        synchronized(downloadLock) {
+        downloadLock.withLock {
             if (downloadJob?.isActive == true) return
             mutableDownload.value = UpdateDownload.InProgress(version = release.version)
             downloadJob = scope.launch {
@@ -344,14 +348,15 @@ class AppUpdateRepository internal constructor(
     }
 
     private suspend fun cleanupObsoleteFiles(keepVersion: String?) = withContext(ioDispatcher) {
-        val isDownloading = synchronized(downloadLock) { downloadJob?.isActive == true }
-        if (isDownloading || !updatesDir.isDirectory) return@withContext
+        val isDownloading = downloadLock.withLock { downloadJob?.isActive == true }
+        if (isDownloading || fileSystem.metadataOrNull(updatesDir)?.isDirectory != true) return@withContext
         val keepFileName = keepVersion?.let(::safeApkFileName)
-        updatesDir.listFiles()?.forEach { file ->
-            val shouldDelete = file.name.endsWith(PartFileSuffix) ||
-                (file.name.endsWith(ApkFileSuffix) && file.name != keepFileName)
-            if (shouldDelete && file.delete()) {
-                log.i { "Deleted obsolete cached update file ${file.name}" }
+        fileSystem.listOrNull(updatesDir)?.forEach { path ->
+            val shouldDelete = path.name.endsWith(PartFileSuffix) ||
+                (path.name.endsWith(ApkFileSuffix) && path.name != keepFileName)
+            if (shouldDelete) {
+                fileSystem.delete(path, mustExist = false)
+                log.i { "Deleted obsolete cached update file ${path.name}" }
                 if (mutableDownload.value?.version != keepVersion) {
                     mutableDownload.value = null
                 }
@@ -360,11 +365,12 @@ class AppUpdateRepository internal constructor(
     }
 
     private suspend fun cleanupPartFiles() = withContext(ioDispatcher) {
-        val isDownloading = synchronized(downloadLock) { downloadJob?.isActive == true }
-        if (isDownloading || !updatesDir.isDirectory) return@withContext
-        updatesDir.listFiles()?.forEach { file ->
-            if (file.name.endsWith(PartFileSuffix) && file.delete()) {
-                log.i { "Deleted obsolete cached update file ${file.name}" }
+        val isDownloading = downloadLock.withLock { downloadJob?.isActive == true }
+        if (isDownloading || fileSystem.metadataOrNull(updatesDir)?.isDirectory != true) return@withContext
+        fileSystem.listOrNull(updatesDir)?.forEach { path ->
+            if (path.name.endsWith(PartFileSuffix)) {
+                fileSystem.delete(path, mustExist = false)
+                log.i { "Deleted obsolete cached update file ${path.name}" }
             }
         }
     }
@@ -374,14 +380,10 @@ class AppUpdateRepository internal constructor(
         channel: GithubUpdateChannel,
         customProxyUrl: String,
         onProgress: suspend (Float?) -> Unit,
-    ): File = withContext(ioDispatcher) {
+    ): Path = withContext(ioDispatcher) {
         val asset = requireNotNull(release.asset) { "Missing APK asset for ${release.version}" }
-        if (!updatesDir.exists() && !updatesDir.mkdirs()) {
-            val failure = IOException("Could not create update cache directory")
-            log.e(failure) { "Could not create update cache directory: $failure" }
-            throw failure
-        }
-        val targetFile = File(updatesDir, safeApkFileName(release.version))
+        fileSystem.createDirectories(updatesDir)
+        val targetFile = updatesDir / safeApkFileName(release.version)
         if (isVerifiedCachedApk(targetFile, asset)) {
             log.i { "Reused cached update APK for ${release.version} (${asset.abi})" }
             onProgress(1f)
@@ -389,7 +391,7 @@ class AppUpdateRepository internal constructor(
         }
 
         val downloadUrl = resolveGithubUrl(asset.url, channel, customProxyUrl)
-        val partFile = File(updatesDir, "${targetFile.name}$PartFileSuffix")
+        val partFile = updatesDir / "${targetFile.name}$PartFileSuffix"
         val startedAt = TimeSource.Monotonic.markNow()
         log.i { "Started update APK download for ${release.version} (${asset.abi}) via $channel" }
         try {
@@ -399,7 +401,7 @@ class AppUpdateRepository internal constructor(
             log.i { "Finished update APK download for ${release.version} in ${startedAt.elapsedNow()}" }
             targetFile
         } catch (cause: Exception) {
-            partFile.delete()
+            fileSystem.delete(partFile, mustExist = false)
             throw cause
         }
     }
@@ -407,7 +409,7 @@ class AppUpdateRepository internal constructor(
     private suspend fun streamDownloadAndVerify(
         downloadUrl: String,
         asset: UpdateAsset,
-        partFile: File,
+        partFile: Path,
         onProgress: suspend (Float?) -> Unit,
     ) {
         httpClient.prepareGet(downloadUrl) {
@@ -419,11 +421,9 @@ class AppUpdateRepository internal constructor(
                 ?: response.contentLength()?.takeIf { it > 0L }
             onProgress(if (expectedBytes != null) 0f else null)
 
-            val digest = MessageDigest.getInstance(Sha256Algorithm)
-            val received = copyChannelToFile(
+            val (received, actualSha256) = copyChannelToFile(
                 channel = response.bodyAsChannel(),
                 partFile = partFile,
-                digest = digest,
                 totalBytes = expectedBytes,
                 onProgress = onProgress,
             )
@@ -431,36 +431,35 @@ class AppUpdateRepository internal constructor(
                 received = received,
                 expectedBytes = expectedBytes,
                 expectedSha256 = asset.sha256,
-                digest = digest,
+                actualSha256 = actualSha256,
             )
         }
     }
 
     private suspend fun copyChannelToFile(
         channel: ByteReadChannel,
-        partFile: File,
-        digest: MessageDigest,
+        partFile: Path,
         totalBytes: Long?,
         onProgress: suspend (Float?) -> Unit,
-    ): Long {
+    ): Pair<Long, String> {
         val buffer = ByteArray(DownloadBufferBytes)
         var received = 0L
         var reportedPercent = 0
 
-        FileOutputStream(partFile).use { output ->
+        val hashingSink = HashingSink.sha256(fileSystem.sink(partFile))
+        hashingSink.buffer().use { output ->
             while (true) {
                 kotlin.coroutines.coroutineContext.ensureActive()
                 val count = channel.readAvailable(buffer)
                 if (count < 0) break
                 if (count > 0) {
                     output.write(buffer, 0, count)
-                    digest.update(buffer, 0, count)
                     received += count
                     reportedPercent = reportDownloadProgress(received, totalBytes, reportedPercent, onProgress)
                 }
             }
         }
-        return received
+        return received to hashingSink.hash.hex()
     }
 
     private suspend fun reportDownloadProgress(
@@ -480,36 +479,33 @@ class AppUpdateRepository internal constructor(
         received: Long,
         expectedBytes: Long?,
         expectedSha256: String,
-        digest: MessageDigest,
+        actualSha256: String,
     ) {
         if (expectedBytes != null && received != expectedBytes) {
             throw IOException("Incomplete APK download: received=$received, expected=$expectedBytes")
         }
-        val actual = digest.digest().toLowerHex()
-        if (!isValidSha256Hex(expectedSha256) || !actual.equals(expectedSha256, ignoreCase = true)) {
-            throw UpdateChecksumMismatchException(expected = expectedSha256, actual = actual)
+        if (!isValidSha256Hex(expectedSha256) || !actualSha256.equals(expectedSha256, ignoreCase = true)) {
+            throw UpdateChecksumMismatchException(expected = expectedSha256, actual = actualSha256)
         }
     }
 
-    private fun replaceWithDownloadedApk(partFile: File, targetFile: File) {
-        updatesDir.listFiles()?.forEach { existing ->
+    private fun replaceWithDownloadedApk(partFile: Path, targetFile: Path) {
+        fileSystem.listOrNull(updatesDir)?.forEach { existing ->
             if (existing != partFile && existing.name.endsWith(ApkFileSuffix)) {
-                existing.delete()
+                fileSystem.delete(existing, mustExist = false)
             }
         }
-        if (targetFile.exists()) targetFile.delete()
-        if (!partFile.renameTo(targetFile)) {
-            partFile.copyTo(targetFile, overwrite = true)
-            partFile.delete()
-        }
+        fileSystem.delete(targetFile, mustExist = false)
+        fileSystem.atomicMove(partFile, targetFile)
     }
 
-    private fun isVerifiedCachedApk(file: File, asset: UpdateAsset): Boolean {
-        if (!file.isFile) return false
-        if (asset.size > 0L && file.length() != asset.size) return false
+    private fun isVerifiedCachedApk(file: Path, asset: UpdateAsset): Boolean {
+        val meta = fileSystem.metadataOrNull(file) ?: return false
+        if (!meta.isRegularFile) return false
+        if (asset.size > 0L && meta.size != asset.size) return false
         if (!isValidSha256Hex(asset.sha256)) return false
         return runCatching { verifyApkArchive(file) }.isSuccess &&
-            sha256Of(file).equals(asset.sha256, ignoreCase = true)
+            sha256Of(file, fileSystem).equals(asset.sha256, ignoreCase = true)
     }
 }
 
@@ -527,21 +523,12 @@ private fun safeApkFileName(version: String): String {
     return "TeishuCan-$sanitized$ApkFileSuffix"
 }
 
-internal fun sha256Of(file: File): String {
-    val digest = MessageDigest.getInstance(Sha256Algorithm)
-    val buffer = ByteArray(DownloadBufferBytes)
-    file.inputStream().use { input ->
-        while (true) {
-            val count = input.read(buffer)
-            if (count < 0) break
-            digest.update(buffer, 0, count)
-        }
+internal fun sha256Of(file: Path, fileSystem: FileSystem): String {
+    val hashingSource = HashingSource.sha256(fileSystem.source(file))
+    hashingSource.buffer().use { source ->
+        source.readAll(blackholeSink())
     }
-    return digest.digest().toLowerHex()
-}
-
-private fun ByteArray.toLowerHex(): String = joinToString(separator = "") { byte ->
-    "%02x".format(Locale.ROOT, byte)
+    return hashingSource.hash.hex()
 }
 
 /** 抹除自定义代理地址前缀，避免私有代理域名或路径随网络异常写入日志。 */

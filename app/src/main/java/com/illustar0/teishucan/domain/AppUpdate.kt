@@ -4,8 +4,8 @@ import io.github.z4kn4fein.semver.Version
 import io.github.z4kn4fein.semver.VersionFormatException
 import io.ktor.http.URLProtocol
 import io.ktor.http.parseUrl
-import java.io.File
 import kotlinx.serialization.Serializable
+import okio.Path
 
 const val UpdateManifestUrl = "https://github.com/Illustar0/TeishuCan/releases/latest/download/latest.json"
 const val Proxy7edBaseUrl = "https://gh.sevencdn.com/"
@@ -67,7 +67,7 @@ sealed interface UpdateDownload {
 
     data class Ready(
         override val version: String,
-        val file: File,
+        val file: Path,
     ) : UpdateDownload
 }
 

@@ -42,4 +42,8 @@ internal object PlatformCapabilities {
     @get:ChecksSdkIntAtLeast(api = Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     val isSystemPasswordManagerSupported: Boolean
         get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+
+    /** 支持在应用内下载安装包并拉起系统安装器完成自更新。 */
+    val isSelfInstallUpdateSupported: Boolean
+        get() = true
 }

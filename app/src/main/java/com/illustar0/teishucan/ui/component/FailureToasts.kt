@@ -20,6 +20,7 @@ import com.illustar0.teishucan.domain.CampusRequestException
 import com.illustar0.teishucan.domain.InvalidMeterLocationException
 import com.illustar0.teishucan.domain.campusReason
 import com.illustar0.teishucan.platform.InvalidUpdateApkException
+import com.illustar0.teishucan.platform.UpdateInstallException
 
 /**
  * 用 Toast 提示 [failures] 里待提示的失败，提示后确认它。
@@ -51,6 +52,7 @@ private val Exception.messageRes: Int?
         -> R.string.about_update_verification_failed
 
         is UpdateDownloadException -> R.string.about_update_download_failed
+        is UpdateInstallException -> R.string.about_update_install_failed
         is LogExportException -> R.string.settings_about_export_logs_failed
         is CalendarSyncException -> R.string.timetable_export_calendar_failed
         is IcsExportException -> R.string.timetable_export_ics_failed

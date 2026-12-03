@@ -67,9 +67,7 @@ import com.illustar0.teishucan.domain.AppPreferences
 import com.illustar0.teishucan.domain.AppRelease
 import com.illustar0.teishucan.domain.UpdateDownload
 import com.illustar0.teishucan.domain.isHttpsUrl
-import com.illustar0.teishucan.platform.InvalidUpdateApkException
-import com.illustar0.teishucan.platform.UpdateInstallResult
-import com.illustar0.teishucan.platform.installUpdateApk
+import com.illustar0.teishucan.platform.PlatformCapabilities
 import com.illustar0.teishucan.platform.shareLogFile
 import com.illustar0.teishucan.ui.component.FailureToasts
 import com.illustar0.teishucan.ui.component.effect.BgEffectBackground
@@ -84,6 +82,7 @@ import com.illustar0.teishucan.ui.theme.blurSource
 import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import java.io.File
+import okio.Path
 import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
@@ -117,7 +116,6 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
-private val log = Logger.withTag("TeishuCan.Update")
 private val logsLog = Logger.withTag("TeishuCan.Logs")
 
 private const val SourceCodeUrl = "https://github.com/Illustar0/TeishuCan"
@@ -185,13 +183,16 @@ fun AboutRoute(
     val viewModel = metroViewModel<AboutViewModel>()
     val updateState by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val upToDateMessage = stringResource(R.string.settings_about_update_none)
     val emptyLogsMessage = stringResource(R.string.settings_about_export_logs_empty)
     val exportChooserTitle = stringResource(R.string.settings_about_export_logs)
 
-    LaunchedEffect(viewModel, context, upToDateMessage) {
-        viewModel.upToDateNotices.collect {
-            Toast.makeText(context, upToDateMessage, Toast.LENGTH_SHORT).show()
+    LaunchedEffect(viewModel, context) {
+        viewModel.notices.collect { notice ->
+            val (resId, duration) = when (notice) {
+                AboutNotice.UpToDate -> R.string.settings_about_update_none to Toast.LENGTH_SHORT
+                AboutNotice.InstallPermissionRequired -> R.string.about_update_install_permission to Toast.LENGTH_LONG
+            }
+            Toast.makeText(context, context.getString(resId), duration).show()
         }
     }
 
@@ -212,7 +213,7 @@ fun AboutRoute(
         onAppPreferencesUpdate = onAppPreferencesUpdate,
         onCheckUpdate = viewModel::onUpdateClick,
         onStartDownload = viewModel::startDownload,
-        onInstallApk = { apk -> launchUpdateInstall(context = context, apk = apk) },
+        onInstallApk = viewModel::installUpdate,
         onDismissUpdateDialog = viewModel::dismissUpdateDialog,
         onExportLogs = viewModel::exportLogs,
         onBack = onBack,
@@ -228,7 +229,7 @@ fun AboutPage(
     onAppPreferencesUpdate: ((AppPreferences) -> AppPreferences) -> Unit,
     onCheckUpdate: () -> Unit,
     onStartDownload: () -> Unit,
-    onInstallApk: (File) -> Unit,
+    onInstallApk: (Path) -> Unit,
     onDismissUpdateDialog: () -> Unit,
     onExportLogs: () -> Unit,
     onBack: () -> Unit,
@@ -495,7 +496,7 @@ private fun UpdateReleaseDialog(
     release: AppRelease?,
     download: UpdateDownload?,
     onStartDownload: () -> Unit,
-    onInstallApk: (File) -> Unit,
+    onInstallApk: (Path) -> Unit,
     onDismissRequest: () -> Unit,
 ) {
     val dialog = rememberShownContent(release)
@@ -551,8 +552,9 @@ private fun UpdateReleaseDialog(
                     )
                 }
             }
-            val canDownloadInApp = shownRelease.asset != null || readyFile != null
-            if (!canDownloadInApp) {
+            val isSelfInstallSupported = PlatformCapabilities.isSelfInstallUpdateSupported
+            val canDownloadInApp = isSelfInstallSupported && (shownRelease.asset != null || readyFile != null)
+            if (isSelfInstallSupported && !canDownloadInApp) {
                 Text(
                     text = stringResource(R.string.about_update_apk_unavailable),
                     style = MiuixTheme.textStyles.footnote1,
@@ -606,37 +608,6 @@ private fun UpdateReleaseDialog(
                 }
             }
         }
-    }
-}
-
-private fun launchUpdateInstall(
-    context: Context,
-    apk: File,
-) {
-    try {
-        when (installUpdateApk(context, apk)) {
-            UpdateInstallResult.PermissionRequired -> Toast.makeText(
-                context,
-                context.getString(R.string.about_update_install_permission),
-                Toast.LENGTH_LONG,
-            ).show()
-
-            UpdateInstallResult.InstallerOpened -> Unit
-        }
-    } catch (cause: InvalidUpdateApkException) {
-        log.w(cause) { "Rejected invalid update APK ${apk.name}: $cause" }
-        Toast.makeText(
-            context,
-            context.getString(R.string.about_update_verification_failed),
-            Toast.LENGTH_LONG,
-        ).show()
-    } catch (cause: Exception) {
-        log.e(cause) { "Could not open system installer for ${apk.name}: $cause" }
-        Toast.makeText(
-            context,
-            context.getString(R.string.about_update_install_failed),
-            Toast.LENGTH_LONG,
-        ).show()
     }
 }
 

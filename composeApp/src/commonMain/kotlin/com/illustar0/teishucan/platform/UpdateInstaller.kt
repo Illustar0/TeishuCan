@@ -7,7 +7,7 @@ import okio.Path
 class InvalidUpdateApkException(message: String) : IOException(message)
 
 /** 拉起系统安装器失败时抛出。 */
-class UpdateInstallException(cause: Throwable) : IOException(cause)
+class UpdateInstallException(cause: Throwable) : IOException(cause.toString(), cause)
 
 /** 拉起更新安装包的结果。 */
 enum class UpdateInstallResult {

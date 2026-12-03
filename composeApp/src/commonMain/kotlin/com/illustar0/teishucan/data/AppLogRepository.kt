@@ -68,7 +68,7 @@ private val ExportTimestampFormat = LocalDateTime.Format {
 }
 private val UnsafeFileNameChars = Regex("[^A-Za-z0-9._-]")
 
-class LogExportException(cause: Throwable) : IOException(cause)
+class LogExportException(cause: Throwable) : IOException(cause.toString(), cause)
 
 /** 导出日志开头附带的应用版本与设备环境摘要，对应 Issue 反馈所需的基础诊断信息，不含账号数据。 */
 data class DiagnosticHeader(

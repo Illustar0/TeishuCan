@@ -85,9 +85,9 @@ private const val ApkFileSuffix = ".apk"
 
 private val ManifestJson = Json { ignoreUnknownKeys = true }
 
-class UpdateCheckException(cause: Throwable) : IOException(cause)
+class UpdateCheckException(cause: Throwable) : IOException(cause.toString(), cause)
 
-class UpdateDownloadException(cause: Throwable) : IOException(cause)
+class UpdateDownloadException(cause: Throwable) : IOException(cause.toString(), cause)
 
 class UpdateChecksumMismatchException(expected: String, actual: String) :
     IOException("APK SHA-256 mismatch: expected=$expected, actual=$actual")

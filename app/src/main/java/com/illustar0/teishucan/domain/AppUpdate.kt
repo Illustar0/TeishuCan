@@ -95,13 +95,14 @@ internal fun parseSemVerOrNull(raw: String): Version? {
 }
 
 /**
- * 按设备支持的 [supportedAbis] 优先级从 [assets] 中选出最匹配的 APK；
- * 均不命中时仅回退到 `universal`，绝不误选其他不兼容 CPU 架构的包。
+ * 按 Android 设备支持的 [supportedAbis] 优先级从 [assets] 中选出最匹配的 APK；
+ * [supportedAbis] 为空（如非 Android 平台不支持直接安装 APK）时返回 `null`，绝不误选 Android `universal` 包。
  */
 fun selectAssetForAbis(assets: List<UpdateAsset>, supportedAbis: Iterable<String>): UpdateAsset? {
-    if (assets.isEmpty()) return null
+    val abiList = supportedAbis.toList()
+    if (assets.isEmpty() || abiList.isEmpty()) return null
     val byAbi = assets.associateBy { it.abi.lowercase() }
-    return supportedAbis.firstNotNullOfOrNull { abi -> byAbi[abi.lowercase()] }
+    return abiList.firstNotNullOfOrNull { abi -> byAbi[abi.lowercase()] }
         ?: byAbi[UniversalAbi]
 }
 

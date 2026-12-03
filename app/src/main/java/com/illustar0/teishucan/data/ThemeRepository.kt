@@ -2,15 +2,17 @@ package com.illustar0.teishucan.data
 
 import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.domain.ThemeSettings
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import java.io.IOException
-import javax.inject.Inject
-import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 
 private val log = Logger.withTag("TeishuCan.Theme")
 
-@Singleton
-class ThemeRepository @Inject constructor(stores: JsonDataStoreFactory) {
+@SingleIn(AppScope::class)
+@Inject
+class ThemeRepository(stores: JsonDataStoreFactory) {
     private val store = stores.create(
         name = "theme_settings.json",
         defaultValue = ThemeSettings(),

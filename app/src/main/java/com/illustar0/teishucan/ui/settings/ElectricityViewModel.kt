@@ -7,7 +7,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -26,8 +25,11 @@ import com.illustar0.teishucan.ui.component.ActionOutcome
 import com.illustar0.teishucan.ui.component.FailureToasts
 import com.illustar0.teishucan.ui.component.OutcomeHaptics
 import com.illustar0.zzu.Decimal
-import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
@@ -48,8 +50,10 @@ data class ElectricityUiState(
     val campusCardBalanceYuan: Decimal?,
 )
 
-@HiltViewModel
-class ElectricityViewModel @Inject constructor(
+@Inject
+@ViewModelKey
+@ContributesIntoMap(AppScope::class)
+class ElectricityViewModel(
     private val electricity: ElectricityRepository,
     campusCard: CampusCardRepository,
 ) : ViewModel() {
@@ -178,7 +182,7 @@ class ElectricityViewModel @Inject constructor(
 
 @Composable
 fun ElectricitySettingsRoute(onBack: () -> Unit) {
-    val viewModel = hiltViewModel<ElectricityViewModel>()
+    val viewModel = metroViewModel<ElectricityViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }

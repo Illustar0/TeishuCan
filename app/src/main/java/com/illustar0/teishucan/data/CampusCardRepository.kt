@@ -6,8 +6,9 @@ import com.illustar0.teishucan.domain.CampusFeature
 import com.illustar0.teishucan.domain.PaymentChannel
 import com.illustar0.teishucan.domain.RechargeOrder
 import com.illustar0.zzu.Decimal
-import javax.inject.Inject
-import javax.inject.Singleton
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlin.time.Duration
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.StateFlow
@@ -18,8 +19,9 @@ internal const val CampusCardSnapshotFileName = "campus_card_snapshot.json"
 private val log = Logger.withTag("TeishuCan.CampusCard")
 
 /** 校园卡余额与充值，独立维护自身的刷新状态和快照核对时间。 */
-@Singleton
-class CampusCardRepository @Inject constructor(
+@SingleIn(AppScope::class)
+@Inject
+class CampusCardRepository(
     private val session: ZzuSession,
     stores: JsonDataStoreFactory,
 ) {

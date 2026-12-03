@@ -6,9 +6,11 @@ import androidx.lifecycle.viewModelScope
 import com.illustar0.teishucan.domain.ClassReminderLeadTime
 import com.illustar0.teishucan.reminder.ClassReminderAccess
 import com.illustar0.teishucan.reminder.ClassReminders
-import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import java.util.Locale
-import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -29,8 +31,10 @@ data class ClassReminderSettingsState(
     val missingAccess: List<ClassReminderAccess> = emptyList(),
 )
 
-@HiltViewModel
-class ClassReminderViewModel @Inject constructor(private val reminders: ClassReminders) : ViewModel() {
+@Inject
+@ViewModelKey
+@ContributesIntoMap(AppScope::class)
+class ClassReminderViewModel(private val reminders: ClassReminders) : ViewModel() {
     /** 系统设置只能在页面上读，读到之前为 null。 */
     private val missingAccess = MutableStateFlow<List<ClassReminderAccess>?>(null)
     private var lastLocale: Locale? = null

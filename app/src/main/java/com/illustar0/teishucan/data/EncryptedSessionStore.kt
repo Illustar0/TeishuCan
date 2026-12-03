@@ -4,8 +4,9 @@ import com.google.crypto.tink.Aead
 import com.google.crypto.tink.integration.android.AndroidKeystore
 import com.illustar0.teishucan.domain.StudentProfile
 import com.illustar0.zzu.cas.Tokens
-import javax.inject.Inject
-import javax.inject.Singleton
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -38,8 +39,9 @@ internal data class StoredSession(
  *
  * 密钥不能导出，备份或迁移到别的设备的密文也就无法解密，所以该文件不在备份白名单里。
  */
-@Singleton
-class EncryptedSessionStore @Inject constructor(stores: JsonDataStoreFactory) {
+@SingleIn(AppScope::class)
+@Inject
+class EncryptedSessionStore(stores: JsonDataStoreFactory) {
     private val store = stores.createEncrypted(
         name = SessionFileName,
         defaultValue = null,

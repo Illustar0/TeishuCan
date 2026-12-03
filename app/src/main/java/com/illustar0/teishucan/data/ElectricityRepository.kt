@@ -14,9 +14,10 @@ import com.illustar0.teishucan.domain.MeterRechargeResult
 import com.illustar0.zzu.Decimal
 import com.illustar0.zzu.ZzuException
 import com.illustar0.zzu.ecard.RoomId
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import java.io.IOException
-import javax.inject.Inject
-import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
@@ -37,8 +38,9 @@ internal const val ElectricitySnapshotFileName = "electricity_snapshot.json"
 private val log = Logger.withTag("TeishuCan.Electricity")
 
 /** 用户添加的电表（保存在本机）及校园电控服务。 */
-@Singleton
-class ElectricityRepository @Inject constructor(
+@SingleIn(AppScope::class)
+@Inject
+class ElectricityRepository(
     stores: JsonDataStoreFactory,
     private val session: ZzuSession,
     @ApplicationScope scope: CoroutineScope,

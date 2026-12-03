@@ -15,10 +15,10 @@ import com.illustar0.teishucan.domain.ClassReminderLeadTime
 import com.illustar0.teishucan.domain.ClassReminderSchedule
 import com.illustar0.teishucan.domain.classOccurrences
 import com.illustar0.teishucan.domain.remindersAt
-import dagger.hilt.android.qualifiers.ApplicationContext
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import java.io.IOException
-import javax.inject.Inject
-import javax.inject.Singleton
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
@@ -55,9 +55,10 @@ internal data class SavedClassReminders(
  * 通知要跟上课表、置顶选择和时间的推移。[sync] 负责对齐，并把闹钟定在下次需要对齐的时刻：
  * 应用进程里由 [syncOnChanges] 在数据变化时调用，进程不在时由 [ClassReminderReceiver] 在闹钟和系统广播到来时调用。
  */
-@Singleton
-class ClassReminders @Inject constructor(
-    @ApplicationContext private val context: Context,
+@SingleIn(AppScope::class)
+@Inject
+class ClassReminders(
+    private val context: Context,
     timetable: TimetableRepository,
     stores: JsonDataStoreFactory,
     @ApplicationScope private val scope: CoroutineScope,

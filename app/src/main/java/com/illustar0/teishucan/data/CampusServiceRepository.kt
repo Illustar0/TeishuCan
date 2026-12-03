@@ -3,12 +3,14 @@ package com.illustar0.teishucan.data
 import com.illustar0.teishucan.domain.CampusFeature
 import com.illustar0.teishucan.domain.CampusService
 import com.illustar0.zzu.cas.SsoService
-import javax.inject.Inject
-import javax.inject.Singleton
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 
 /** 为各校内网页服务签发单点登录入口地址。 */
-@Singleton
-class CampusServiceRepository @Inject constructor(
+@SingleIn(AppScope::class)
+@Inject
+class CampusServiceRepository(
     private val session: ZzuSession,
 ) {
     suspend fun loginUrl(service: CampusService): String =

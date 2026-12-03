@@ -14,15 +14,15 @@ import com.illustar0.teishucan.BuildConfig
 import com.illustar0.teishucan.di.ApplicationScope
 import com.illustar0.teishucan.di.IoDispatcher
 import com.illustar0.teishucan.domain.AppPreferences
-import dagger.hilt.android.qualifiers.ApplicationContext
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import javax.inject.Inject
-import javax.inject.Singleton
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.time.Clock
@@ -150,7 +150,7 @@ class FileLogWriter internal constructor(
  * 基于 Kermit `kermit-io` 的 [RollingFileLogWriter] 管理本地调试日志开关、关闭时清理、闪退堆栈同步落盘与分片合并导出。
  */
 @OptIn(ExperimentalAtomicApi::class)
-@Singleton
+@SingleIn(AppScope::class)
 class AppLogRepository internal constructor(
     private val logsDir: File,
     private val preferencesFlow: Flow<AppPreferences>,
@@ -166,7 +166,7 @@ class AppLogRepository internal constructor(
 ) {
     @Inject
     constructor(
-        @ApplicationContext context: Context,
+        context: Context,
         preferences: AppPreferencesRepository,
         @ApplicationScope scope: CoroutineScope,
         @IoDispatcher ioDispatcher: CoroutineDispatcher,

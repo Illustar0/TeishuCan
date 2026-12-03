@@ -25,10 +25,10 @@ import com.illustar0.teishucan.domain.SyncedCalendarStatus
 import com.illustar0.teishucan.domain.TimetableEntry
 import com.illustar0.teishucan.domain.TimetableExportSettings
 import com.illustar0.teishucan.domain.labelOf
-import dagger.hilt.android.qualifiers.ApplicationContext
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import java.io.IOException
-import javax.inject.Inject
-import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -60,9 +60,10 @@ fun hasCalendarPermissions(context: Context): Boolean = CalendarPermissions.all 
 
 class CalendarSyncException(cause: Throwable) : Exception(cause)
 
-@Singleton
-class TimetableCalendarRepository @Inject constructor(
-    @ApplicationContext private val context: Context,
+@SingleIn(AppScope::class)
+@Inject
+class TimetableCalendarRepository(
+    private val context: Context,
     stores: JsonDataStoreFactory,
     @ApplicationScope scope: CoroutineScope,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,

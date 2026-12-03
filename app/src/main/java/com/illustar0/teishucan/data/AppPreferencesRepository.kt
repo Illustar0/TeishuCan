@@ -6,10 +6,10 @@ import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.illustar0.teishucan.di.ApplicationScope
 import com.illustar0.teishucan.domain.AppPreferences
-import dagger.hilt.android.qualifiers.ApplicationContext
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import java.io.IOException
-import javax.inject.Inject
-import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -18,8 +18,9 @@ import kotlinx.coroutines.launch
 
 private val log = Logger.withTag("TeishuCan.Preferences")
 
-@Singleton
-class AppPreferencesRepository @Inject constructor(stores: JsonDataStoreFactory) {
+@SingleIn(AppScope::class)
+@Inject
+class AppPreferencesRepository(stores: JsonDataStoreFactory) {
     private val store = stores.create(
         name = "app_preferences.json",
         defaultValue = AppPreferences(),
@@ -39,9 +40,10 @@ class AppPreferencesRepository @Inject constructor(stores: JsonDataStoreFactory)
 }
 
 /** 把用户的诊断上报偏好同步给 Firebase Analytics 与 Crashlytics；关闭时一并删掉尚未发出的崩溃报告。 */
-@Singleton
-class DiagnosticsController @Inject constructor(
-    @ApplicationContext private val context: Context,
+@SingleIn(AppScope::class)
+@Inject
+class DiagnosticsController(
+    private val context: Context,
     private val preferences: AppPreferencesRepository,
     @ApplicationScope private val scope: CoroutineScope,
 ) {

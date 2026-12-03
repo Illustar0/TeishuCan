@@ -2,7 +2,6 @@ package com.illustar0.teishucan.ui.classrooms
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -27,8 +26,11 @@ import com.illustar0.teishucan.domain.filterClassrooms
 import com.illustar0.teishucan.domain.groupClassroomsByBuilding
 import com.illustar0.teishucan.domain.searchClassroomsByBuilding
 import com.illustar0.teishucan.ui.component.FailureToasts
-import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -362,8 +364,10 @@ internal class ClassroomLoadCoordinator(
     }
 }
 
-@HiltViewModel
-class AvailableClassroomsViewModel @Inject constructor(
+@Inject
+@ViewModelKey
+@ContributesIntoMap(AppScope::class)
+class AvailableClassroomsViewModel(
     session: ZzuSession,
     private val classrooms: ClassroomRepository,
     private val preferences: AppPreferencesRepository,
@@ -611,7 +615,7 @@ private fun projectClassroomDayPage(
 
 @Composable
 fun AvailableClassroomsRoute(onBack: () -> Unit) {
-    val viewModel = hiltViewModel<AvailableClassroomsViewModel>()
+    val viewModel = metroViewModel<AvailableClassroomsViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     FailureToasts(viewModel.failure)

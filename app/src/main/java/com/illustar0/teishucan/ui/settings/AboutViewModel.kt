@@ -10,9 +10,11 @@ import com.illustar0.teishucan.data.AppUpdateRepository
 import com.illustar0.teishucan.data.UpdateCheckException
 import com.illustar0.teishucan.domain.AppRelease
 import com.illustar0.teishucan.domain.UpdateDownload
-import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import java.io.File
-import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -44,8 +46,10 @@ data class AboutUpdateUiState(
         get() = availableRelease.takeIf { isDialogVisible }
 }
 
-@HiltViewModel
-class AboutViewModel @Inject constructor(
+@Inject
+@ViewModelKey
+@ContributesIntoMap(AppScope::class)
+class AboutViewModel(
     private val updates: AppUpdateRepository,
     private val logs: AppLogRepository,
 ) : ViewModel() {

@@ -24,9 +24,10 @@ import com.illustar0.zzu.eas.SessionTeacher
 import com.illustar0.zzu.eas.SessionView
 import com.illustar0.zzu.eas.TeachingClass
 import com.illustar0.zzu.eas.Timetable
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import java.io.IOException
-import javax.inject.Inject
-import javax.inject.Singleton
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.updateAndFetch
@@ -75,8 +76,9 @@ internal data class TimetableCacheSnapshot(
 }
 
 @OptIn(ExperimentalAtomicApi::class)
-@Singleton
-class TimetableRepository @Inject constructor(
+@SingleIn(AppScope::class)
+@Inject
+class TimetableRepository(
     private val session: ZzuSession,
     stores: JsonDataStoreFactory,
     @ApplicationScope private val scope: CoroutineScope,

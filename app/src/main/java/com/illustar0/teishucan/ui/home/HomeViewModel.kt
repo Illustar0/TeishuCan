@@ -3,7 +3,6 @@ package com.illustar0.teishucan.ui.home
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.Dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -21,21 +20,26 @@ import com.illustar0.teishucan.domain.totalKilowattHours
 import com.illustar0.teishucan.domain.upcomingClassAfter
 import com.illustar0.teishucan.ui.component.OutcomeHaptics
 import com.illustar0.zzu.Decimal
-import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import dev.zacsweers.metrox.viewmodel.metroViewModel
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.datetime.toLocalDateTime
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.seconds
 
 private val StateStopTimeout = 5.seconds
 
-@HiltViewModel
-class HomeViewModel @Inject constructor(
+@Inject
+@ViewModelKey
+@ContributesIntoMap(AppScope::class)
+class HomeViewModel(
     session: ZzuSession,
     timetable: TimetableRepository,
     campusCard: CampusCardRepository,
@@ -96,8 +100,8 @@ fun HomeRoute(
     onOpenElectricitySettings: () -> Unit,
     bottomPadding: Dp,
 ) {
-    val viewModel = hiltViewModel<HomeViewModel>()
-    val recharge = hiltViewModel<CampusCardRechargeViewModel>()
+    val viewModel = metroViewModel<HomeViewModel>()
+    val recharge = metroViewModel<CampusCardRechargeViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
 

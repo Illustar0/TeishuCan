@@ -8,8 +8,10 @@ import com.illustar0.teishucan.data.ZzuSession
 import com.illustar0.teishucan.domain.AccountState
 import com.illustar0.teishucan.domain.AppPreferences
 import com.illustar0.teishucan.domain.ThemeSettings
-import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -19,7 +21,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.launch
 
-internal sealed interface StartupState {
+sealed interface StartupState {
     data object Loading : StartupState
 
     data class Ready(
@@ -48,8 +50,10 @@ internal fun startupStateFlow(
     )
 }
 
-@HiltViewModel
-internal class MainViewModel @Inject constructor(
+@Inject
+@ViewModelKey
+@ContributesIntoMap(AppScope::class)
+class MainViewModel(
     private val themeRepository: ThemeRepository,
     private val appPreferencesRepository: AppPreferencesRepository,
     session: ZzuSession,

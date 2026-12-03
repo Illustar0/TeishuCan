@@ -25,8 +25,9 @@ import com.illustar0.zzu.eas.CourseUnit
 import com.illustar0.zzu.eas.EasClient
 import com.illustar0.zzu.eas.RoomActivityType
 import com.illustar0.zzu.eas.RoomOccupation
-import javax.inject.Inject
-import javax.inject.Singleton
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.incrementAndFetch
@@ -90,8 +91,9 @@ internal sealed interface ClassroomRequestKey {
  * 勾了教室类型、楼层或座位数的查询走内存 [LruCache]，不落盘。
  */
 @OptIn(ExperimentalAtomicApi::class)
-@Singleton
-class ClassroomRepository @Inject constructor(
+@SingleIn(AppScope::class)
+@Inject
+class ClassroomRepository(
     private val session: ZzuSession,
     stores: JsonDataStoreFactory,
     @ApplicationScope scope: CoroutineScope,

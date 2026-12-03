@@ -60,7 +60,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.illustar0.teishucan.BuildConfig
@@ -88,6 +87,7 @@ import com.illustar0.teishucan.ui.theme.InlineBadgeSpacing
 import com.illustar0.teishucan.ui.theme.TeishuCanTheme
 import com.illustar0.teishucan.ui.theme.blurSource
 import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
@@ -153,8 +153,8 @@ fun SettingsRoute(
 ) {
     // 切换语言会重建 Activity，因此每个组合周期读取一次就够了。
     val appLanguage = remember { currentAppLanguage() }
-    val settingsViewModel = hiltViewModel<SettingsViewModel>()
-    val classReminderViewModel = hiltViewModel<ClassReminderViewModel>()
+    val settingsViewModel = metroViewModel<SettingsViewModel>()
+    val classReminderViewModel = metroViewModel<ClassReminderViewModel>()
     val meterCount by settingsViewModel.meterCount.collectAsStateWithLifecycle()
     val cacheSizeBytes by settingsViewModel.cacheSizeBytes.collectAsStateWithLifecycle()
     val classReminder by classReminderViewModel.state.collectAsStateWithLifecycle()

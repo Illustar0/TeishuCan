@@ -3,7 +3,6 @@ package com.illustar0.teishucan.ui.services
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.Dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -12,8 +11,11 @@ import com.illustar0.teishucan.data.CampusServiceRepository
 import com.illustar0.teishucan.domain.CampusService
 import com.illustar0.teishucan.ui.component.OpenPendingUrl
 import com.illustar0.teishucan.ui.component.PendingUrl
-import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -54,8 +56,10 @@ internal class ServiceOpener(
     }
 }
 
-@HiltViewModel
-class ServicesViewModel @Inject constructor(
+@Inject
+@ViewModelKey
+@ContributesIntoMap(AppScope::class)
+class ServicesViewModel(
     services: CampusServiceRepository,
 ) : ViewModel() {
     private val opener = ServiceOpener(viewModelScope, services::loginUrl)
@@ -78,7 +82,7 @@ fun ServicesRoute(
     bottomPadding: Dp,
     onSearchActiveChange: (Boolean) -> Unit = {},
 ) {
-    val viewModel = hiltViewModel<ServicesViewModel>()
+    val viewModel = metroViewModel<ServicesViewModel>()
     val openingService by viewModel.openingService.collectAsStateWithLifecycle()
 
     OpenPendingUrl(viewModel.serviceUrl, failureMessage = R.string.service_open_failed)
@@ -96,7 +100,7 @@ fun UndergradEasRoute(
     onOpenNative: (NativeService) -> Unit,
     onBack: () -> Unit,
 ) {
-    val viewModel = hiltViewModel<ServicesViewModel>()
+    val viewModel = metroViewModel<ServicesViewModel>()
     val openingService by viewModel.openingService.collectAsStateWithLifecycle()
 
     OpenPendingUrl(viewModel.serviceUrl, failureMessage = R.string.service_open_failed)

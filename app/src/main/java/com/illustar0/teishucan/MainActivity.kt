@@ -23,11 +23,13 @@ import com.illustar0.teishucan.ui.StartupState
 import com.illustar0.teishucan.ui.TeishuCanApp
 import com.illustar0.teishucan.ui.component.CustomTabsUriHandler
 import com.illustar0.teishucan.ui.theme.TeishuCanTheme
-import dagger.hilt.android.AndroidEntryPoint
+import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
 
-@AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
-    private val viewModel: MainViewModel by viewModels()
+    private val metroViewModelFactory by lazy {
+        (application as TeishuCanApplication).appGraph.metroViewModelFactory
+    }
+    private val viewModel: MainViewModel by viewModels { metroViewModelFactory }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
@@ -54,7 +56,10 @@ class MainActivity : AppCompatActivity() {
             }
 
             TeishuCanTheme(settings = ready.themeSettings, isDark = isDark) {
-                CompositionLocalProvider(LocalUriHandler provides uriHandler) {
+                CompositionLocalProvider(
+                    LocalMetroViewModelFactory provides metroViewModelFactory,
+                    LocalUriHandler provides uriHandler,
+                ) {
                     TeishuCanApp(
                         themeSettings = ready.themeSettings,
                         onThemeSettingsUpdate = viewModel::updateTheme,

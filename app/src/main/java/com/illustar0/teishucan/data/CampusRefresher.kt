@@ -6,8 +6,9 @@ import com.illustar0.teishucan.concurrency.RefreshQueue
 import com.illustar0.teishucan.concurrency.refreshAll
 import com.illustar0.teishucan.di.ApplicationScope
 import com.illustar0.teishucan.domain.AccountState
-import javax.inject.Inject
-import javax.inject.Singleton
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -33,8 +34,9 @@ private val log = Logger.withTag("TeishuCan.Refresh")
  * 各数据域独立维护刷新状态与核对时间，互不阻塞，也不归属任何页面，
  * 所以无论应用恢复到哪一页，过期数据都会各自更新。
  */
-@Singleton
-class CampusRefresher @Inject constructor(
+@SingleIn(AppScope::class)
+@Inject
+class CampusRefresher(
     private val session: ZzuSession,
     timetable: TimetableRepository,
     campusCard: CampusCardRepository,

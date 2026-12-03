@@ -3,10 +3,10 @@ package com.illustar0.teishucan.data
 import android.content.Context
 import androidx.datastore.dataStoreFile
 import com.illustar0.teishucan.di.IoDispatcher
-import dagger.hilt.android.qualifiers.ApplicationContext
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import java.io.File
-import javax.inject.Inject
-import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 
@@ -23,9 +23,10 @@ private val SnapshotFileNames = listOf(
 )
 
 /** 统计并清除各功能仓库保存在本机的离线业务快照，不触碰会话、电表配置、冲突置顶与偏好设置。 */
-@Singleton
-class OfflineCacheRepository @Inject constructor(
-    @ApplicationContext private val context: Context,
+@SingleIn(AppScope::class)
+@Inject
+class OfflineCacheRepository(
+    private val context: Context,
     private val timetable: TimetableRepository,
     private val classrooms: ClassroomRepository,
     private val campusCard: CampusCardRepository,

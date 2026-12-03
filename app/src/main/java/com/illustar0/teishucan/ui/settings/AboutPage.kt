@@ -59,7 +59,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.BuildConfig
@@ -83,6 +82,7 @@ import com.illustar0.teishucan.ui.theme.InlineBadgeSpacing
 import com.illustar0.teishucan.ui.theme.LocalIsDarkTheme
 import com.illustar0.teishucan.ui.theme.blurSource
 import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import java.io.File
 import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -182,7 +182,7 @@ fun AboutRoute(
     onBack: () -> Unit,
     onOpenOpenSourceLicenses: () -> Unit,
 ) {
-    val viewModel = hiltViewModel<AboutViewModel>()
+    val viewModel = metroViewModel<AboutViewModel>()
     val updateState by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val upToDateMessage = stringResource(R.string.settings_about_update_none)

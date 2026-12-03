@@ -24,17 +24,18 @@ import com.illustar0.teishucan.domain.LoginResult
 import com.illustar0.teishucan.domain.campusReason
 import com.illustar0.teishucan.platform.PlatformCapabilities
 import com.illustar0.teishucan.ui.component.ActionOutcome
-import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
-import javax.inject.Inject
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
-import kotlin.time.TimeMark
-import kotlin.time.TimeSource
 
 private val log = Logger.withTag("TeishuCan.Account")
 
@@ -85,10 +86,12 @@ data class LoginFailure(@param:StringRes val fallbackMessage: Int, val reason: S
 
 data class PasswordManagerFeedback(@param:StringRes val messageRes: Int, val isError: Boolean)
 
-@HiltViewModel
-class AccountViewModel @Inject constructor(
+@Inject
+@ViewModelKey
+@ContributesIntoMap(AppScope::class)
+class AccountViewModel(
     private val session: ZzuSession,
-    @ApplicationContext private val appContext: Context,
+    private val appContext: Context,
 ) : ViewModel() {
     private val outcomes = Channel<ActionOutcome>(Channel.CONFLATED)
 

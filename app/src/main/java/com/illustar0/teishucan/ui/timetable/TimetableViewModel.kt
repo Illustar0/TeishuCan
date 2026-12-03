@@ -23,12 +23,13 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.core.app.ActivityCompat
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.CreationExtras
 import com.illustar0.teishucan.R
 import com.illustar0.teishucan.concurrency.PendingFailure
 import com.illustar0.teishucan.concurrency.RefreshQueue
@@ -54,9 +55,15 @@ import com.illustar0.teishucan.ui.component.ActionOutcome
 import com.illustar0.teishucan.ui.component.FailureToasts
 import com.illustar0.teishucan.ui.component.IcsExportException
 import com.illustar0.teishucan.ui.component.OutcomeHaptics
-import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import java.io.IOException
-import javax.inject.Inject
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
@@ -100,14 +107,22 @@ sealed interface TimetableExportNotice {
     data class IcsExported(val count: Int) : TimetableExportNotice
 }
 
-@HiltViewModel
-class TimetableViewModel @Inject constructor(
-    savedState: SavedStateHandle,
+@AssistedInject
+class TimetableViewModel(
+    @Assisted savedState: SavedStateHandle,
     session: ZzuSession,
     private val timetable: TimetableRepository,
     private val calendar: TimetableCalendarRepository,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
+    @AssistedFactory
+    @ViewModelAssistedFactoryKey(TimetableViewModel::class)
+    @ContributesIntoMap(AppScope::class)
+    fun interface Factory : ViewModelAssistedFactory {
+        override fun create(extras: CreationExtras): TimetableViewModel = create(extras.createSavedStateHandle())
+
+        fun create(@Assisted savedState: SavedStateHandle): TimetableViewModel
+    }
     /** 用户选中的学期，null 时打开默认学期。这里只存 id，内容在进程重建后从数据层重新加载。 */
     private val selectedTermId = savedState.getMutableStateFlow<String?>(SelectedTermIdKey, null)
 
@@ -404,7 +419,7 @@ class TimetableViewModel @Inject constructor(
 
 @Composable
 fun TimetableRoute(bottomPadding: Dp) {
-    val viewModel = hiltViewModel<TimetableViewModel>()
+    val viewModel = assistedMetroViewModel<TimetableViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val activity = LocalActivity.current

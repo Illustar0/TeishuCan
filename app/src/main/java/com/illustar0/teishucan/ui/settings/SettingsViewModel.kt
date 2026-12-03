@@ -8,9 +8,11 @@ import com.illustar0.teishucan.data.ElectricityRepository
 import com.illustar0.teishucan.data.OfflineCacheRepository
 import com.illustar0.teishucan.data.PortraitRepository
 import com.illustar0.teishucan.ui.component.ActionOutcome
-import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import java.io.IOException
-import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -27,8 +29,10 @@ import kotlinx.coroutines.launch
 private val log = Logger.withTag("TeishuCan.Settings")
 private val StateStopTimeout = 5.seconds
 
-@HiltViewModel
-class SettingsViewModel @Inject constructor(
+@Inject
+@ViewModelKey
+@ContributesIntoMap(AppScope::class)
+class SettingsViewModel(
     electricity: ElectricityRepository,
     portraits: PortraitRepository,
     private val offlineCache: OfflineCacheRepository,

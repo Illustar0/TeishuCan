@@ -29,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.illustar0.teishucan.R
 import com.illustar0.teishucan.domain.AccountState
@@ -64,6 +63,7 @@ import com.illustar0.teishucan.ui.theme.LocalIsLiquidGlassEnabled
 import com.illustar0.teishucan.ui.theme.blurSource
 import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
 import com.illustar0.teishucan.ui.timetable.TimetableRoute
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -328,8 +328,8 @@ private fun MainScreen(
     onNavigate: (Route) -> Unit,
     onDestinationChange: (AppDestination) -> Unit,
 ) {
-    val appViewModel = hiltViewModel<AppViewModel>()
-    val accountViewModel = hiltViewModel<AccountViewModel>()
+    val appViewModel = metroViewModel<AppViewModel>()
+    val accountViewModel = metroViewModel<AccountViewModel>()
     val isUpdateAvailable by appViewModel.isUpdateAvailable.collectAsStateWithLifecycle()
     val showUpdateBadge = isUpdateAvailable && appPreferences.isUpdateBadgeEnabled
     // 启动屏等到会话恢复完才放行，这里不会再看到 Restoring。

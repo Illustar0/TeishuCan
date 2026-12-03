@@ -15,9 +15,9 @@ import com.illustar0.teishucan.domain.StudentProfile
 import com.illustar0.zzu.AuthenticationErrorKind
 import com.illustar0.zzu.ZzuException
 import com.illustar0.zzu.cas.PersonalInfo
-import dagger.hilt.android.qualifiers.ApplicationContext
-import javax.inject.Inject
-import javax.inject.Singleton
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.incrementAndFetch
@@ -148,9 +148,10 @@ internal class SignIn(override val clients: ZzuClients, val session: StoredSessi
  * 其余数据的快照由各仓库的 [SnapshotStore] 跟随 [state] 自行保存，登录结束时它们各自删除。
  */
 @OptIn(ExperimentalAtomicApi::class)
-@Singleton
-class ZzuSession @Inject constructor(
-    @ApplicationContext private val context: Context,
+@SingleIn(AppScope::class)
+@Inject
+class ZzuSession(
+    private val context: Context,
     private val store: EncryptedSessionStore,
     @ApplicationScope private val scope: CoroutineScope,
 ) {

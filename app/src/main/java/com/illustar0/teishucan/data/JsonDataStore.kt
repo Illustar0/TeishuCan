@@ -10,7 +10,9 @@ import co.touchlab.kermit.Logger
 import com.google.crypto.tink.Aead
 import com.illustar0.teishucan.di.ApplicationScope
 import com.illustar0.teishucan.di.IoDispatcher
-import dagger.hilt.android.qualifiers.ApplicationContext
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -18,8 +20,6 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.security.GeneralSecurityException
 import java.security.ProviderException
-import javax.inject.Inject
-import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -50,9 +50,10 @@ internal val StoreJson = Json {
  *
  * DataStore 要求同一个文件在进程里只有一个实例，所以只能由单例调用这里的 create 方法，每个文件一次。
  */
-@Singleton
-class JsonDataStoreFactory @Inject constructor(
-    @ApplicationContext private val context: Context,
+@SingleIn(AppScope::class)
+@Inject
+class JsonDataStoreFactory(
+    private val context: Context,
     @ApplicationScope applicationScope: CoroutineScope,
     @IoDispatcher ioDispatcher: CoroutineDispatcher,
 ) {

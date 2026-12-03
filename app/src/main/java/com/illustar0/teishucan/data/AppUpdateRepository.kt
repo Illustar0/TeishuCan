@@ -21,7 +21,9 @@ import com.illustar0.teishucan.domain.resolveGithubUrl
 import com.illustar0.teishucan.domain.selectAssetForAbis
 import com.illustar0.teishucan.platform.InvalidUpdateApkException
 import com.illustar0.teishucan.platform.verifyUpdateApkArchive
-import dagger.hilt.android.qualifiers.ApplicationContext
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -40,8 +42,6 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.security.MessageDigest
 import java.util.Locale
-import javax.inject.Inject
-import javax.inject.Singleton
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
@@ -101,7 +101,7 @@ internal data class UpdateCheckCache(
  *
  * 检查与下载任务均运行在应用级 [scope] 中，进出页面不会中断在途请求或丢失已知更新状态。
  */
-@Singleton
+@SingleIn(AppScope::class)
 class AppUpdateRepository internal constructor(
     private val httpClient: HttpClient,
     private val preferencesFlow: Flow<AppPreferences>,
@@ -117,7 +117,7 @@ class AppUpdateRepository internal constructor(
 ) {
     @Inject
     constructor(
-        @ApplicationContext context: Context,
+        context: Context,
         httpClient: HttpClient,
         preferences: AppPreferencesRepository,
         stores: JsonDataStoreFactory,

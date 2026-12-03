@@ -14,8 +14,10 @@ import com.illustar0.teishucan.domain.campusReason
 import com.illustar0.teishucan.ui.component.ActionOutcome
 import com.illustar0.teishucan.ui.component.parseRechargeAmountYuan
 import com.illustar0.zzu.Decimal
-import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -35,8 +37,10 @@ class CampusCardRechargeDraft {
         get() = parseRechargeAmountYuan(amount.text)
 }
 
-@HiltViewModel
-class CampusCardRechargeViewModel @Inject constructor(
+@Inject
+@ViewModelKey
+@ContributesIntoMap(AppScope::class)
+class CampusCardRechargeViewModel(
     session: ZzuSession,
     private val campusCard: CampusCardRepository,
 ) : ViewModel() {

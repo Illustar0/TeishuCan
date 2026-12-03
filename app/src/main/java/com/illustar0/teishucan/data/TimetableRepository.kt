@@ -38,7 +38,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
@@ -119,6 +122,22 @@ class TimetableRepository @Inject constructor(
     private class SharedRefresh(val owner: ZzuClients, val result: Deferred<Unit>)
 
     private val latestRefresh = AtomicReference<SharedRefresh?>(null)
+
+    init {
+        scope.launch {
+            session.state
+                .map { it.clients }
+                .distinctUntilChanged()
+                .collect { activeClients ->
+                    val current = latestRefresh.get()
+                    if (current != null && current.owner !== activeClients) {
+                        if (latestRefresh.compareAndSet(current, null)) {
+                            current.result.cancel()
+                        }
+                    }
+                }
+        }
+    }
 
     /**
      * 更新学期列表与当前学期的课程。几个页面会同时刷新，后到的调用方并入同一次登录进行中的那一次。

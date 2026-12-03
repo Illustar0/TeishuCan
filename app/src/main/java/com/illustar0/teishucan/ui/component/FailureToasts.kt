@@ -1,12 +1,10 @@
 package com.illustar0.teishucan.ui.component
 
-import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.illustar0.teishucan.R
 import com.illustar0.teishucan.concurrency.PendingFailure
@@ -21,22 +19,22 @@ import com.illustar0.teishucan.domain.InvalidMeterLocationException
 import com.illustar0.teishucan.domain.campusReason
 import com.illustar0.teishucan.platform.InvalidUpdateApkException
 import com.illustar0.teishucan.platform.UpdateInstallException
+import com.illustar0.teishucan.platform.rememberPlatformToastPresenter
 
 /**
- * 用 Toast 提示 [failures] 里待提示的失败，提示后确认它。
+ * 用轻提示展示 [failures] 里待提示的失败，提示后确认消费。
  *
- * 优先显示校园服务给出的原因，其次是该失败场景的提示语，都没有时用 [fallbackMessage]。
+ * 优先显示校园服务给出的原因，其次是该失败场景的提示语，都没有时回退到 [fallbackMessage]。
  */
 @Composable
 fun FailureToasts(failures: PendingFailure, @StringRes fallbackMessage: Int = R.string.refresh_failed) {
     val failure by failures.failure.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-    val resources = LocalResources.current
+    val toast = rememberPlatformToastPresenter()
 
     failure?.let { shownFailure ->
-        LaunchedEffect(shownFailure) {
-            val message = shownFailure.campusReason ?: resources.getString(shownFailure.messageRes ?: fallbackMessage)
-            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        val message = shownFailure.campusReason ?: stringResource(shownFailure.messageRes ?: fallbackMessage)
+        LaunchedEffect(shownFailure, message) {
+            toast.show(message)
             failures.acknowledge(shownFailure)
         }
     }

@@ -1,11 +1,9 @@
 package com.illustar0.teishucan.ui.timetable
 
-import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -36,6 +34,7 @@ import com.illustar0.teishucan.domain.defaultTerm
 import com.illustar0.teishucan.domain.fromEnrollmentOf
 import com.illustar0.teishucan.domain.lessonsForExport
 import com.illustar0.teishucan.platform.DocumentExporter
+import com.illustar0.teishucan.platform.rememberPlatformToastPresenter
 import com.illustar0.teishucan.ui.component.ActionOutcome
 import com.illustar0.teishucan.ui.component.FailureToasts
 import com.illustar0.teishucan.ui.component.IcsExportException
@@ -441,7 +440,7 @@ class TimetableViewModel(
 fun TimetableRoute(bottomPadding: Dp) {
     val viewModel = assistedMetroViewModel<TimetableViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val context = LocalContext.current
+    val toast = rememberPlatformToastPresenter()
     val resources = LocalResources.current
     val defaultCalendarName = stringResource(R.string.destination_timetable)
 
@@ -453,7 +452,7 @@ fun TimetableRoute(bottomPadding: Dp) {
     FailureToasts(viewModel.failure)
     OutcomeHaptics(outcomes = viewModel.exportOutcomes)
 
-    LaunchedEffect(viewModel.exportNotices, context, resources) {
+    LaunchedEffect(viewModel.exportNotices, toast, resources) {
         viewModel.exportNotices.collect { notice ->
             val message = when (notice) {
                 is TimetableExportNotice.CalendarSynced -> resources.getString(
@@ -476,7 +475,7 @@ fun TimetableRoute(bottomPadding: Dp) {
                     notice.count,
                 )
             }
-            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            toast.show(message)
         }
     }
 

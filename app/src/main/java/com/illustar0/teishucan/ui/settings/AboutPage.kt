@@ -2,8 +2,6 @@
 
 package com.illustar0.teishucan.ui.settings
 
-import android.content.Context
-import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -68,6 +66,8 @@ import com.illustar0.teishucan.domain.AppRelease
 import com.illustar0.teishucan.domain.UpdateDownload
 import com.illustar0.teishucan.domain.isHttpsUrl
 import com.illustar0.teishucan.platform.PlatformCapabilities
+import com.illustar0.teishucan.platform.ToastLength
+import com.illustar0.teishucan.platform.rememberPlatformToastPresenter
 import com.illustar0.teishucan.ui.component.FailureToasts
 import com.illustar0.teishucan.ui.component.effect.BgEffectBackground
 import com.illustar0.teishucan.ui.component.rememberShownContent
@@ -178,17 +178,17 @@ fun AboutRoute(
 ) {
     val viewModel = metroViewModel<AboutViewModel>()
     val updateState by viewModel.state.collectAsStateWithLifecycle()
-    val context = LocalContext.current
+    val toast = rememberPlatformToastPresenter()
     val resources = LocalResources.current
 
-    LaunchedEffect(viewModel, context, resources) {
+    LaunchedEffect(viewModel, toast, resources) {
         viewModel.notices.collect { notice ->
-            val (resId, duration) = when (notice) {
-                AboutNotice.UpToDate -> R.string.settings_about_update_none to Toast.LENGTH_SHORT
-                AboutNotice.EmptyLogs -> R.string.settings_about_export_logs_empty to Toast.LENGTH_SHORT
-                AboutNotice.InstallPermissionRequired -> R.string.about_update_install_permission to Toast.LENGTH_LONG
+            val (resId, length) = when (notice) {
+                AboutNotice.UpToDate -> R.string.settings_about_update_none to ToastLength.Short
+                AboutNotice.EmptyLogs -> R.string.settings_about_export_logs_empty to ToastLength.Short
+                AboutNotice.InstallPermissionRequired -> R.string.about_update_install_permission to ToastLength.Long
             }
-            Toast.makeText(context, resources.getString(resId), duration).show()
+            toast.show(resources.getString(resId), length)
         }
     }
 

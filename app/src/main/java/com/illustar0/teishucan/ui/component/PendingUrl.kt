@@ -1,15 +1,15 @@
 package com.illustar0.teishucan.ui.component
 
-import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.illustar0.teishucan.concurrency.PendingFailure
+import com.illustar0.teishucan.platform.rememberPlatformToastPresenter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -51,7 +51,8 @@ class PendingUrl(private val scope: CoroutineScope) {
 @Composable
 fun OpenPendingUrl(pendingUrl: PendingUrl, @StringRes failureMessage: Int) {
     val url by pendingUrl.url.collectAsStateWithLifecycle()
-    val context = LocalContext.current
+    val toast = rememberPlatformToastPresenter()
+    val failureText = stringResource(failureMessage)
     val uriHandler = LocalUriHandler.current
 
     FailureToasts(pendingUrl.failure, fallbackMessage = failureMessage)
@@ -59,7 +60,7 @@ fun OpenPendingUrl(pendingUrl: PendingUrl, @StringRes failureMessage: Int) {
     url?.let { readyUrl ->
         LaunchedEffect(readyUrl) {
             if (!uriHandler.tryOpenUri(readyUrl)) {
-                Toast.makeText(context, failureMessage, Toast.LENGTH_SHORT).show()
+                toast.show(failureText)
             }
             pendingUrl.consume(readyUrl)
         }

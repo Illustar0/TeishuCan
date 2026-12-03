@@ -1,7 +1,5 @@
 package com.illustar0.teishucan.ui.component
 
-import android.content.ClipData
-import android.widget.Toast
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.slideInHorizontally
@@ -27,9 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.res.stringResource
@@ -39,6 +35,8 @@ import androidx.compose.ui.unit.dp
 import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.R
 import com.illustar0.teishucan.platform.PlatformCapabilities
+import com.illustar0.teishucan.platform.plainTextClipEntry
+import com.illustar0.teishucan.platform.rememberPlatformToastPresenter
 import com.illustar0.teishucan.ui.theme.ActionButtonSpacing
 import com.illustar0.teishucan.ui.theme.PageSlideSpec
 import kotlin.time.Duration.Companion.seconds
@@ -325,13 +323,13 @@ fun CopyableDetailRow(
  */
 @Composable
 private fun rememberCopyConfirmation(): () -> Unit {
-    val context = LocalContext.current
+    val toast = rememberPlatformToastPresenter()
     val message = stringResource(R.string.detail_copied)
-    return remember(context, message) {
+    return remember(toast, message) {
         if (PlatformCapabilities.isSystemCopyConfirmationShown) {
             {}
         } else {
-            { Toast.makeText(context, message, Toast.LENGTH_SHORT).show() }
+            { toast.show(message) }
         }
     }
 }
@@ -346,7 +344,7 @@ private fun rememberClipboardCopy(
     val coroutineScope = rememberCoroutineScope()
     return {
         coroutineScope.launch {
-            clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(label, text)))
+            clipboard.setClipEntry(plainTextClipEntry(label, text))
             onCopy()
         }
     }

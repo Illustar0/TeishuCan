@@ -14,7 +14,6 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
-import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -25,11 +24,12 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import okio.Path
 
 private val log = Logger.withTag("TeishuCan.Update")
 
 sealed interface LogExportEvent {
-    data class Ready(val file: File) : LogExportEvent
+    data class Ready(val file: Path) : LogExportEvent
 
     data object Empty : LogExportEvent
 }

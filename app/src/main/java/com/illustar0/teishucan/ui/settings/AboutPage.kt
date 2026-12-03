@@ -199,7 +199,7 @@ fun AboutRoute(
         viewModel.logExportEvents.collect { event ->
             when (event) {
                 LogExportEvent.Empty -> Toast.makeText(context, emptyLogsMessage, Toast.LENGTH_SHORT).show()
-                is LogExportEvent.Ready -> launchLogShare(context, event.file, exportChooserTitle)
+                is LogExportEvent.Ready -> launchLogShare(context, event.file.toFile(), exportChooserTitle)
             }
         }
     }

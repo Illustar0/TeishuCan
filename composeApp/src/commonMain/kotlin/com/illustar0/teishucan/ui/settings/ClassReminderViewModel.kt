@@ -59,7 +59,7 @@ class ClassReminderViewModel(
             reminders.setEnabled(isEnabled)
             if (isEnabled) {
                 engine.requestNotificationPermission()
-                checkEnvironment(lastLocaleTag.orEmpty())
+                refreshEnvironment(lastLocaleTag.orEmpty())
             }
         }
     }
@@ -77,6 +77,10 @@ class ClassReminderViewModel(
      * 使正在进行的提醒与通知渠道名称立刻生效，不必等下一次定时唤醒。
      */
     fun checkEnvironment(localeTag: String) {
+        viewModelScope.launch { refreshEnvironment(localeTag) }
+    }
+
+    private suspend fun refreshEnvironment(localeTag: String) {
         val missing = engine.checkMissingAccess()
         val previousMissing = missingAccess.value
         val previousLocaleTag = lastLocaleTag
@@ -84,8 +88,6 @@ class ClassReminderViewModel(
         lastLocaleTag = localeTag
         val hasAccessChanged = previousMissing != null && previousMissing != missing
         val hasLocaleChanged = previousLocaleTag != null && previousLocaleTag != localeTag
-        if (hasAccessChanged || hasLocaleChanged) {
-            viewModelScope.launch { reminders.sync() }
-        }
+        if (hasAccessChanged || hasLocaleChanged) reminders.sync()
     }
 }

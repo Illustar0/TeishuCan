@@ -39,7 +39,7 @@ class AndroidClassReminderEngine(private val context: Context) : ClassReminderEn
 
     private val notifications = ClassReminderNotifications(context)
 
-    override fun checkMissingAccess(): List<ClassReminderAccess> {
+    override suspend fun checkMissingAccess(): List<ClassReminderAccess> {
         val manager = NotificationManagerCompat.from(context)
         val alarmManager = checkNotNull(context.getSystemService<AlarmManager>())
         return buildList {

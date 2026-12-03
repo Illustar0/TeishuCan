@@ -51,15 +51,17 @@ internal actual fun rememberPlatformLocalizedFormatter(skeleton: String): Locali
 }
 
 @Composable
-internal actual fun rememberPlatformClassTimeFormatter(): LocalizedFormatter {
-    val skeleton = remember { if (isSystem24HourFormat()) "Hm" else "hm" }
-    return rememberPlatformLocalizedFormatter(skeleton)
-}
+internal actual fun rememberPlatformClassTimeFormatter(): LocalizedFormatter =
+    rememberPlatformLocalizedFormatter(remember { classTimeSkeleton() })
+
+/** 界面之外（如通知正文）按当前语言与系统 12/24 小时制格式化上课时刻。 */
+internal fun platformClassTimeFormatter(): LocalizedFormatter =
+    FoundationLocalizedFormatter(classTimeSkeleton(), composeNSLocale())
 
 /** 系统「24 小时制」开关体现在 `currentLocale` 的 `j` 模板里：12 小时制时展开的格式带上下午标记 `a`。 */
-private fun isSystem24HourFormat(): Boolean {
+private fun classTimeSkeleton(): String {
     val hourFormat = NSDateFormatter.dateFormatFromTemplate("j", 0u, NSLocale.currentLocale).orEmpty()
-    return 'a' !in hourFormat
+    return if ('a' in hourFormat) "hm" else "Hm"
 }
 
 @Composable

@@ -23,6 +23,17 @@ data class UpdateAsset(
     val size: Long = 0L,
 )
 
+/** 桌面端安装包条目；独立于 Android `assets` 字段，保证已发布的旧版 Android 客户端不受影响。 */
+@Serializable
+data class DesktopUpdateAsset(
+    val os: String,
+    val arch: String,
+    val name: String,
+    val url: String,
+    val sha256: String = "",
+    val size: Long = 0L,
+)
+
 @Serializable
 data class UpdateManifest(
     val version: String,
@@ -31,6 +42,7 @@ data class UpdateManifest(
     val releaseUrl: String = "",
     val notes: String = "",
     val assets: List<UpdateAsset> = emptyList(),
+    val packages: List<DesktopUpdateAsset> = emptyList(),
 )
 
 data class AppRelease(

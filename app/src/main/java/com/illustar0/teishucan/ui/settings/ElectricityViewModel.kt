@@ -27,8 +27,9 @@ import com.illustar0.teishucan.ui.component.FailureToasts
 import com.illustar0.teishucan.ui.component.OutcomeHaptics
 import com.illustar0.zzu.Decimal
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.util.UUID
 import javax.inject.Inject
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -102,11 +103,12 @@ class ElectricityViewModel @Inject constructor(
 
     fun refresh() = refreshQueue.request()
 
+    @OptIn(ExperimentalUuidApi::class)
     fun saveMeter() {
         val draft = editor ?: return
         val location = draft.location ?: return
         val meter = ElectricityMeter(
-            id = draft.meter?.id ?: UUID.randomUUID().toString(),
+            id = draft.meter?.id ?: Uuid.random().toString(),
             name = draft.name.text.toString().trim(),
             location = location,
         )

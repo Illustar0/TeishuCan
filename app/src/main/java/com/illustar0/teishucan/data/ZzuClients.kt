@@ -8,10 +8,11 @@ import com.illustar0.zzu.cas.CasClient
 import com.illustar0.zzu.cas.Tokens
 import com.illustar0.zzu.eas.EasClient
 import com.illustar0.zzu.ecard.EcardClient
-import java.util.UUID
+import kotlin.time.Instant
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlin.time.Instant
 
 private val log = Logger.withTag("TeishuCan.Zzu")
 
@@ -84,8 +85,9 @@ internal class ZzuClients(
         }
     }
 
+    @OptIn(ExperimentalUuidApi::class)
     suspend fun storedSession(profile: StudentProfile, profileFetchedAt: Instant) = StoredSession(
-        signInId = UUID.randomUUID().toString(),
+        signInId = Uuid.random().toString(),
         account = account,
         password = password,
         tokens = currentTokens(),

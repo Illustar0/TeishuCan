@@ -140,13 +140,25 @@ class StoredFormatTest {
         val decoded = StoreJson.decodeFromString(TimetableExportSettings.serializer(), json)
 
         val expected = TimetableExportSettings(
-            targetCalendarId = 9L,
+            targetCalendarId = "9",
             customCalendarName = "My Schedule",
             customCalendarColor = SeedColor.Green,
             reminder = TimetableExportReminder.Minutes30,
             onlyPinned = false,
         )
         assertEquals(expected, decoded)
+    }
+
+    @Test
+    fun decode_timetableExportSettingsWithStringCalendarId_returnsSavedSettings() {
+        val json = """
+            {"targetCalendarId":"A1B2C3D4-UUID","customCalendarName":"My Schedule",
+             "customCalendarColor":"Green","reminder":"Minutes30","onlyPinned":false}
+        """
+
+        val decoded = StoreJson.decodeFromString(TimetableExportSettings.serializer(), json)
+
+        assertEquals("A1B2C3D4-UUID", decoded.targetCalendarId)
     }
 
     @Test

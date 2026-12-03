@@ -122,7 +122,8 @@ class TimetableCalendarRepository @Inject constructor(
                     customName = request.customCalendarName,
                     customColor = request.customCalendarColor,
                 )
-                if (request.targetCalendarId != null && request.targetCalendarId != calendarId) {
+                val resolvedIdText = calendarId.toString()
+                if (request.targetCalendarId != null && request.targetCalendarId != resolvedIdText) {
                     updateSettings { it.copy(targetCalendarId = null) }
                 }
                 deleteTermEvents(resolver, packageName, request.term.id)
@@ -140,7 +141,7 @@ class TimetableCalendarRepository @Inject constructor(
                 deleteEmptyCustomLocalCalendar(resolver)
                 log.i { "Synced ${request.lessons.size} lessons of term ${request.term.id} to calendar $calendarId" }
                 SyncedCalendarStatus(
-                    calendarId = calendarId,
+                    calendarId = resolvedIdText,
                     calendarName = calendarName,
                     eventCount = request.lessons.size,
                 )
@@ -194,7 +195,7 @@ private fun queryWritableDeviceCalendars(resolver: ContentResolver): List<Device
                 accountName == CustomCalendarAccountName &&
                 internalName == CustomCalendarInternalName
             if (!isOwnCustomCalendar && displayName.isNotEmpty()) {
-                calendars += DeviceCalendar(id = id, displayName = displayName, accountName = accountName)
+                calendars += DeviceCalendar(id = id.toString(), displayName = displayName, accountName = accountName)
             }
         }
     }
@@ -223,7 +224,7 @@ private fun readTermSyncStatus(
     }
     if (count == 0 || calendarId < 0L) return null
     val resolvedName = calendarName.ifEmpty { queryCalendarDisplayName(resolver, calendarId) }
-    return SyncedCalendarStatus(calendarId = calendarId, calendarName = resolvedName, eventCount = count)
+    return SyncedCalendarStatus(calendarId = calendarId.toString(), calendarName = resolvedName, eventCount = count)
 }
 
 private fun queryCalendarDisplayName(resolver: ContentResolver, calendarId: Long): String {
@@ -236,13 +237,14 @@ private fun queryCalendarDisplayName(resolver: ContentResolver, calendarId: Long
 
 private fun resolveTargetCalendar(
     resolver: ContentResolver,
-    targetCalendarId: Long?,
+    targetCalendarId: String?,
     customName: String,
     customColor: SeedColor,
 ): Pair<Long, String> {
     if (targetCalendarId != null) {
         val existing = queryWritableDeviceCalendars(resolver).find { it.id == targetCalendarId }
-        if (existing != null) return existing.id to existing.displayName
+        val parsedId = existing?.id?.toLongOrNull()
+        if (existing != null && parsedId != null) return parsedId to existing.displayName
     }
     val customId = ensureCustomLocalCalendar(resolver, customName, customColor.argb)
     return customId to customName

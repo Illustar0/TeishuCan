@@ -109,7 +109,7 @@ internal class TimetableExportSheetState(
 @Immutable
 data class TimetableExportSheetCallbacks(
     val onOpenSheet: () -> Unit = {},
-    val onTargetCalendarSelect: (Long?) -> Unit = {},
+    val onTargetCalendarSelect: (String?) -> Unit = {},
     val onSaveCustomCalendar: (name: String, color: SeedColor) -> Unit = { _, _ -> },
     val onReminderSelect: (TimetableExportReminder) -> Unit = {},
     val onOnlyPinnedChange: (Boolean) -> Unit = {},
@@ -373,7 +373,7 @@ private fun ExportMainContent(
 private fun TargetCalendarDropdown(
     exportState: TimetableExportUiState,
     selectedDeviceCalendar: DeviceCalendar?,
-    onTargetCalendarSelect: (Long?) -> Unit,
+    onTargetCalendarSelect: (String?) -> Unit,
     onRequestCalendarPermission: () -> Unit,
 ) {
     val customLabel = stringResource(R.string.timetable_export_custom_calendar)

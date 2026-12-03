@@ -1,20 +1,18 @@
 package com.illustar0.teishucan.data
 
-import android.content.Context
 import co.touchlab.kermit.Logger
-import com.google.firebase.analytics.FirebaseAnalytics
-import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.illustar0.teishucan.di.ApplicationScope
 import com.illustar0.teishucan.domain.AppPreferences
+import com.illustar0.teishucan.platform.DiagnosticsBackend
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import okio.IOException
 
 private val log = Logger.withTag("TeishuCan.Preferences")
 
@@ -39,15 +37,16 @@ class AppPreferencesRepository(stores: JsonDataStoreFactory) {
     }
 }
 
-/** 把用户的诊断上报偏好同步给 Firebase Analytics 与 Crashlytics；关闭时一并删掉尚未发出的崩溃报告。 */
+/** 把用户的诊断上报偏好同步给平台遥测与崩溃收集后端。 */
 @SingleIn(AppScope::class)
 @Inject
 class DiagnosticsController(
-    private val context: Context,
+    private val backend: DiagnosticsBackend,
     private val preferences: AppPreferencesRepository,
     @ApplicationScope private val scope: CoroutineScope,
 ) {
     fun syncOnChanges() {
+        if (!backend.isSupported) return
         scope.launch {
             preferences.preferences
                 .map { it.isDiagnosticsEnabled }
@@ -58,11 +57,6 @@ class DiagnosticsController(
 
     private fun applyCollectionEnabled(isEnabled: Boolean) {
         log.i { "Turned diagnostics collection ${if (isEnabled) "on" else "off"}" }
-        FirebaseAnalytics.getInstance(context).setAnalyticsCollectionEnabled(isEnabled)
-        val crashlytics = FirebaseCrashlytics.getInstance()
-        crashlytics.isCrashlyticsCollectionEnabled = isEnabled
-        if (!isEnabled) {
-            crashlytics.deleteUnsentReports()
-        }
+        backend.setCollectionEnabled(isEnabled)
     }
 }

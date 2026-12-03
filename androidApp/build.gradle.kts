@@ -110,6 +110,7 @@ tasks.withType<Detekt>().configureEach {
 }
 
 dependencies {
+    implementation(project(":composeApp"))
     baselineProfile(project(":baselineprofile"))
     detektPlugins(libs.compose.rules.detekt)
     implementation(libs.aboutlibraries.core)

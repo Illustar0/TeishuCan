@@ -1,0 +1,158 @@
+import dev.detekt.gradle.Detekt
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.android.kotlin.multiplatform.library)
+    alias(libs.plugins.compose.multiplatform)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.metro)
+    alias(libs.plugins.detekt)
+}
+
+val projectVersion = computeProjectVersion()
+
+val generateAppBuildInfo = tasks.register("generateAppBuildInfo") {
+    val versionName = projectVersion.versionName
+    val versionCode = projectVersion.versionCode
+    val outputDir = layout.buildDirectory.dir("generated/appBuildInfo/commonMain/kotlin")
+    inputs.property("versionName", versionName)
+    inputs.property("versionCode", versionCode)
+    outputs.dir(outputDir)
+    doLast {
+        val pkgDir = outputDir.get().dir("com/illustar0/teishucan/platform").asFile
+        pkgDir.mkdirs()
+        val escapedName = versionName.replace("\\", "\\\\").replace("\"", "\\\"")
+        pkgDir.resolve("GeneratedAppBuildInfo.kt").writeText(
+            """
+            package com.illustar0.teishucan.platform
+
+            internal object GeneratedAppBuildInfo {
+                const val VERSION_NAME: String = "$escapedName"
+                const val VERSION_CODE: Int = $versionCode
+            }
+            """.trimIndent() + "\n",
+        )
+    }
+}
+
+kotlin {
+    compilerOptions {
+        freeCompilerArgs.add("-Xexpect-actual-classes")
+    }
+
+    android {
+        namespace = "com.illustar0.teishucan.shared"
+        compileSdk {
+            version = release(37) {
+                minorApiLevel = 2
+            }
+        }
+        minSdk = 29
+
+        compilerOptions {
+            jvmTarget.set(JvmTarget.JVM_21)
+        }
+
+        androidResources {
+            enable = true
+        }
+
+        withHostTestBuilder {}
+    }
+
+    sourceSets {
+        commonMain {
+            kotlin.srcDir(generateAppBuildInfo)
+            dependencies {
+                implementation(libs.aboutlibraries.core)
+                implementation(libs.compose.components.resources)
+                implementation(libs.compose.foundation)
+                implementation(libs.compose.runtime)
+                implementation(libs.compose.ui)
+                implementation(libs.compose.ui.graphics)
+                implementation(libs.compose.ui.tooling.preview)
+                implementation(libs.filekit.core)
+                implementation(libs.filekit.dialogs)
+                implementation(libs.jetbrains.lifecycle.runtime.compose)
+                implementation(libs.jetbrains.lifecycle.viewmodel)
+                implementation(libs.jetbrains.lifecycle.viewmodel.compose)
+                implementation(libs.jetbrains.lifecycle.viewmodel.savedstate)
+                implementation(libs.kermit)
+                implementation(libs.kermit.io)
+                implementation(libs.kotlinx.coroutines.core)
+                implementation(libs.kotlinx.datetime)
+                implementation(libs.kotlinx.serialization.core)
+                implementation(libs.kotlinx.serialization.json)
+                implementation(libs.ktor.client.core)
+                implementation(libs.markdown)
+                implementation(libs.metrox.viewmodel)
+                implementation(libs.metrox.viewmodel.compose)
+                implementation(libs.miuix.blur)
+                implementation(libs.miuix.icons)
+                implementation(libs.miuix.nav)
+                implementation(libs.miuix.preference)
+                implementation(libs.miuix.ui)
+                implementation(libs.okio)
+                implementation(libs.semver)
+                implementation(libs.zzu)
+                implementation(libs.androidx.datastore)
+                implementation(libs.androidx.datastore.core.okio)
+            }
+        }
+
+        androidMain.dependencies {
+            implementation(project.dependencies.platform(libs.firebase.bom))
+            implementation(libs.androidx.activity.compose)
+            implementation(libs.androidx.appcompat)
+            implementation(libs.androidx.browser)
+            implementation(libs.androidx.core.ktx)
+            implementation(libs.androidx.credentials)
+            implementation(libs.compose.ui.tooling)
+            implementation(libs.firebase.analytics)
+            implementation(libs.firebase.crashlytics)
+            implementation(libs.ktor.client.android)
+            implementation(libs.tink.android)
+        }
+
+        commonTest.dependencies {
+            implementation(libs.kotlin.test)
+            implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.ktor.client.mock)
+            implementation(libs.okio.fakefilesystem)
+        }
+    }
+}
+
+compose.resources {
+    packageOfResClass = "com.illustar0.teishucan.resources"
+    generateResClass = always
+}
+
+detekt {
+    buildUponDefaultConfig = true
+    parallel = true
+    source.setFrom(
+        "src/commonMain/kotlin",
+        "src/androidMain/kotlin",
+        "src/commonTest/kotlin",
+        "src/androidHostTest/kotlin",
+    )
+    config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+}
+
+tasks.withType<Detekt>().configureEach {
+    // 改编自 Miuix 示例与 InstallerX-Revived，保持与上游接近以便同步，不按本项目的规则检查。
+    exclude(
+        "**/ui/component/animation/**",
+        "**/ui/component/effect/**",
+        "**/ui/component/liquid/**",
+        "**/ui/component/predictiveback/**",
+        "**/build/**",
+    )
+}
+
+dependencies {
+    detektPlugins(libs.compose.rules.detekt)
+}

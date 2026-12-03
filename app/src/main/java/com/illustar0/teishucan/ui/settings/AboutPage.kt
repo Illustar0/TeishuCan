@@ -41,32 +41,29 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.ScaleFactor
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.illustar0.teishucan.BuildConfig
 import com.illustar0.teishucan.R
 import com.illustar0.teishucan.domain.AppPreferences
 import com.illustar0.teishucan.domain.AppRelease
 import com.illustar0.teishucan.domain.UpdateDownload
 import com.illustar0.teishucan.domain.isHttpsUrl
+import com.illustar0.teishucan.platform.PlatformAppIcon
 import com.illustar0.teishucan.platform.PlatformCapabilities
 import com.illustar0.teishucan.platform.ToastLength
+import com.illustar0.teishucan.platform.currentPlatformAppBuildInfo
 import com.illustar0.teishucan.platform.rememberPlatformToastPresenter
 import com.illustar0.teishucan.ui.component.FailureToasts
 import com.illustar0.teishucan.ui.component.effect.BgEffectBackground
@@ -179,16 +176,17 @@ fun AboutRoute(
     val viewModel = metroViewModel<AboutViewModel>()
     val updateState by viewModel.state.collectAsStateWithLifecycle()
     val toast = rememberPlatformToastPresenter()
-    val resources = LocalResources.current
+    val upToDateMessage = stringResource(R.string.settings_about_update_none)
+    val emptyLogsMessage = stringResource(R.string.settings_about_export_logs_empty)
+    val installPermissionMessage = stringResource(R.string.about_update_install_permission)
 
-    LaunchedEffect(viewModel, toast, resources) {
+    LaunchedEffect(viewModel, toast, upToDateMessage, emptyLogsMessage, installPermissionMessage) {
         viewModel.notices.collect { notice ->
-            val (resId, length) = when (notice) {
-                AboutNotice.UpToDate -> R.string.settings_about_update_none to ToastLength.Short
-                AboutNotice.EmptyLogs -> R.string.settings_about_export_logs_empty to ToastLength.Short
-                AboutNotice.InstallPermissionRequired -> R.string.about_update_install_permission to ToastLength.Long
+            when (notice) {
+                AboutNotice.UpToDate -> toast.show(upToDateMessage)
+                AboutNotice.EmptyLogs -> toast.show(emptyLogsMessage)
+                AboutNotice.InstallPermissionRequired -> toast.show(installPermissionMessage, ToastLength.Long)
             }
-            toast.show(resources.getString(resId), length)
         }
     }
 
@@ -655,8 +653,9 @@ private fun AboutHeader(
             fontWeight = FontWeight.Bold,
             style = MiuixTheme.textStyles.title1,
         )
+        val buildInfo = remember { currentPlatformAppBuildInfo() }
         Text(
-            text = stringResource(R.string.settings_about_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
+            text = stringResource(R.string.settings_about_version, buildInfo.versionName, buildInfo.versionCode),
             modifier = Modifier
                 .fillMaxWidth()
                 .fadeOutOnScroll(scrollProgress, start = VersionFadeStart),
@@ -677,11 +676,7 @@ private fun Modifier.fadeOutOnScroll(scrollProgress: () -> Float, start: Float):
 /** 模糊关闭或不受支持时，Logo 退回系统裁切后的应用图标。 */
 @Composable
 private fun AppIcon(modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val icon = remember(context) {
-        context.packageManager.getApplicationIcon(context.packageName).toBitmap().asImageBitmap()
-    }
-    Image(bitmap = icon, contentDescription = stringResource(R.string.app_name), modifier = modifier)
+    PlatformAppIcon(modifier = modifier)
 }
 
 @Composable

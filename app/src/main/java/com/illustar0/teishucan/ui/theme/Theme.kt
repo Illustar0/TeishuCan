@@ -1,18 +1,17 @@
 package com.illustar0.teishucan.ui.theme
 
-import android.annotation.SuppressLint
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.colorResource
 import com.illustar0.teishucan.domain.ColorSpec
 import com.illustar0.teishucan.domain.PaletteStyle
 import com.illustar0.teishucan.domain.SeedColor
 import com.illustar0.teishucan.domain.ThemeMode
 import com.illustar0.teishucan.domain.ThemeSettings
 import com.illustar0.teishucan.platform.PlatformCapabilities
+import com.illustar0.teishucan.platform.platformWallpaperSeedColor
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeColorSpec
@@ -48,7 +47,6 @@ private fun ColorSpec.toMiuix(): ThemeColorSpec = when (this) {
     ColorSpec.Spec2025 -> ThemeColorSpec.Spec2025
 }
 
-@SuppressLint("NewApi") // usesWallpaperColor 已检查 PlatformCapabilities.isWallpaperColorSupported。
 @Composable
 fun TeishuCanTheme(
     settings: ThemeSettings,
@@ -57,7 +55,7 @@ fun TeishuCanTheme(
 ) {
     // keyColor 为 null 时 Miuix 会忽略 paletteStyle 和 colorSpec，所以用强调色作种子。
     val keyColor = if (settings.usesWallpaperColor(PlatformCapabilities.isWallpaperColorSupported)) {
-        colorResource(android.R.color.system_accent1_500)
+        platformWallpaperSeedColor()
     } else {
         settings.seedColor.color
     }

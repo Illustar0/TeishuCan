@@ -1,7 +1,7 @@
 package com.illustar0.teishucan.ui.settings
 
-import androidx.appcompat.app.AppCompatDelegate
-import androidx.core.os.LocaleListCompat
+import com.illustar0.teishucan.platform.applyPlatformAppLanguage
+import com.illustar0.teishucan.platform.currentPlatformAppLanguage
 
 enum class AppLanguage(val languageTag: String) {
     System(""),
@@ -17,10 +17,9 @@ enum class AppLanguage(val languageTag: String) {
     }
 }
 
-fun currentAppLanguage(): AppLanguage =
-    AppLanguage.fromLanguageTags(AppCompatDelegate.getApplicationLocales().toLanguageTags())
+fun currentAppLanguage(): AppLanguage = currentPlatformAppLanguage()
 
-/** 保存 [language] 并以该语言重建运行中的 Activity，须在主线程调用。 */
+/** 保存并应用 [language]，须在主线程调用。 */
 fun applyAppLanguage(language: AppLanguage) {
-    AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(language.languageTag))
+    applyPlatformAppLanguage(language)
 }

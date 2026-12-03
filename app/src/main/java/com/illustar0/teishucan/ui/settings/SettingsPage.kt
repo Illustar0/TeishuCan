@@ -60,7 +60,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.illustar0.teishucan.BuildConfig
 import com.illustar0.teishucan.R
 import com.illustar0.teishucan.domain.AccountState
 import com.illustar0.teishucan.domain.AppPreferences
@@ -72,6 +71,7 @@ import com.illustar0.teishucan.domain.StudentProfile
 import com.illustar0.teishucan.domain.ThemeMode
 import com.illustar0.teishucan.domain.ThemeSettings
 import com.illustar0.teishucan.domain.isValidCustomProxyUrl
+import com.illustar0.teishucan.platform.currentPlatformAppBuildInfo
 import com.illustar0.teishucan.ui.component.DestructiveConfirmDialog
 import com.illustar0.teishucan.ui.component.LabeledDetailRow
 import com.illustar0.teishucan.ui.component.OutcomeHaptics
@@ -232,7 +232,7 @@ fun SettingsPage(
     var isLogoutVisible by remember { mutableStateOf(false) }
     var isClearCacheVisible by remember { mutableStateOf(false) }
     var isCustomProxyDialogVisible by remember { mutableStateOf(false) }
-    val displayVersion = remember { BuildConfig.VERSION_NAME.substringBefore('+') }
+    val displayVersion = remember { currentPlatformAppBuildInfo().versionName.substringBefore('+') }
 
     Scaffold(
         topBar = {

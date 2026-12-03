@@ -25,9 +25,12 @@ import com.illustar0.zzu.eas.CourseUnit
 import com.illustar0.zzu.eas.EasClient
 import com.illustar0.zzu.eas.RoomActivityType
 import com.illustar0.zzu.eas.RoomOccupation
-import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.concurrent.atomics.updateAndFetch
 import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
@@ -86,6 +89,7 @@ internal sealed interface ClassroomRequestKey {
  * 目录和最近查过的全天数据存进 [SnapshotStore]，12 小时内有效；
  * 勾了教室类型、楼层或座位数的查询走内存 [LruCache]，不落盘。
  */
+@OptIn(ExperimentalAtomicApi::class)
 @Singleton
 class ClassroomRepository @Inject constructor(
     private val session: ZzuSession,
@@ -160,7 +164,7 @@ class ClassroomRepository @Inject constructor(
             val clients = this
             val eas = clients.eas()
             val query = remoteKey?.toClassroomQuery() ?: ClassroomQuery(date = date)
-            val maxLoadedPages = AtomicInteger(0)
+            val maxLoadedPages = AtomicInt(0)
 
             val (catalog, occupancies) = coroutineScope {
                 val catalogDeferred = async { ensureCatalogFresh(clients, eas) }
@@ -174,7 +178,7 @@ class ClassroomRepository @Inject constructor(
                         )
                     },
                     onProgress = { loaded, total ->
-                        val monotonicLoaded = maxLoadedPages.accumulateAndGet(loaded, ::maxOf)
+                        val monotonicLoaded = maxLoadedPages.updateAndFetch { maxOf(it, loaded) }
                         onProgress(ClassroomLoadProgress(loadedPages = monotonicLoaded, totalPages = total))
                     },
                 )
@@ -248,6 +252,7 @@ private fun ClassroomRemoteQueryKey.toClassroomQuery(): ClassroomQuery = Classro
 )
 
 /** 先拉第 1 页拿到总页数，再按 [limiter] 的并发上限拉完剩下的页，最后按页序合并并按教室 ID 去重。 */
+@OptIn(ExperimentalAtomicApi::class)
 internal suspend fun fetchAllPages(
     limiter: Semaphore,
     fetchPage: suspend (page: Int) -> ClassroomPage,
@@ -260,13 +265,13 @@ internal suspend fun fetchAllPages(
         return firstPage.items.distinctBy(ClassroomOccupancy::id)
     }
 
-    val completed = AtomicInteger(1)
+    val completed = AtomicInt(1)
     val remainingPages = coroutineScope {
         (2..totalPages).map { page ->
             async {
                 limiter.withPermit {
                     fetchPage(page).also {
-                        onProgress(completed.incrementAndGet(), totalPages)
+                        onProgress(completed.incrementAndFetch(), totalPages)
                     }
                 }
             }

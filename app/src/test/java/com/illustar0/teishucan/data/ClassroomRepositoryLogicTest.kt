@@ -17,7 +17,11 @@ import com.illustar0.zzu.eas.DayPart
 import com.illustar0.zzu.eas.RoomActivityType
 import com.illustar0.zzu.eas.RoomOccupation
 import com.illustar0.zzu.eas.RoomType
-import java.util.concurrent.atomic.AtomicInteger
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.decrementAndFetch
+import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.concurrent.atomics.updateAndFetch
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
@@ -158,10 +162,11 @@ class ClassroomRepositoryLogicTest {
         )
     }
 
+    @OptIn(ExperimentalAtomicApi::class)
     @Test
     fun fetchAllPages_enforcesConcurrencyLimitMergesAndDeduplicates() = runTest {
-        val inFlight = AtomicInteger(0)
-        val maxInFlight = AtomicInteger(0)
+        val inFlight = AtomicInt(0)
+        val maxInFlight = AtomicInt(0)
         val gates = (2..5).associateWith { CompletableDeferred<Unit>() }
         val progressHistory = mutableListOf<Pair<Int, Int>>()
 
@@ -169,8 +174,8 @@ class ClassroomRepositoryLogicTest {
             val merged = fetchAllPages(
                 limiter = Semaphore(2),
                 fetchPage = { page ->
-                    val current = inFlight.incrementAndGet()
-                    maxInFlight.accumulateAndGet(current, ::maxOf)
+                    val current = inFlight.incrementAndFetch()
+                    maxInFlight.updateAndFetch { maxOf(it, current) }
                     try {
                         gates[page]?.await()
                         when (page) {
@@ -179,7 +184,7 @@ class ClassroomRepositoryLogicTest {
                             else -> ClassroomPage(listOf(room(page.toLong() + 1, "A10$page")), page, 2, 6, 5)
                         }
                     } finally {
-                        inFlight.decrementAndGet()
+                        inFlight.decrementAndFetch()
                     }
                 },
                 onProgress = { loaded, total -> progressHistory += loaded to total },
@@ -190,20 +195,20 @@ class ClassroomRepositoryLogicTest {
 
         runCurrent()
         // 第 1 页拉完后，剩下 4 页受 Semaphore(2) 限制，同时最多跑 2 个请求。
-        assertEquals(2, inFlight.get())
-        assertEquals(2, maxInFlight.get())
+        assertEquals(2, inFlight.load())
+        assertEquals(2, maxInFlight.load())
 
         gates.getValue(2).complete(Unit)
         gates.getValue(3).complete(Unit)
         runCurrent()
-        assertEquals(2, maxInFlight.get())
+        assertEquals(2, maxInFlight.load())
 
         gates.getValue(4).complete(Unit)
         gates.getValue(5).complete(Unit)
         runCurrent()
 
         job.join()
-        assertEquals(2, maxInFlight.get())
+        assertEquals(2, maxInFlight.load())
         assertEquals(1 to 5, progressHistory.first())
         assertEquals(5 to 5, progressHistory.last())
         assertEquals(5, progressHistory.size)

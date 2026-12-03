@@ -21,9 +21,10 @@ import java.io.IOException
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -148,6 +149,7 @@ class FileLogWriter internal constructor(
 /**
  * 基于 Kermit `kermit-io` 的 [RollingFileLogWriter] 管理本地调试日志开关、关闭时清理、闪退堆栈同步落盘与分片合并导出。
  */
+@OptIn(ExperimentalAtomicApi::class)
 @Singleton
 class AppLogRepository internal constructor(
     private val logsDir: File,

@@ -25,9 +25,13 @@ import com.illustar0.zzu.eas.SessionView
 import com.illustar0.zzu.eas.TeachingClass
 import com.illustar0.zzu.eas.Timetable
 import java.io.IOException
-import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.updateAndFetch
+import kotlin.time.Duration
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -53,8 +57,6 @@ import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.serializer
-import kotlin.time.Duration
-import kotlin.time.Instant
 
 internal const val TimetableSnapshotFileName = "timetable_snapshot.json"
 internal const val LegacyTimetableRawSnapshotFileName = "timetable_raw_snapshot.json"
@@ -72,6 +74,7 @@ internal data class TimetableCacheSnapshot(
     }
 }
 
+@OptIn(ExperimentalAtomicApi::class)
 @Singleton
 class TimetableRepository @Inject constructor(
     private val session: ZzuSession,
@@ -136,7 +139,7 @@ class TimetableRepository @Inject constructor(
                 .map { it.clients }
                 .distinctUntilChanged()
                 .collect { activeClients ->
-                    val current = latestRefresh.get()
+                    val current = latestRefresh.load()
                     if (current != null && current.owner !== activeClients) {
                         if (latestRefresh.compareAndSet(current, null)) {
                             current.result.cancel()
@@ -157,7 +160,7 @@ class TimetableRepository @Inject constructor(
                 owner = clients,
                 result = scope.async(start = CoroutineStart.LAZY) { fetchCurrentTerm(clients) },
             )
-            val running = latestRefresh.updateAndGet { latest ->
+            val running = latestRefresh.updateAndFetch { latest ->
                 if (latest != null && latest.owner === clients && !latest.result.isCompleted) latest else candidate
             }
             if (running === candidate) {

@@ -2,7 +2,9 @@ package com.illustar0.teishucan.data
 
 import co.touchlab.kermit.Logger
 import java.io.IOException
-import java.util.concurrent.atomic.AtomicLong
+import kotlin.concurrent.atomics.AtomicLong
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.incrementAndFetch
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -53,14 +55,15 @@ internal interface SnapshotSession {
  * 每次写入都是对 DataStore 的一次原子更新：在同一次更新里核对写入方仍是当前登录，再改写属于它的快照，
  * 并发的写入不会互相覆盖，结束了的登录也写不进来。快照只属于写下它的那次登录，登录结束或换了登录就从磁盘删掉。
  */
+@OptIn(ExperimentalAtomicApi::class)
 internal class SnapshotStore<T>(
     private val store: JsonDataStore<Snapshot<T>?>,
     private val initial: T,
     private val session: StateFlow<SnapshotSession>,
     private val scope: CoroutineScope,
 ) {
-    private val refreshVersions = AtomicLong()
-    private val minAcceptedVersion = AtomicLong()
+    private val refreshVersions = AtomicLong(0L)
+    private val minAcceptedVersion = AtomicLong(0L)
 
     val value: StateFlow<T> = combine(session, store.data) { state, snapshot -> snapshot.valueFor(state) }
         .stateIn(scope, SharingStarted.Eagerly, initial)
@@ -81,7 +84,7 @@ internal class SnapshotStore<T>(
         }
     }
 
-    fun nextRefreshVersion(): Long = refreshVersions.incrementAndGet()
+    fun nextRefreshVersion(): Long = refreshVersions.incrementAndFetch()
 
     /**
      * 写入 [owner] 刷新得到的数据。请求可以并行，写入以请求开始的顺序 [refreshVersion] 为准，
@@ -90,7 +93,7 @@ internal class SnapshotStore<T>(
     suspend fun update(owner: Any, refreshVersion: Long, transform: (T) -> T) {
         val fetchedAt = Clock.System.now()
         modify(owner) { signInId, current ->
-            if (refreshVersion < minAcceptedVersion.get() ||
+            if (refreshVersion < minAcceptedVersion.load() ||
                 (current != null && current.refreshVersion > refreshVersion)
             ) {
                 current
@@ -128,7 +131,7 @@ internal class SnapshotStore<T>(
 
     /** 清空保存的快照，并作废调用之前已在途的刷新写入。 */
     suspend fun clear() {
-        minAcceptedVersion.set(nextRefreshVersion())
+        minAcceptedVersion.store(nextRefreshVersion())
         store.update { null }
     }
 

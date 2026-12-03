@@ -16,9 +16,11 @@ import com.illustar0.zzu.AuthenticationErrorKind
 import com.illustar0.zzu.ZzuException
 import com.illustar0.zzu.cas.PersonalInfo
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.concurrent.atomics.AtomicLong
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.incrementAndFetch
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -145,6 +147,7 @@ internal class SignIn(override val clients: ZzuClients, val session: StoredSessi
  * 这里也是学生资料的唯一来源：资料与令牌一起存在 [SignIn.session] 中，界面从 [account] 读取。
  * 其余数据的快照由各仓库的 [SnapshotStore] 跟随 [state] 自行保存，登录结束时它们各自删除。
  */
+@OptIn(ExperimentalAtomicApi::class)
 @Singleton
 class ZzuSession @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -164,7 +167,7 @@ class ZzuSession @Inject constructor(
     /** 串行化状态切换与存档读写，两者才能保持一致。持有期间只做本地操作，不等待网络。 */
     private val transitionLock = Mutex()
     private val profileRefresh = RefreshTracker()
-    private val profileRefreshVersions = AtomicLong()
+    private val profileRefreshVersions = AtomicLong(0L)
 
     val isProfileRefreshing: StateFlow<Boolean> = profileRefresh.isRefreshing
 
@@ -328,7 +331,7 @@ class ZzuSession @Inject constructor(
 
     /** 独立刷新统一身份认证里的个人资料，并推进它自身的核对时间。 */
     suspend fun refreshProfile() = profileRefresh.track {
-        val refreshVersion = profileRefreshVersions.incrementAndGet()
+        val refreshVersion = profileRefreshVersions.incrementAndFetch()
         request(CampusFeature.Profile) {
             val profile = cas.userInfo().toStudentProfile()
             saveProfile(this, refreshVersion, profile, Clock.System.now())
@@ -364,7 +367,7 @@ class ZzuSession @Inject constructor(
     }
 
     private suspend fun finishLogin(clients: ZzuClients) {
-        val refreshVersion = profileRefreshVersions.incrementAndGet()
+        val refreshVersion = profileRefreshVersions.incrementAndFetch()
         val profile = logged("profile query") { clients.cas.userInfo().toStudentProfile() }
         val saved = clients.storedSession(profile, Clock.System.now()).copy(profileRefreshVersion = refreshVersion)
         transition {

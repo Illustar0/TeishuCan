@@ -8,23 +8,22 @@ import com.illustar0.teishucan.domain.PredictiveBackExitDirection
 import com.illustar0.teishucan.domain.SeedColor
 import com.illustar0.teishucan.domain.ThemeMode
 import com.illustar0.teishucan.domain.ThemeSettings
-import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import okio.Buffer
+import okio.Path.Companion.toPath
+import okio.buffer
+import okio.fakefilesystem.FakeFileSystem
+import okio.use
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertThrows
-import org.junit.Rule
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
 
 class ThemeSettingsStorageTest {
-    @get:Rule
-    val temporaryFolder = TemporaryFolder()
-
     private val serializer = JsonSerializer(ThemeSettings(), ThemeSettings.serializer())
 
-    private suspend fun read(json: String): ThemeSettings = serializer.readFrom(json.byteInputStream())
+    private suspend fun read(json: String): ThemeSettings = serializer.readFrom(Buffer().writeUtf8(json))
 
     @Test
     fun readFrom_writtenSettings_returnsThem() = runTest {
@@ -38,11 +37,11 @@ class ThemeSettingsStorageTest {
             predictiveBackAnimation = PredictiveBackAnimation.Scale,
             predictiveBackExitDirection = PredictiveBackExitDirection.FollowGesture,
         )
-        val output = ByteArrayOutputStream()
+        val output = Buffer()
 
         serializer.writeTo(settings, output)
 
-        assertEquals(settings, read(output.toString()))
+        assertEquals(settings, read(output.readUtf8()))
     }
 
     @Test
@@ -53,18 +52,25 @@ class ThemeSettingsStorageTest {
     }
 
     @Test
-    fun readFrom_corruptContent_reportsCorruption() {
-        assertThrows(CorruptionException::class.java) {
-            runBlocking { read("not json") }
+    fun readFrom_corruptContent_reportsCorruption() = runTest {
+        try {
+            read("not json")
+            fail("Expected CorruptionException")
+        } catch (expected: CorruptionException) {
+            assertTrue(expected.message.orEmpty().contains("JSON"))
         }
     }
 
     @Test
     fun data_corruptFile_readsDefaultsAndReplacesFile() = runTest {
-        val file = temporaryFolder.newFile("theme_settings.json").apply { writeText("not json") }
-        val store = JsonDataStore(file, serializer, scope = backgroundScope)
+        val fs = FakeFileSystem()
+        val path = "/datastore/theme_settings.json".toPath()
+        fs.createDirectories(path.parent!!)
+        fs.sink(path).buffer().use { it.writeUtf8("not json") }
+        val store = JsonDataStore(path, serializer, scope = backgroundScope, fileSystem = fs)
 
         assertEquals(ThemeSettings(), store.data.first())
-        assertEquals(ThemeSettings(), read(file.readText()))
+        val rewritten = fs.source(path).buffer().use { it.readUtf8() }
+        assertEquals(ThemeSettings(), read(rewritten))
     }
 }

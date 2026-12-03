@@ -4,7 +4,6 @@ import com.illustar0.teishucan.domain.AppPreferences
 import com.illustar0.teishucan.domain.ExternalLinkMode
 import com.illustar0.teishucan.domain.GithubUpdateChannel
 import com.illustar0.teishucan.domain.StartDestination
-import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -13,18 +12,18 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.descriptors.elementNames
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
+import okio.Buffer
+import okio.Path.Companion.toPath
+import okio.buffer
+import okio.fakefilesystem.FakeFileSystem
+import okio.use
 import org.junit.Assert.assertEquals
-import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
 
 class AppPreferencesStorageTest {
-    @get:Rule
-    val temporaryFolder = TemporaryFolder()
-
     private val serializer = JsonSerializer(AppPreferences(), AppPreferences.serializer())
 
-    private suspend fun read(json: String): AppPreferences = serializer.readFrom(json.byteInputStream())
+    private suspend fun read(json: String): AppPreferences = serializer.readFrom(Buffer().writeUtf8(json))
 
     @Test
     fun readFrom_writtenPreferences_returnsThem() = runTest {
@@ -39,11 +38,11 @@ class AppPreferencesStorageTest {
             githubUpdateChannel = GithubUpdateChannel.Custom,
             customGithubProxyUrl = "https://proxy.example.com/",
         )
-        val output = ByteArrayOutputStream()
+        val output = Buffer()
 
         serializer.writeTo(preferences, output)
 
-        assertEquals(preferences, read(output.toString()))
+        assertEquals(preferences, read(output.readUtf8()))
     }
 
     @Test
@@ -55,32 +54,38 @@ class AppPreferencesStorageTest {
 
     @Test
     fun writeTo_defaultPreferences_writesEveryProperty() = runTest {
-        val output = ByteArrayOutputStream()
+        val output = Buffer()
 
         serializer.writeTo(AppPreferences(), output)
 
-        val writtenKeys = Json.parseToJsonElement(output.toString()).jsonObject.keys
+        val writtenKeys = Json.parseToJsonElement(output.readUtf8()).jsonObject.keys
         assertEquals(AppPreferences.serializer().descriptor.elementNames.toSet(), writtenKeys)
     }
 
     @Test
     fun snapshotPayloadBytes_ignoresEmptyNullMarkerAndMissingFiles() {
-        val emptySnapshot = temporaryFolder.newFile("empty.json").apply { writeText("null") }
-        val populatedSnapshot = temporaryFolder.newFile("timetable.json").apply { writeText("""{"signInId":"1"}""") }
-        val missingSnapshot = temporaryFolder.root.resolve("missing.json")
+        val fs = FakeFileSystem()
+        val emptySnapshot = "/datastore/empty.json".toPath()
+        val populatedSnapshot = "/datastore/timetable.json".toPath()
+        val missingSnapshot = "/datastore/missing.json".toPath()
+        fs.createDirectories("/datastore".toPath())
+        fs.sink(emptySnapshot).buffer().use { it.writeUtf8("null") }
+        val payload = """{"signInId":"1"}"""
+        fs.sink(populatedSnapshot).buffer().use { it.writeUtf8(payload) }
 
-        val total = snapshotPayloadBytes(listOf(emptySnapshot, populatedSnapshot, missingSnapshot))
+        val total = snapshotPayloadBytes(listOf(emptySnapshot, populatedSnapshot, missingSnapshot), fs)
 
-        assertEquals(populatedSnapshot.length(), total)
+        assertEquals(payload.encodeToByteArray().size.toLong(), total)
     }
 
     @Test
     fun snapshotStoreClear_wipesValueAndRejectsInFlightOlderRefreshVersion() = runTest {
-        val file = temporaryFolder.newFile("snapshot.json")
+        val fs = FakeFileSystem()
         val rawStore = JsonDataStore(
-            file = file,
+            path = "/datastore/snapshot.json".toPath(),
             serializer = JsonSerializer(null, Snapshot.serializer(String.serializer()).nullable),
             scope = backgroundScope,
+            fileSystem = fs,
         )
         val owner = Any()
         val session = MutableStateFlow<SnapshotSession>(FakeSnapshotSession(owner, snapshotSignInId = "sign-in"))

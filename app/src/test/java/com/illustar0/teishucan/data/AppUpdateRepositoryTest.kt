@@ -30,6 +30,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import okio.Path.Companion.toPath
+import okio.fakefilesystem.FakeFileSystem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -60,9 +62,10 @@ class AppUpdateRepositoryTest {
         scope: CoroutineScope,
     ): AppUpdateRepository {
         val cacheStore = JsonDataStore(
-            file = temporaryFolder.root.resolve("cache_${System.nanoTime()}.json"),
+            path = "/cache_${System.nanoTime()}.json".toPath(),
             serializer = JsonSerializer(UpdateCheckCache(), UpdateCheckCache.serializer()),
             scope = scope,
+            fileSystem = FakeFileSystem(),
         )
         return AppUpdateRepository(
             httpClient = HttpClient(engine),

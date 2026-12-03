@@ -27,7 +27,6 @@ import com.illustar0.zzu.eas.Timetable
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import java.io.IOException
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.updateAndFetch
@@ -58,6 +57,7 @@ import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.serializer
+import okio.IOException
 
 internal const val TimetableSnapshotFileName = "timetable_snapshot.json"
 internal const val LegacyTimetableRawSnapshotFileName = "timetable_raw_snapshot.json"

@@ -1,8 +1,5 @@
 package com.illustar0.teishucan.data
 
-import android.annotation.SuppressLint
-import android.content.Context
-import android.provider.Settings
 import co.touchlab.kermit.Logger
 import co.touchlab.kermit.Severity
 import com.illustar0.teishucan.concurrency.RefreshTracker
@@ -12,6 +9,7 @@ import com.illustar0.teishucan.domain.CampusFeature
 import com.illustar0.teishucan.domain.CampusRequestException
 import com.illustar0.teishucan.domain.LoginResult
 import com.illustar0.teishucan.domain.StudentProfile
+import com.illustar0.teishucan.platform.PlatformEnvironment
 import com.illustar0.zzu.AuthenticationErrorKind
 import com.illustar0.zzu.ZzuException
 import com.illustar0.zzu.cas.PersonalInfo
@@ -24,6 +22,7 @@ import kotlin.concurrent.atomics.incrementAndFetch
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -151,7 +150,7 @@ internal class SignIn(override val clients: ZzuClients, val session: StoredSessi
 @SingleIn(AppScope::class)
 @Inject
 class ZzuSession(
-    private val context: Context,
+    private val environment: PlatformEnvironment,
     private val store: SessionStore,
     @ApplicationScope private val scope: CoroutineScope,
 ) {
@@ -159,11 +158,7 @@ class ZzuSession(
 
     internal val state: StateFlow<SessionState> = mutableState.asStateFlow()
 
-    private val deviceId: String by lazy {
-        @SuppressLint("HardwareIds") // 只用来派生登录设备标识，见 casDeviceId。
-        val androidId = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
-        casDeviceId(checkNotNull(androidId) { "Missing ANDROID_ID" })
-    }
+    private val deviceId: String by lazy(environment::casDeviceId)
 
     /** 串行化状态切换与存档读写，两者才能保持一致。持有期间只做本地操作，不等待网络。 */
     private val transitionLock = Mutex()

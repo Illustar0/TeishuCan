@@ -5,8 +5,8 @@ import com.illustar0.teishucan.domain.ThemeSettings
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import java.io.IOException
 import kotlinx.coroutines.flow.Flow
+import okio.IOException
 
 private val log = Logger.withTag("TeishuCan.Theme")
 

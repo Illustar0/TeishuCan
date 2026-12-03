@@ -17,7 +17,8 @@ import com.illustar0.zzu.ecard.RoomId
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import java.io.IOException
+import kotlin.time.Duration
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
@@ -30,8 +31,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.serializer
-import kotlin.time.Duration
-import kotlin.time.Instant
+import okio.IOException
 
 internal const val ElectricitySnapshotFileName = "electricity_snapshot.json"
 

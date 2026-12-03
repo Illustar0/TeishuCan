@@ -11,7 +11,12 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.window.ComposeUIViewController
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import co.touchlab.crashkios.crashlytics.enableCrashlytics
+import co.touchlab.crashkios.crashlytics.setCrashlyticsUnhandledExceptionHook
+import co.touchlab.kermit.ExperimentalKermitApi
 import co.touchlab.kermit.Logger
+import co.touchlab.kermit.Severity
+import co.touchlab.kermit.crashlytics.CrashlyticsLogWriter
 import com.illustar0.teishucan.data.FileLogWriter
 import com.illustar0.teishucan.di.IosAppGraph
 import com.illustar0.teishucan.domain.AccountState
@@ -47,10 +52,10 @@ private lateinit var appGraph: IosAppGraph
  */
 fun startApplication() {
     check(!::appGraph.isInitialized) { "startApplication() must be called only once" }
-    configureFirebaseIfAvailable()
     val fileLogWriter = FileLogWriter()
     // 赶在构建依赖图之前挂载：单例一构造就可能在后台记日志，比如恢复保存的会话。
     Logger.addLogWriter(fileLogWriter)
+    if (configureFirebaseIfAvailable()) installCrashReporting()
     val graph = createGraph<IosAppGraph>()
     appGraph = graph
     graph.notificationDelegate.install()
@@ -60,6 +65,19 @@ fun startApplication() {
     graph.applicationScope.launch {
         isForeground.filter { it }.collect { graph.classReminders.sync() }
     }
+}
+
+/**
+ * 把 Kotlin 崩溃以带 Kotlin 行号的堆栈报给 Crashlytics，否则 Kotlin/Native 的未捕获异常只显示为一次看不出原因的 abort。
+ *
+ * 与 Android 一致：警告只留作崩溃报告的上下文，Error 及以上才单独上报为非致命异常。
+ * 本应用的崩溃钩子随后由 AppBootstrap 挂上，会先写崩溃日志，再转交这里装的钩子。
+ */
+@OptIn(ExperimentalKermitApi::class)
+private fun installCrashReporting() {
+    enableCrashlytics()
+    setCrashlyticsUnhandledExceptionHook()
+    Logger.addLogWriter(CrashlyticsLogWriter(minCrashSeverity = Severity.Error))
 }
 
 /** 应用是否在前台，对应 Android 监听进程生命周期：切页面、弹出系统面板都不算离开前台。 */

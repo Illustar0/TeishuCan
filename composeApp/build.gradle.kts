@@ -142,6 +142,7 @@ kotlin {
         }
 
         iosMain.dependencies {
+            implementation(libs.kermit.crashlytics)
             implementation(libs.ktor.client.darwin)
         }
 

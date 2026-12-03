@@ -2,6 +2,7 @@ import com.mikepenz.aboutlibraries.plugin.AboutLibrariesTask
 import com.mikepenz.aboutlibraries.plugin.DuplicateMode
 import com.mikepenz.aboutlibraries.plugin.DuplicateRule
 import dev.detekt.gradle.Detekt
+import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -73,6 +74,17 @@ kotlin {
             // SwiftPM 导入的 Firebase 与 CrashKiOS 都要求静态链接，由 App 在最终链接时提供原生库。
             isStatic = true
         }
+    }
+
+    // Kotlin 直接调用 Firebase 的 Objective-C API；同一份 Swift 包经生成的中间包链接进 iosApp，两边版本一致。
+    @OptIn(ExperimentalKotlinGradlePluginApi::class)
+    swiftPMDependencies {
+        iosMinimumDeploymentTarget.set("16.0")
+        swiftPackage(
+            url = url("https://github.com/firebase/firebase-ios-sdk.git"),
+            version = from(libs.versions.firebaseIos.get()),
+            products = listOf(product("FirebaseAnalytics"), product("FirebaseCrashlytics")),
+        )
     }
 
     sourceSets {

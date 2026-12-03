@@ -34,13 +34,3 @@ class IosSystemPasswordManager : SystemPasswordManager {
 
     override suspend fun clearCredentialState() = Unit
 }
-
-/** 在接入 Firebase 之前 iOS 不收集遥测，设置页据 [isSupported] 隐藏诊断上报开关。 */
-@SingleIn(AppScope::class)
-@ContributesBinding(AppScope::class)
-@Inject
-class IosDiagnosticsBackend : DiagnosticsBackend {
-    override val isSupported: Boolean = false
-
-    override fun setCollectionEnabled(isEnabled: Boolean) = Unit
-}

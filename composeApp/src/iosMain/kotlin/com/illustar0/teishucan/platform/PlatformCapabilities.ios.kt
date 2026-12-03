@@ -1,5 +1,6 @@
 package com.illustar0.teishucan.platform
 
+import swiftPMImport.TeishuCan.composeApp.FIRApp
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 
 internal actual object PlatformCapabilities {
@@ -36,6 +37,7 @@ internal actual object PlatformCapabilities {
     actual val isSystemCalendarSupported: Boolean
         get() = true
 
+    /** 只有打包了 Firebase 配置文件的构建才会初始化 Firebase。 */
     actual val isDiagnosticsSupported: Boolean
-        get() = false
+        get() = FIRApp.defaultApp() != null
 }

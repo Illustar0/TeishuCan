@@ -17,6 +17,7 @@ import com.illustar0.teishucan.di.IosAppGraph
 import com.illustar0.teishucan.domain.AccountState
 import com.illustar0.teishucan.domain.ExternalLinkMode
 import com.illustar0.teishucan.platform.ToastHost
+import com.illustar0.teishucan.platform.configureFirebaseIfAvailable
 import com.illustar0.teishucan.platform.keyWindow
 import com.illustar0.teishucan.platform.selectedAppLanguage
 import com.illustar0.teishucan.ui.MainViewModel
@@ -46,6 +47,7 @@ private lateinit var appGraph: IosAppGraph
  */
 fun startApplication() {
     check(!::appGraph.isInitialized) { "startApplication() must be called only once" }
+    configureFirebaseIfAvailable()
     val fileLogWriter = FileLogWriter()
     // 赶在构建依赖图之前挂载：单例一构造就可能在后台记日志，比如恢复保存的会话。
     Logger.addLogWriter(fileLogWriter)

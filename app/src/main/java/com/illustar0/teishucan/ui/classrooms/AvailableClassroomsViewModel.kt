@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.illustar0.teishucan.concurrency.PendingFailure
+import com.illustar0.teishucan.concurrency.PlatformLock
 import com.illustar0.teishucan.data.AppPreferencesRepository
 import com.illustar0.teishucan.data.CampusZone
 import com.illustar0.teishucan.data.ClassroomRepository
@@ -183,7 +184,7 @@ internal class ClassroomLoadCoordinator(
         val hasStartedNetwork: Boolean = false,
     )
 
-    private val lock = Any()
+    private val lock = PlatformLock()
     private var nextGeneration = 0L
     private val inFlight = LinkedHashMap<ClassroomRequestKey, InFlightEntry>()
     private val loadsFlow = MutableStateFlow<Map<ClassroomRequestKey, ActiveLoad>>(emptyMap())
@@ -201,7 +202,7 @@ internal class ClassroomLoadCoordinator(
         var jobToCancel: Job? = null
         var jobToStart: Job? = null
 
-        synchronized(lock) {
+        lock.withLock {
             val existing = inFlight[key]
             if (!force && existing != null && existing.job.isActive) {
                 // 移到链表尾部，刷新最近活跃顺序，避免滑回后被 LRU 误淘汰。
@@ -233,7 +234,7 @@ internal class ClassroomLoadCoordinator(
 
     /** 退出登录时清空全部在飞记录与状态表；实际协程由调用方作用域取消。 */
     fun clear() {
-        val jobsToCancel = synchronized(lock) {
+        val jobsToCancel = lock.withLock {
             val jobs = inFlight.values.map(InFlightEntry::job)
             inFlight.clear()
             nextGeneration++
@@ -260,7 +261,7 @@ internal class ClassroomLoadCoordinator(
         } catch (cause: Exception) {
             finishFailed(key, generation, cause)
         } finally {
-            synchronized(lock) {
+            lock.withLock {
                 if (inFlight[key]?.generation == generation) {
                     inFlight.remove(key)
                 }
@@ -274,7 +275,7 @@ internal class ClassroomLoadCoordinator(
         progress: ClassroomLoadProgress,
     ) {
         val evictedJobs = mutableListOf<Job>()
-        synchronized(lock) {
+        lock.withLock {
             val current = inFlight[key]
             if (current == null || current.generation != generation) return
             if (!current.hasStartedNetwork) {
@@ -294,7 +295,7 @@ internal class ClassroomLoadCoordinator(
         generation: Long,
         snapshot: ClassroomDaySnapshot,
     ) {
-        synchronized(lock) {
+        lock.withLock {
             if (inFlight[key]?.generation != generation) return
             inFlight.remove(key)
             loadsFlow.update { map ->
@@ -308,7 +309,7 @@ internal class ClassroomLoadCoordinator(
         generation: Long,
         cause: Exception,
     ) {
-        val isCurrentActive = synchronized(lock) {
+        val isCurrentActive = lock.withLock {
             if (inFlight[key]?.generation != generation) return
             inFlight.remove(key)
             val active = currentActiveKey() == key

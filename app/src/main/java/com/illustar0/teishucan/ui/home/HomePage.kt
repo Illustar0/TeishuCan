@@ -55,7 +55,6 @@ import com.illustar0.teishucan.ui.theme.blurSource
 import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
 import com.illustar0.zzu.Decimal
 import kotlinx.datetime.LocalTime
-import kotlinx.datetime.toJavaLocalTime
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
@@ -297,7 +296,7 @@ private fun NextClassCard(upcomingClass: UpcomingClass) {
                 LeadDescription(
                     stringResource(
                         R.string.home_next_class_time,
-                        rememberClassTimeFormatter().format(upcomingClass.startTime.toJavaLocalTime()),
+                        rememberClassTimeFormatter().format(upcomingClass.startTime),
                     ),
                 )
                 Spacer(modifier = Modifier.height(NextClassPlaceGap))

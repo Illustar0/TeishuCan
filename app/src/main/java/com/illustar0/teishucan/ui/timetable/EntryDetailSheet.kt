@@ -44,6 +44,7 @@ import com.illustar0.teishucan.domain.TimetableEntry
 import com.illustar0.teishucan.domain.frontIn
 import com.illustar0.teishucan.domain.labelOf
 import com.illustar0.teishucan.ui.component.CopyableDetailRow
+import com.illustar0.teishucan.ui.component.DayNameStyle
 import com.illustar0.teishucan.ui.component.DetailRow
 import com.illustar0.teishucan.ui.component.EntryStack
 import com.illustar0.teishucan.ui.component.animation.CalmMotion
@@ -51,8 +52,6 @@ import com.illustar0.teishucan.ui.component.animation.rememberFrameTransition
 import com.illustar0.teishucan.ui.component.localizedDayName
 import com.illustar0.teishucan.ui.component.rememberClassTimeFormatter
 import com.illustar0.teishucan.ui.component.rememberShownContent
-import java.time.format.TextStyle
-import kotlinx.datetime.toJavaLocalTime
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -473,8 +472,8 @@ private fun EntryDetailRows(entry: TimetableEntry, units: List<ScheduleUnit>) {
         )
     }
     val formatter = rememberClassTimeFormatter()
-    val startTime = formatter.format(entry.startTime.toJavaLocalTime())
-    val endTime = formatter.format(entry.endTime.toJavaLocalTime())
+    val startTime = formatter.format(entry.startTime)
+    val endTime = formatter.format(entry.endTime)
     val position = entryPositionText(entry, units)
     DetailRow(
         icon = MiuixIcons.Recent,
@@ -510,7 +509,7 @@ private fun otherEntrySummary(entry: TimetableEntry, units: List<ScheduleUnit>):
 @Composable
 @ReadOnlyComposable
 private fun entryPositionText(entry: TimetableEntry, units: List<ScheduleUnit>): String {
-    val dayName = localizedDayName(entry.day, TextStyle.FULL)
+    val dayName = localizedDayName(entry.day, DayNameStyle.Full)
     val startLabel = units.labelOf(entry.startPeriod)
     val lastLabel = units.labelOf(entry.lastPeriod)
     return if (entry.periodSpan > 1) {

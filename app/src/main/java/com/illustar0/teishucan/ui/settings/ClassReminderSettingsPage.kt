@@ -10,7 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -47,7 +47,7 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 fun ClassReminderSettingsRoute(onBack: () -> Unit) {
     val viewModel = metroViewModel<ClassReminderViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val localeTag = LocalConfiguration.current.locales[0]?.toLanguageTag().orEmpty()
+    val localeTag = LocalLocale.current.toLanguageTag()
     LifecycleResumeEffect(viewModel, localeTag) {
         viewModel.checkEnvironment(localeTag)
         onPauseOrDispose {}

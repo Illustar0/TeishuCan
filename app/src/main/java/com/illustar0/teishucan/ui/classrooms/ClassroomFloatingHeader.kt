@@ -40,11 +40,11 @@ import com.illustar0.teishucan.domain.contiguousPeriodEndpoints
 import com.illustar0.teishucan.domain.effectiveUnits
 import com.illustar0.teishucan.domain.groupScheduleUnitsByDayPart
 import com.illustar0.teishucan.domain.labelOf
+import com.illustar0.teishucan.ui.component.DayNameStyle
 import com.illustar0.teishucan.ui.component.liquid.LiquidGlassFloatingToolbar
 import com.illustar0.teishucan.ui.component.liquid.floatingPanel
 import com.illustar0.teishucan.ui.component.localizedDayName
 import com.illustar0.teishucan.ui.theme.LocalIsLiquidGlassEnabled
-import java.time.format.TextStyle
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.number
@@ -124,7 +124,7 @@ private fun ClassroomDateToolbar(
     onNextDay: () -> Unit,
     onOpenPicker: () -> Unit,
 ) {
-    val dayOfWeekText = localizedDayName(selectedDate.dayOfWeek, TextStyle.SHORT)
+    val dayOfWeekText = localizedDayName(selectedDate.dayOfWeek, DayNameStyle.Short)
     val primaryText = stringResource(
         R.string.calendar_date_display,
         selectedDate.month.number,

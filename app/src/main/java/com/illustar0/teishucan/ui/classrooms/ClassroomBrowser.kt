@@ -83,7 +83,6 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.plus
-import kotlinx.datetime.toJavaLocalTime
 import kotlinx.datetime.toLocalDateTime
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -649,7 +648,7 @@ private fun ClassroomSummaryRow(
         stringResource(R.string.classrooms_result_total_count, totalCount)
     }
     val updatedText = lastUpdatedAt?.let { instant ->
-        val localTime = instant.toLocalDateTime(CampusZone).time.toJavaLocalTime()
+        val localTime = instant.toLocalDateTime(CampusZone).time
         stringResource(R.string.classrooms_updated_at, formatter.format(localTime))
     }
 

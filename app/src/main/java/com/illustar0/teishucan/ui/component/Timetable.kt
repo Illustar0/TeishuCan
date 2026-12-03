@@ -48,11 +48,9 @@ import com.illustar0.teishucan.domain.labelOf
 import com.illustar0.teishucan.ui.component.animation.CalmMotion
 import com.illustar0.teishucan.ui.component.animation.FrameTransition
 import com.illustar0.teishucan.ui.component.animation.rememberFrameTransition
-import java.time.format.TextStyle
 import kotlin.math.roundToInt
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.toJavaLocalTime
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
@@ -131,7 +129,7 @@ private fun DayHeaderRow(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = localizedDayName(day, TextStyle.SHORT),
+                    text = localizedDayName(day, DayNameStyle.Short),
                     color = color,
                     fontWeight = fontWeight,
                     maxLines = 1,
@@ -181,14 +179,14 @@ private fun PeriodLabelColumn(
                     )
                     if (unit != null) {
                         Text(
-                            text = timeFormatter.format(unit.startTime.toJavaLocalTime()),
+                            text = timeFormatter.format(unit.startTime),
                             color = colors.periodColor,
                             maxLines = 1,
                             softWrap = false,
                             style = TimetableDefaults.PeriodTimeTextStyle,
                         )
                         Text(
-                            text = timeFormatter.format(unit.endTime.toJavaLocalTime()),
+                            text = timeFormatter.format(unit.endTime),
                             color = colors.periodColor,
                             maxLines = 1,
                             softWrap = false,
@@ -298,7 +296,7 @@ private fun EntryCell(
         animationSpec = CalmMotion.spring(),
     )
     val semantics = if (card.showsContent) {
-        val dayName = localizedDayName(entry.day, TextStyle.FULL)
+        val dayName = localizedDayName(entry.day, DayNameStyle.Full)
         val conflictCount = card.stack.entries.size
         val position = if (conflictCount > 1) {
             stringResource(R.string.timetable_entry_conflict_position, dayName, startPeriodLabel, conflictCount)

@@ -45,7 +45,6 @@ import com.illustar0.teishucan.ui.component.rememberClassTimeFormatter
 import com.illustar0.teishucan.ui.component.rememberLocalizedFormatter
 import com.illustar0.teishucan.ui.component.rememberShownContent
 import com.illustar0.teishucan.ui.component.sheetContentMaxHeight
-import kotlinx.datetime.toJavaLocalTime
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.Card
@@ -195,7 +194,7 @@ private fun ClassroomPeriodOverviewGrid(
             else -> stringResource(R.string.classrooms_detail_period_free)
         }
         val periodLabel = stringResource(R.string.classrooms_period_short, unit.label)
-        val formattedStart = startTimeFormatter.format(unit.startTime.toJavaLocalTime())
+        val formattedStart = startTimeFormatter.format(unit.startTime)
 
         Column(
             modifier = Modifier
@@ -237,8 +236,8 @@ private fun MergedOccupationRow(occupation: MergedClassroomOccupation) {
     val kindLabel = stringResource(occupation.activityKind.labelRes)
     val slotsText = occupation.slots
         .map { slot ->
-            val start = formatter.format(slot.startTime.toJavaLocalTime())
-            val end = formatter.format(slot.endTime.toJavaLocalTime())
+            val start = formatter.format(slot.startTime)
+            val end = formatter.format(slot.endTime)
             stringResource(R.string.timetable_time_range, start, end)
         }
         .joinToString(TimeSlotJoinSeparator)

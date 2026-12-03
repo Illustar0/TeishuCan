@@ -47,9 +47,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -157,13 +156,11 @@ fun SettingsRoute(
     val cacheSizeBytes by settingsViewModel.cacheSizeBytes.collectAsStateWithLifecycle()
     val classReminder by classReminderViewModel.state.collectAsStateWithLifecycle()
     val portrait by settingsViewModel.portrait.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-    val locale = LocalConfiguration.current.locales[0]
+    val localeTag = LocalLocale.current.toLanguageTag()
     val snackbarHostState = remember { SnackbarHostState() }
     val cacheClearedMessage = stringResource(R.string.settings_cache_cleared)
 
     // 用户可能刚从二级页或系统设置回来，同步提醒权限状态与最新缓存体积。
-    val localeTag = locale?.toLanguageTag().orEmpty()
     LifecycleResumeEffect(settingsViewModel, classReminderViewModel, localeTag) {
         settingsViewModel.refreshCacheSize()
         classReminderViewModel.checkEnvironment(localeTag)

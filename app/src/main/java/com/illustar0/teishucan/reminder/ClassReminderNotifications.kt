@@ -17,10 +17,9 @@ import com.illustar0.teishucan.domain.ClassOccurrenceId
 import com.illustar0.teishucan.domain.ClassReminder
 import com.illustar0.teishucan.domain.ClassReminderStage
 import com.illustar0.teishucan.platform.PlatformCapabilities
-import com.illustar0.teishucan.ui.component.classTimeSkeleton
-import com.illustar0.teishucan.ui.component.localizedFormatter
+import com.illustar0.teishucan.platform.platformClassTimeSkeleton
+import com.illustar0.teishucan.platform.platformLocalizedFormatter
 import kotlin.time.Instant
-import kotlinx.datetime.toJavaLocalTime
 
 internal const val ClassReminderChannelId = "class_reminders"
 
@@ -112,8 +111,8 @@ private fun ClassReminder.contentText(localizedContext: Context): String {
     val status = when (stage) {
         ClassReminderStage.Upcoming -> {
             val locale = localizedContext.resources.configuration.locales[0]
-            val startTime = localizedFormatter(classTimeSkeleton(localizedContext), locale)
-                .format(entry.startTime.toJavaLocalTime())
+            val startTime = platformLocalizedFormatter(platformClassTimeSkeleton(localizedContext), locale)
+                .format(entry.startTime)
             localizedContext.getString(R.string.class_reminder_upcoming, startTime)
         }
         ClassReminderStage.Imminent -> localizedContext.getString(R.string.class_reminder_imminent)

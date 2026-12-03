@@ -38,7 +38,6 @@ import com.illustar0.teishucan.domain.CalendarGridDaysPerWeek
 import com.illustar0.teishucan.domain.CalendarGridRows
 import com.illustar0.teishucan.domain.buildCalendarMonthGrid
 import com.illustar0.teishucan.ui.theme.CardSpacing
-import java.time.format.TextStyle
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -145,7 +144,7 @@ fun MonthCalendar(
         Row(modifier = Modifier.fillMaxWidth()) {
             DayOfWeek.entries.forEach { dayOfWeek ->
                 Text(
-                    text = localizedDayName(dayOfWeek, TextStyle.NARROW),
+                    text = localizedDayName(dayOfWeek, DayNameStyle.Narrow),
                     modifier = Modifier.weight(1f),
                     style = MiuixTheme.textStyles.footnote1,
                     fontWeight = FontWeight.Medium,
@@ -281,7 +280,7 @@ private fun CalendarDayCell(
     modifier: Modifier = Modifier,
 ) {
     val scheme = MiuixTheme.colorScheme
-    val dayOfWeekText = localizedDayName(date.dayOfWeek, TextStyle.FULL)
+    val dayOfWeekText = localizedDayName(date.dayOfWeek, DayNameStyle.Full)
     val baseDescription = stringResource(
         R.string.calendar_date_display,
         date.month.number,

@@ -57,6 +57,7 @@ import com.illustar0.teishucan.ui.component.EntryStack
 import com.illustar0.teishucan.ui.component.RefreshContainer
 import com.illustar0.teishucan.ui.component.Timetable
 import com.illustar0.teishucan.ui.component.animation.CalmMotion
+import com.illustar0.teishucan.ui.component.LocalizedFormatter
 import com.illustar0.teishucan.ui.component.liquid.LiquidGlassFloatingToolbar
 import com.illustar0.teishucan.ui.component.rememberLocalizedFormatter
 import com.illustar0.teishucan.ui.theme.BlurredBar
@@ -66,7 +67,6 @@ import com.illustar0.teishucan.ui.theme.LocalIsLiquidGlassEnabled
 import com.illustar0.teishucan.ui.theme.TeishuCanTheme
 import com.illustar0.teishucan.ui.theme.blurSource
 import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
-import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -74,7 +74,6 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.plus
-import kotlinx.datetime.toJavaLocalDate
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
@@ -523,8 +522,8 @@ private fun WeekStepButton(
     }
 }
 
-private fun formatDateRange(start: LocalDate, end: LocalDate, formatter: DateTimeFormatter): String =
-    "${formatter.format(start.toJavaLocalDate())} – ${formatter.format(end.toJavaLocalDate())}"
+private fun formatDateRange(start: LocalDate, end: LocalDate, formatter: LocalizedFormatter): String =
+    "${formatter.format(start)} – ${formatter.format(end)}"
 
 @get:StringRes
 private val TimetableStatus.messageRes: Int?

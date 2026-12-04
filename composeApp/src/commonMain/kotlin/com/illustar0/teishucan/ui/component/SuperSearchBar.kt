@@ -10,13 +10,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
@@ -30,7 +27,6 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -54,30 +50,16 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.offset
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import com.illustar0.teishucan.resources.Res
-import com.illustar0.teishucan.resources.services_search_cancel
-import com.illustar0.teishucan.resources.services_search_clear
-import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.InputField
-import top.yukonga.miuix.kmp.basic.SearchBarDefaults
-import top.yukonga.miuix.kmp.basic.SearchClearButton
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Search
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private const val ExpandDurationMillis = 300
@@ -86,24 +68,6 @@ private const val SurfaceFadeDurationMillis = 200
 private val ExpandedTopGap = 5.dp
 private val CapsuleHorizontalPadding = 12.dp
 private val CapsuleBottomPadding = 6.dp
-
-/** [SearchClearButton] 把清除图形固定画成 20 dp，搜索图标取相同大小。 */
-private val IconGlyphSize = 20.dp
-private val IconOuterPadding = 16.dp
-private val IconInnerPadding = 8.dp
-
-/**
- * [SearchClearButton] 在传入的 modifier 之后才接 clickable，用 padding 留白会落到可点区域之外，
- * 所以只给尺寸、让图形居中：两侧各留 [IconOuterPadding]，整块高度与输入框一致。
- */
-private val ClearButtonSize = DpSize(
-    width = IconOuterPadding + IconGlyphSize + IconOuterPadding,
-    height = SearchBarDefaults.InputFieldMinHeight,
-)
-
-private val CancelStartPadding = 4.dp
-private val CancelEndPadding = 16.dp
-private val CancelVerticalPadding = 8.dp
 
 /** 搜索页展开与收起的状态机；动画结束后调用 [onAnimationComplete] 推进到稳态。 */
 @Immutable
@@ -290,26 +254,11 @@ fun SearchPager(
                 enter = expandHorizontally() + slideInHorizontally(initialOffsetX = { it }),
                 exit = shrinkHorizontally() + slideOutHorizontally(targetOffsetX = { it }),
             ) {
-                Text(
-                    text = stringResource(Res.string.services_search_cancel),
-                    modifier = Modifier
-                        .topInset(searchBarTopPadding)
-                        .clickable(
-                            interactionSource = null,
-                            indication = null,
-                            enabled = status.isExpanded,
-                            role = Role.Button,
-                            onClick = collapseSearch,
-                        )
-                        .padding(
-                            start = CancelStartPadding,
-                            top = CancelVerticalPadding,
-                            end = CancelEndPadding,
-                            bottom = CapsuleBottomPadding + CancelVerticalPadding,
-                        ),
-                    color = MiuixTheme.colorScheme.primary,
-                    fontSize = SearchBarDefaults.InputFieldFontSize,
-                    fontWeight = FontWeight.Bold,
+                SearchCancelButton(
+                    onClick = collapseSearch,
+                    modifier = Modifier.topInset(searchBarTopPadding),
+                    enabled = status.isExpanded,
+                    capsuleBottomPadding = CapsuleBottomPadding,
                 )
             }
         }
@@ -340,7 +289,6 @@ private fun ExpandedSearchField(
     onSearch: () -> Unit,
 ) {
     val focusRequester = remember { FocusRequester() }
-    val clearDescription = stringResource(Res.string.services_search_clear)
 
     InputField(
         query = status.query,
@@ -356,19 +304,7 @@ private fun ExpandedSearchField(
             .focusRequester(focusRequester),
         label = placeholder,
         leadingIcon = { SearchLeadingIcon() },
-        trailingIcon = {
-            CapturedAnimatedVisibility(
-                visible = status.query.isNotEmpty(),
-                enter = fadeIn() + scaleIn(),
-                exit = fadeOut() + scaleOut(),
-            ) {
-                SearchClearButton(
-                    onClick = { onQueryChange("") },
-                    modifier = Modifier.size(ClearButtonSize),
-                    contentDescription = clearDescription,
-                )
-            }
-        },
+        trailingIcon = { SearchClearAction(isVisible = status.query.isNotEmpty(), onClear = { onQueryChange("") }) },
     )
 
     LaunchedEffect(status.shouldExpand) {
@@ -376,18 +312,6 @@ private fun ExpandedSearchField(
             focusRequester.requestFocus()
         }
     }
-}
-
-@Composable
-private fun SearchLeadingIcon() {
-    Icon(
-        painter = rememberSymbolPainter(MiuixIcons.Symbol.Search),
-        contentDescription = null,
-        modifier = Modifier
-            .padding(start = IconOuterPadding, end = IconInnerPadding)
-            .size(IconGlyphSize),
-        tint = MiuixTheme.colorScheme.onSurfaceContainerHigh,
-    )
 }
 
 /** 在布局阶段读取 [inset] 作为顶部留白，避免滚动或动画期间每帧重组调用方。 */

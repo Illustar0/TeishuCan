@@ -54,9 +54,9 @@ import com.illustar0.teishucan.resources.classrooms_building_editor_save
 import com.illustar0.teishucan.resources.classrooms_building_editor_visible_empty
 import com.illustar0.teishucan.resources.classrooms_building_editor_visible_section
 import com.illustar0.teishucan.resources.dialog_cancel
-import com.illustar0.teishucan.resources.ic_building_hide
-import com.illustar0.teishucan.resources.ic_building_show
-import com.illustar0.teishucan.resources.ic_drag_handle
+import com.illustar0.teishucan.resources.ic_lucide_grip_vertical
+import com.illustar0.teishucan.resources.ic_lucide_minus
+import com.illustar0.teishucan.resources.ic_lucide_plus
 import com.illustar0.teishucan.ui.theme.ActionButtonSpacing
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
@@ -439,7 +439,7 @@ private fun VisibleBuildingEditorRow(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = vectorResource(Res.drawable.ic_building_hide),
+                        imageVector = vectorResource(Res.drawable.ic_lucide_minus),
                         contentDescription = stringResource(Res.string.classrooms_building_editor_hide),
                         modifier = Modifier.size(EditorActionIconSize),
                         tint = MiuixTheme.colorScheme.error,
@@ -470,7 +470,7 @@ private fun VisibleBuildingEditorRow(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = vectorResource(Res.drawable.ic_drag_handle),
+                    imageVector = vectorResource(Res.drawable.ic_lucide_grip_vertical),
                     contentDescription = stringResource(Res.string.classrooms_building_editor_drag_handle),
                     modifier = Modifier.size(EditorDragHandleIconSize),
                     tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
@@ -539,7 +539,7 @@ private fun HiddenBuildingEditorRow(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = vectorResource(Res.drawable.ic_building_show),
+                        imageVector = vectorResource(Res.drawable.ic_lucide_plus),
                         contentDescription = stringResource(Res.string.classrooms_building_editor_restore),
                         modifier = Modifier.size(EditorActionIconSize),
                         tint = MiuixTheme.colorScheme.primary,

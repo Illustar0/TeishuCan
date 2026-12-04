@@ -167,7 +167,7 @@ private const val CardBlurRadius = 60f
 private const val LogoBlurRadius = 200f
 private const val TitleBlurRadius = 150f
 
-/** 头部各行开始淡出时的 scrollProgress。越靠下的越早淡出，因为列表先盖住它们。 */
+// 头部各元素开始淡出时的 scrollProgress；越靠下的元素越先被列表遮挡，因此更早开始淡出。
 private const val LogoFadeStart = 0.35f
 private const val TitleFadeStart = 0.20f
 private const val VersionFadeStart = 0.05f

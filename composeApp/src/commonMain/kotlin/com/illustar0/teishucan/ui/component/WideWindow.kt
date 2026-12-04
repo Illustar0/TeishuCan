@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 
-/** Material 窗口尺寸类别里 Expanded 与 Medium 的宽度下限。 */
+// Material 窗口尺寸类别中 Expanded 与 Medium 的最小宽度阈值。
 private val ExpandedMinWidth = 840.dp
 private val MediumMinWidth = 600.dp
 

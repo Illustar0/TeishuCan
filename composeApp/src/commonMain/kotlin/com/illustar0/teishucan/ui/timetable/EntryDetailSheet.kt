@@ -317,7 +317,7 @@ private class BlockOutline(
         )
 }
 
-/** 旧内容在变形的前 20% 时间里淡出，新内容在 15%～45% 的时间里淡入，之后一直清晰。 */
+// 旧内容在变形的前 20% 时间内淡出，新内容在 15%–45% 时间内淡入，此后保持不透明。
 private const val MorphFadeOutEnd = 0.2f
 private const val MorphFadeInStart = 0.15f
 private const val MorphFadeInEnd = 0.45f

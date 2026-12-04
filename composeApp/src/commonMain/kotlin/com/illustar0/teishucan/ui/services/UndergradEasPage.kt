@@ -72,7 +72,7 @@ fun UndergradEasPage(
             contentPadding = innerPadding,
             overscrollEffect = null,
         ) {
-            items(UndergradEasGroups, key = { it.titleRes }) { group ->
+            items(UndergradEasGroups, key = { it.titleRes.key }) { group ->
                 ServiceGroupSection(
                     group = group,
                     openingService = openingService,

@@ -113,7 +113,6 @@ fun ServicesPage(
             }
         },
         popupHost = {
-            MiuixPopupHost()
             SearchPager(
                 status = searchStatus,
                 placeholder = searchPlaceholder,
@@ -133,6 +132,7 @@ fun ServicesPage(
                     )
                 }
             }
+            MiuixPopupHost()
         },
     ) { innerPadding ->
         LazyColumn(

@@ -62,7 +62,7 @@ class AndroidSystemCalendarGateway(
 ) : SystemCalendarGateway {
     override val isSupported: Boolean = true
 
-    /** 记录本进程内已至少发起过一次权限弹窗，用于区分首次未问询与设置里永久拒绝。 */
+    /** `shouldShowRequestPermissionRationale` 在从未请求过与被永久拒绝时均返回 `false`，记录本进程内是否已请求过以区分二者。 */
     @Volatile
     private var hasPromptedOnce = false
 
@@ -323,7 +323,7 @@ private fun deleteTermEvents(resolver: ContentResolver, packageName: String, ter
     return resolver.delete(Events.CONTENT_URI, selection, args)
 }
 
-@Suppress("LongParameterList") // 内部批量构建操作流，所有参数均为单次写入必需的上下文。
+@Suppress("LongParameterList") // 组装 CalendarContract 批量写入操作的私有辅助函数，参数均为单次同步所需字段。
 private suspend fun insertTermLessons(
     resolver: ContentResolver,
     packageName: String,

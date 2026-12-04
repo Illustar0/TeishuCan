@@ -33,7 +33,7 @@ data class ClassReminderPreferences(
     val leadTime: ClassReminderLeadTime = ClassReminderLeadTime.Minutes30,
 )
 
-/** 上课提醒的开关、提前时长，以及用户划掉了提醒、不再为之提醒的那几次课 [dismissed]。 */
+/** 本机持久化的上课提醒设置，[dismissed] 记录用户已划掉、不再提醒的课程场次。 */
 @Serializable
 internal data class SavedClassReminders(
     val isEnabled: Boolean = false,

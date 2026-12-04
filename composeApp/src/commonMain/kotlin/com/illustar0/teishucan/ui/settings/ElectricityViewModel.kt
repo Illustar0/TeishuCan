@@ -149,7 +149,7 @@ class ElectricityViewModel(
         }
     }
 
-    /** 提交充值。在 ViewModel 作用域内运行，页面重建也能拿到结果；只要可能已扣款就刷新余额。 */
+    /** 提交电表充值；充值成功或结果未确认（可能已扣款）时立即刷新电表与校园卡余额。 */
     fun submitRecharge() {
         val meter = editor?.meter ?: return
         val recharge = editor?.recharge ?: return

@@ -103,7 +103,7 @@ import top.yukonga.miuix.kmp.utils.springAnimateToPage
 
 @Serializable
 internal sealed interface Route : NavKey {
-    /** 只在登录期间有意义的页面，不能比登录活得久。 */
+    /** 是否需要登录才能访问；未登录或会话失效时会从返回栈移除。 */
     val requiresSignIn: Boolean
         get() = false
 
@@ -184,11 +184,11 @@ fun TeishuCanApp(
 ) {
     // 返回栈与当前分页都存进 Activity 的保存状态，转屏和进程被回收后都由系统交还。
     val navController = rememberNavController<Route>(Route.Main)
-    // 会话因请求失败而结束，或恢复出的返回栈比登录活得久时，用户可能正停在需要登录的页面上，要让它们离开。
+    // 会话中途失效或恢复状态时已处于未登录态，需清退返回栈中依赖登录的页面。
     LaunchedEffect(navController, isSignedOut) {
         if (isSignedOut) navController.backStack.removeAll { it is Route && it.requiresSignIn }
     }
-    // 记在 NavDisplay 之外：首次冷启动按默认主页打开，Activity 重建后分页器从这里回到原来的分页。
+    // 保存在 NavDisplay 外层：冷启动时打开默认起始页，状态恢复或从子页面返回时留在原标签页。
     var destination by rememberSaveable {
         mutableStateOf(appPreferences.startDestination.toAppDestination(isSignedOut))
     }
@@ -314,7 +314,7 @@ fun TeishuCanApp(
     }
 }
 
-/** 优先于 NavDisplay 的处理器，页面不跟手，只在松手时返回。 */
+/** 关闭预测性返回时覆盖 [NavDisplay] 的手势处理：滑动期间页面不跟手，仅在手势确认返回时出栈。 */
 @Composable
 private fun CommitOnlyBackHandler(enabled: Boolean, onCommit: () -> Unit) {
     PredictiveBackHandler(
@@ -343,7 +343,7 @@ private fun MainScreen(
     val account by accountViewModel.account.collectAsStateWithLifecycle()
     val signedIn = account as? AccountState.SignedIn
     val onLoginClick = accountViewModel::startLogin
-    // 用状态保存：页数会先于 Scaffold 子组合分页内容而变化，内容捕获的列表届时会比页数短。
+    // 用 State 持有最新分页列表，确保 LaunchedEffect 与 Pager 回调在登录态切换时始终读取最新列表，避免越界。
     val destinations by rememberUpdatedState(
         if (signedIn == null) SignedOutDestinations else AppDestination.entries,
     )
@@ -357,7 +357,7 @@ private fun MainScreen(
             .collect { recordDestination(it) }
     }
     val coroutineScope = rememberCoroutineScope()
-    // 分页器要到本次组合之后的布局阶段才会落到变短列表中的页面。
+    // 退出登录导致分页减少时，pagerState.targetPage 要到布局阶段才会收敛到新范围内，组合阶段需先截断防越界。
     val selectedDestination = destinations[pagerState.targetPage.coerceAtMost(destinations.lastIndex)]
     var isServiceSearchActive by remember { mutableStateOf(false) }
     val isPagerSwipeEnabled = !(selectedDestination == AppDestination.Services && isServiceSearchActive)

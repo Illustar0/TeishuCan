@@ -7,9 +7,9 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
 /**
- * 一次登录的全部存档。账号与密码也在其中：令牌失效时要靠它们静默重新登录。
+ * 一次登录的完整存档。包含账号与密码，供令牌失效时静默重新登录。
  *
- * [profileRefreshVersion] 是写下 [profile] 的那次查询开始的顺序，只在进程内有意义，所以不落盘，从磁盘读回时为 0。
+ * [profileRefreshVersion] 记录拉取 [profile] 时的请求序号，仅在当前进程内防止旧响应覆盖新结果，不写入本地文件，读取时默认为 `0`。
  */
 @Serializable
 data class StoredSession(

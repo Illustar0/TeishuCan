@@ -119,7 +119,7 @@ sealed interface MeterOptionsState {
     data class Loaded(val options: List<MeterOption>) : MeterOptionsState
 }
 
-/** 按从入口页向内的顺序声明，声明顺序决定切页滑动的方向。 */
+/** 按从外层到内层的层级顺序声明，供页面切换动画根据 `ordinal` 判断前进或返回方向。 */
 enum class MeterSheetPage { Detail, Recharge, Form, LocationPicker }
 
 sealed interface RechargeStatus {
@@ -175,7 +175,7 @@ class MeterRecharge {
             status != RechargeStatus.Submitting
 }
 
-/** 查看、编辑或充值 [editor] 里的电表；[editor] 为 null 时弹层关闭。 */
+/** 新增、查看、编辑或充值电表的弹层；[editor] 为 `null` 时关闭。 */
 @Composable
 fun MeterEditorSheet(
     editor: MeterEditorState?,

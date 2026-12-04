@@ -6,7 +6,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.ui.unit.IntOffset
 import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
 
-/** 不在分页器里、但要像翻页一样滑动的内容所用的 [PagerNavigationSpringSpec]。 */
+/** 与 [PagerNavigationSpringSpec] 阻尼和刚度一致的位移弹簧，供弹层内翻页等水平滑动转场使用。 */
 val PageSlideSpec: SpringSpec<IntOffset> = spring(
     dampingRatio = PagerNavigationSpringSpec.dampingRatio,
     stiffness = PagerNavigationSpringSpec.stiffness,

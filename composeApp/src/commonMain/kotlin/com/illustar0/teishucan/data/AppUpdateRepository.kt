@@ -100,9 +100,9 @@ internal data class UpdateCheckCache(
 )
 
 /**
- * 负责拉取 `latest.json` 更新清单、维护已发现的新版本缓存、在应用进入前台时按周期自动检查，以及按 ABI 流式下载和校验安装包。
+ * 拉取 `latest.json` 更新清单、缓存已发现的新版本、在前台按周期自动检查，并按 ABI 流式下载与校验安装包。
  *
- * 检查与下载任务均运行在应用级 [scope] 中，进出页面不会中断在途请求或丢失已知更新状态。
+ * 检查与下载均运行在应用级 [scope] 中，进出页面不会中断正在执行的请求或丢失更新状态。
  */
 @SingleIn(AppScope::class)
 class AppUpdateRepository internal constructor(
@@ -210,7 +210,7 @@ class AppUpdateRepository internal constructor(
         }
     }
 
-    /** 拉取并核对最新正式版清单；已有在途检查时直接复用同一请求。 */
+    /** 拉取并核对最新版本清单；若已有检查正在执行，则直接复用该请求。 */
     suspend fun checkForUpdate(): AppRelease? {
         val deferred = checkMutex.withLock {
             inFlightCheck?.takeIf { it.isActive } ?: scope.async {

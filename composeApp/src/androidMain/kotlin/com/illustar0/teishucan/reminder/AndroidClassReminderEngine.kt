@@ -121,7 +121,7 @@ class AndroidClassReminderEngine(private val context: Context) : ClassReminderEn
     }
 }
 
-// 这些常量会内联进代码，只有系统支持这项设置时才会缺少它、走到这里。
+// Action 字符串常量在编译期已内联；LiveUpdates（API 36+）与 ExactAlarms（API 31+）仅在对应版本缺失权限时才会进入此分支。
 @SuppressLint("InlinedApi")
 private fun ClassReminderAccess.settingsIntent(context: Context): Intent = when (this) {
     ClassReminderAccess.Notifications -> notificationSettingsIntent(context)

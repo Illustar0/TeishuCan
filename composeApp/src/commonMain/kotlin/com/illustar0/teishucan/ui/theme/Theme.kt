@@ -53,7 +53,7 @@ fun TeishuCanTheme(
     isDark: Boolean,
     content: @Composable () -> Unit,
 ) {
-    // keyColor 为 null 时 Miuix 会忽略 paletteStyle 和 colorSpec，所以用强调色作种子。
+    // keyColor 为 null 时 Miuix 会忽略 paletteStyle 和 colorSpec，因此开启壁纸取色时也显式读取系统壁纸主色传入。
     val keyColor = if (settings.usesWallpaperColor(PlatformCapabilities.isWallpaperColorSupported)) {
         platformWallpaperSeedColor()
     } else {

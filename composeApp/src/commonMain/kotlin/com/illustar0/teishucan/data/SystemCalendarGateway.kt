@@ -17,9 +17,7 @@ enum class CalendarAccessState {
 
 class CalendarSyncException(cause: Throwable) : Exception(cause)
 
-/**
- * 系统原生日历读写接缝：统一封装权限探测、授权弹窗、设置页跳转、可写日历枚举与按学期幂等同步。
- */
+/** 访问系统日历的平台接口，提供日历权限管理与按学期的课程日程幂等同步。 */
 interface SystemCalendarGateway {
     val isSupported: Boolean
 

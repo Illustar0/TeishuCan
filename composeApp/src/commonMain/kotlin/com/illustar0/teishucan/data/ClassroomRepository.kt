@@ -85,10 +85,8 @@ internal sealed interface ClassroomRequestKey {
 }
 
 /**
- * 教室目录与占用数据的仓库。
- *
- * 目录和最近查过的全天数据存进 [SnapshotStore]，12 小时内有效；
- * 勾了教室类型、楼层或座位数的查询走内存 [LruCache]，不落盘。
+ * 管理教室目录与每日占用数据：目录和最近查过的全天数据存入 [SnapshotStore]（12 小时内有效）；
+ * 按教室类型、楼层或座位数筛选的查询仅缓存在内存 [LruCache] 中，不写入本地文件。
  */
 @OptIn(ExperimentalAtomicApi::class)
 @SingleIn(AppScope::class)
@@ -108,7 +106,7 @@ class ClassroomRepository(
     private val remoteCache = LruCache<ClassroomRemoteQueryKey, ClassroomDaySnapshot>(MaxRemoteQueryCacheEntries)
     private val remoteCacheVersionFlow = MutableStateFlow(0L)
 
-    /** 限制同时在飞的分页请求数，切日期重拉时新旧请求短暂重叠也不会冲垮教务接口。 */
+    /** 限制并发分页请求数，避免切换日期重新拉取时新旧请求短暂重叠压垮教务接口。 */
     private val pageConcurrencyLimiter = Semaphore(ClassroomFetchOptions.DEFAULT_CONCURRENCY)
 
     val snapshot: StateFlow<ClassroomCacheSnapshot> = cache.value

@@ -101,8 +101,8 @@ class CampusRefresher(
 }
 
 /**
- * 单个数据域的刷新。手动刷新直接调用 [refresh]；自动刷新经 [refreshIfStale] 只在过期时进行，
- * 并持有独立的在途任务句柄，某个后端变慢或失败时不会阻塞其他数据域在下次回到前台时立即刷新。
+ * 单个数据域的刷新任务。手动刷新直接调用 [refresh]；自动刷新通过 [refreshIfStale] 仅在数据过期时触发，
+ * 并独立跟踪正在执行的刷新协程，避免某个后端变慢或失败时阻塞其他数据域在下次回到前台时刷新。
  */
 internal class RefreshSource(
     private val maxAge: Duration,

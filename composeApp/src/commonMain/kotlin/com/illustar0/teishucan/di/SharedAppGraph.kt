@@ -39,7 +39,7 @@ fun interface OpenSourceLibrariesJsonLoader {
     suspend fun load(): String
 }
 
-/** 汇总进程常驻后台协调器的启动入口，使各平台宿主共用同一套启动顺序。 */
+/** 统一启动应用级后台任务，确保各平台按同一顺序初始化。 */
 @SingleIn(AppScope::class)
 @Inject
 class AppBootstrap(

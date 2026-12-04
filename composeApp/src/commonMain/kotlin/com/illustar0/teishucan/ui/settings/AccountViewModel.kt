@@ -240,7 +240,7 @@ class AccountViewModel(
     }
 
     override fun onCleared() {
-        // 尝试活不过持有它的界面，界面销毁时服务端那次未完成的登录也不该留下。
+        // ZzuSession 为应用级单例，ViewModel 销毁时需主动清理其中未完成的登录状态。
         session.abandonLogin()
     }
 

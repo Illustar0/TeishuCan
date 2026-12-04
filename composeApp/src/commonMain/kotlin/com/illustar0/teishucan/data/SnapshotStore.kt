@@ -60,9 +60,9 @@ internal class SnapshotStore<T>(
     private val refreshVersions = AtomicLong(0L)
 
     /**
-     * 刷新写入要达到的最低顺序：最近一次写下数据、[expire] 或 [clear] 时的顺序。
+     * 允许刷新写入的最低序号：随成功写入、[expire] 或 [clear] 单调递增。
      *
-     * 只能留在内存里：DataStore 每次更新都从文件重新解码当前值，不落盘的字段在那里读不到。
+     * 只能留在内存里：DataStore 每次更新都从文件重新解码当前值，未序列化的字段在那里读不到。
      */
     private val acceptedVersion = AtomicLong(0L)
 
@@ -130,7 +130,7 @@ internal class SnapshotStore<T>(
         }
     }
 
-    /** 清空保存的快照，并作废调用之前已在途的刷新写入。 */
+    /** 清空已保存的快照，并使此前发起的刷新无法再写入结果。 */
     suspend fun clear() {
         acceptVersion(nextRefreshVersion())
         store.update { null }

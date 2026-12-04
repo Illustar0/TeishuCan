@@ -148,7 +148,7 @@ internal fun LocalDate.toClassroomPageIndex(): Int =
 internal fun classroomDateAtPage(page: Int): LocalDate =
     ClassroomPagerBaseDate.plus(page.coerceIn(0, TotalClassroomPagerDays - 1), DateTimeUnit.DAY)
 
-/** 跨多天跳转时先落位到紧邻目标的一页再弹簧滑入，兼顾方向感与避免滚过中间页。 */
+/** 跨多天跳转时返回紧邻 [targetPage] 的过渡页码，供分页器先跳到该页再滑入目标页，避免滚过中间各天。 */
 internal fun intermediatePageForJump(currentPage: Int, targetPage: Int): Int? = when {
     targetPage - currentPage > 1 -> targetPage - 1
     currentPage - targetPage > 1 -> targetPage + 1
@@ -156,8 +156,8 @@ internal fun intermediatePageForJump(currentPage: Int, targetPage: Int): Int? = 
 }
 
 /**
- * 管理空闲教室按日分页器的单向驱动：手势与步进直接操作 [pagerState]，
- * 日历选择器等外部切日通过 [jumpTo] 显式触发，避免异步状态回传打断连续滑动。
+ * 控制空闲教室的日期分页器：左右滑动与前后翻天直接操作 [pagerState]，
+ * 日历选日等跨天跳转通过 [jumpTo] 触发，不依赖外部状态反向驱动页码，避免异步更新打断连续滑动。
  */
 @Stable
 internal class ClassroomDatePagerController(
@@ -222,7 +222,7 @@ internal fun rememberClassroomDatePagerController(initialDate: LocalDate): Class
     }
 }
 
-/** 空闲教室主视图：底部为按日横滑的教室列表，上方悬浮日期切换栏与筛选胶囊。 */
+/** 空闲教室主视图：下层为按日水平滑动的教室列表，上层悬浮日期切换栏与筛选条件胶囊。 */
 @Composable
 internal fun ClassroomBrowser(
     state: AvailableClassroomsState,
@@ -252,7 +252,7 @@ internal fun ClassroomBrowser(
     )
     val currentOnDateSelect by rememberUpdatedState(onDateSelect)
 
-    // 仅在翻页落定后单向回写日期，避免拖拽半途弹回或异步状态回传抢断连续滑动。
+    // 仅在页面完全停稳后通知外部更新日期，并忽略 jumpTo 途经的过渡页，避免拖拽未完成就触发加载。
     LaunchedEffect(pagerController) {
         snapshotFlow { pagerState.settledPage }
             .distinctUntilChanged()

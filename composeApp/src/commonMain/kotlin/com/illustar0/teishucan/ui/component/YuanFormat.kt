@@ -9,7 +9,7 @@ private const val MaxRechargeFractionDigits = 2
 private const val GroupingSize = 3
 private const val HalfDigit = '5'
 
-/** 只保留不带前导 0 的数字，最多 [maxDigits] 位。 */
+/** 仅接受无前导 0 的正整数输入（单独输入 `0` 时清空），最多保留 [maxDigits] 位数字。 */
 fun positiveIntInput(maxDigits: Int): InputTransformation = InputTransformation.byValue { _, proposed ->
     proposed.filter { it in '0'..'9' }
         .dropWhile { it == '0' }

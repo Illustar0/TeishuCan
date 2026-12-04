@@ -66,10 +66,10 @@ import kotlinx.datetime.todayIn
 
 private val StateStopTimeout = 5.seconds
 
-/** 围绕当前选中日期预投影的相邻半径，让跟手左右滑和快甩切日时已缓存邻页零闪烁。 */
+/** 除当前选中日期外，同时提前计算页面状态的前后相邻天数，使左右滑动切换日期时已缓存的相邻页可直接显示。 */
 internal const val AdjacentProjectedDaysRadius = 2
 
-/** 后台最多同时保活的联网日期加载数，兼顾 A↔B 往返不打断与狂滑时不堵死教务并发限流器。 */
+/** 最多同时进行的教室数据网络请求数：在相邻日期间往返切换时不中断已有请求，同时避免连续翻页占满教务接口并发配额。 */
 internal const val MaxConcurrentClassroomLoads = 3
 
 /** 加载状态表保留的总条目上限；超出时按插入顺序清理非当前且已结束的旧记录，避免长期浏览持续累积。 */
@@ -119,7 +119,7 @@ data class AvailableClassroomsState(
     val lastUpdatedAt: Instant?
         get() = selectedDay.lastUpdatedAt
 
-    /** 返回 [date] 的页面状态；未命中投影表时返回对应生效筛选条件的加载占位态。 */
+    /** 返回 [date] 对应的页面状态；若 [dayPages] 中尚未生成，则返回套用当日有效筛选条件后的默认加载状态。 */
     fun pageFor(date: LocalDate): ClassroomDayPageState = dayPages[date] ?: ClassroomDayPageState(
         date = date,
         effectiveFilter = rawFilter.effectiveFor(isToday = date == today),
@@ -165,8 +165,8 @@ internal data class DayProjectionContext(
 )
 
 /**
- * 协调多天教室数据的并发加载：滑离正在加载的日期时不打断其拉取，
- * 同一请求键自动去重复用，联网在飞数超出 [maxConcurrentLoads] 时按 LRU 淘汰最老的非当前任务。
+ * 管理多日教室数据的并发加载：离开正在加载的日期时不中断请求，相同请求直接复用；
+ * 并发网络请求超出 [maxConcurrentLoads] 时，取消最早发起且非当前浏览日期的任务。
  */
 internal class ClassroomLoadCoordinator(
     private val maxConcurrentLoads: Int = MaxConcurrentClassroomLoads,
@@ -192,7 +192,7 @@ internal class ClassroomLoadCoordinator(
 
     val loads: StateFlow<Map<ClassroomRequestKey, ActiveLoad>> = loadsFlow.asStateFlow()
 
-    /** 提交一次按日加载；若同键已有活跃任务且未要求 [force]，直接复用而不重复发请求。 */
+    /** 请求加载 [date] 在 [filter] 下的教室数据；若相同请求仍在进行且 [force] 为 `false`，则直接复用现有任务。 */
     fun enqueue(
         scope: CoroutineScope,
         date: LocalDate,
@@ -206,7 +206,7 @@ internal class ClassroomLoadCoordinator(
         lock.withLock {
             val existing = inFlight[key]
             if (!force && existing != null && existing.job.isActive) {
-                // 移到链表尾部，刷新最近活跃顺序，避免滑回后被 LRU 误淘汰。
+                // 重新插入以移至 LinkedHashMap 尾部，更新最近访问顺序，避免切回该日期后仍被优先淘汰。
                 inFlight.remove(key)
                 inFlight[key] = existing
                 return
@@ -216,7 +216,7 @@ internal class ClassroomLoadCoordinator(
                 jobToCancel = existing.job
             }
             val generation = ++nextGeneration
-            // LAZY 注册后再锁外启动，即使调度器同线程立即执行，也能先看到当前代数占位。
+            // 先以 LAZY 模式写入 inFlight 再在锁外启动，确保立即执行的调度器也能读到已注册的任务记录。
             val job = scope.launch(start = CoroutineStart.LAZY) {
                 runLoad(
                     key = key,
@@ -482,7 +482,7 @@ class AvailableClassroomsViewModel(
         queryInputFlow.update { it.copy(refreshNonce = it.refreshNonce + 1) }
     }
 
-    /** 切日期时保留最近在飞的加载任务不被打断，退出登录时由外层取消整个作用域统一收尾。 */
+    /** 登录期间监听查询条件并提交加载任务：切换日期时不取消未完成的请求，退出登录时随当前协程作用域一并取消。 */
     private suspend fun runSignedIn() = coroutineScope {
         val savedCampusId = preferences.preferences.first().lastClassroomCampusId
         if (savedCampusId != null && queryInputFlow.value.filter.campusId == null) {

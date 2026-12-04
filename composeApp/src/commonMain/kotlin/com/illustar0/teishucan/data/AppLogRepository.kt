@@ -157,9 +157,7 @@ class FileLogWriter internal constructor(
     }
 }
 
-/**
- * 基于 Kermit `kermit-io` 的 [RollingFileLogWriter] 管理本地调试日志开关、关闭时清理、闪退堆栈同步落盘与分片合并导出。
- */
+/** 管理本地调试日志的启停与清理、崩溃堆栈同步写入，以及滚动日志合并导出。 */
 @OptIn(ExperimentalAtomicApi::class)
 @SingleIn(AppScope::class)
 class AppLogRepository internal constructor(

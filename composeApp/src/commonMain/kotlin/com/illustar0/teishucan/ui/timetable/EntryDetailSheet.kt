@@ -90,12 +90,10 @@ private val FrontBadgeCornerRadius = 6.dp
 private val FrontBadgePadding = PaddingValues(horizontal = 6.dp, vertical = 1.dp)
 
 /**
- * 课表上 [stack] 那一格的详情，[stack] 为 null 时关闭。
+ * 课表课程详情弹层，展示 [stack] 中的课程信息；[stack] 为 `null` 时关闭。
  *
- * 没有冲突时列出这门课的地点、时间和老师。有冲突时只展开一门，其余每门折叠成一行：
- * 起初展开点中的那门，点哪一行就改为展开哪门。
- * 叠在课表最上层的那门标为置顶。点别的课的图钉，会把那门课置顶；点亮着的图钉，会把置顶依次换给下一门课。
- * 选择由 [onPutInFront] 保存，课表随之改变叠放。
+ * 单门课程直接展示详情；多门冲突课程同时只展开一门（初始为点中的课程），其余折叠为摘要行，点击即可切换展开项。
+ * 点击非置顶课程的图钉将其置顶，点击已置顶课程的图钉则按顺序轮转给下一门，并通过 [onPutInFront] 通知外部。
  */
 @Composable
 internal fun EntryDetailSheet(

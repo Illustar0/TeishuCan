@@ -102,7 +102,7 @@ private val SheetSectionMargin = PaddingValues(horizontal = 16.dp, vertical = 8.
 private val ColorDotSize = 10.dp
 private val ColorDotSpacing = 6.dp
 
-/** 按从主面板向内的顺序声明，声明顺序决定 [pageSlide] 切页方向。 */
+/** 按从外层到内层的层级顺序声明，供 [pageSlide] 根据 `ordinal` 判断前进或返回方向。 */
 internal enum class ExportSheetPage { Main, CustomCalendar }
 
 @Immutable

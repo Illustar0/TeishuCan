@@ -55,9 +55,9 @@ import com.illustar0.teishucan.domain.AppPreferences
 import com.illustar0.teishucan.domain.AppRelease
 import com.illustar0.teishucan.domain.UpdateDownload
 import com.illustar0.teishucan.domain.isHttpsUrl
+import com.illustar0.teishucan.platform.GeneratedAppBuildInfo
 import com.illustar0.teishucan.platform.PlatformAppIcon
 import com.illustar0.teishucan.platform.ToastLength
-import com.illustar0.teishucan.platform.currentPlatformAppBuildInfo
 import com.illustar0.teishucan.platform.rememberPlatformToastPresenter
 import com.illustar0.teishucan.resources.Res
 import com.illustar0.teishucan.resources.about_update_apk_unavailable
@@ -681,9 +681,12 @@ private fun AboutHeader(
             fontWeight = FontWeight.Bold,
             style = MiuixTheme.textStyles.title1,
         )
-        val buildInfo = remember { currentPlatformAppBuildInfo() }
         Text(
-            text = stringResource(Res.string.settings_about_version, buildInfo.versionName, buildInfo.versionCode),
+            text = stringResource(
+                Res.string.settings_about_version,
+                GeneratedAppBuildInfo.VERSION_NAME,
+                GeneratedAppBuildInfo.VERSION_CODE,
+            ),
             modifier = Modifier
                 .fillMaxWidth()
                 .fadeOutOnScroll(scrollProgress, start = VersionFadeStart),

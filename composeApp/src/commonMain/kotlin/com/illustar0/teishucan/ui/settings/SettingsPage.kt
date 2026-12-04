@@ -68,7 +68,7 @@ import com.illustar0.teishucan.domain.StudentProfile
 import com.illustar0.teishucan.domain.ThemeMode
 import com.illustar0.teishucan.domain.ThemeSettings
 import com.illustar0.teishucan.domain.isValidCustomProxyUrl
-import com.illustar0.teishucan.platform.currentPlatformAppBuildInfo
+import com.illustar0.teishucan.platform.GeneratedAppBuildInfo
 import com.illustar0.teishucan.resources.Res
 import com.illustar0.teishucan.resources.clear_cache_confirm
 import com.illustar0.teishucan.resources.clear_cache_summary
@@ -297,7 +297,7 @@ fun SettingsPage(
     var isLogoutVisible by remember { mutableStateOf(false) }
     var isClearCacheVisible by remember { mutableStateOf(false) }
     var isCustomProxyDialogVisible by remember { mutableStateOf(false) }
-    val displayVersion = remember { currentPlatformAppBuildInfo().versionName.substringBefore('+') }
+    val displayVersion = GeneratedAppBuildInfo.VERSION_NAME.substringBefore('+')
 
     Scaffold(
         topBar = {

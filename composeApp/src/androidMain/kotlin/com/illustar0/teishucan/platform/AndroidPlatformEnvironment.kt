@@ -18,11 +18,6 @@ import okio.Path.Companion.toPath
 @ContributesBinding(AppScope::class)
 @Inject
 class AndroidPlatformEnvironment(private val context: Context) : PlatformEnvironment {
-    override val buildInfo: AppBuildInfo = AppBuildInfo(
-        versionName = GeneratedAppBuildInfo.VERSION_NAME,
-        versionCode = GeneratedAppBuildInfo.VERSION_CODE,
-    )
-
     override val storagePaths: StoragePaths = StoragePaths(
         datastoreDir = context.filesDir.absolutePath.toPath() / DataStoreSubdirName,
         cacheDir = context.cacheDir.absolutePath.toPath(),
@@ -37,8 +32,8 @@ class AndroidPlatformEnvironment(private val context: Context) : PlatformEnviron
     }
 
     override fun diagnosticHeader(): DiagnosticHeader = DiagnosticHeader(
-        versionName = buildInfo.versionName,
-        versionCode = buildInfo.versionCode,
+        versionName = GeneratedAppBuildInfo.VERSION_NAME,
+        versionCode = GeneratedAppBuildInfo.VERSION_CODE,
         osSummary = "Android ${Build.VERSION.RELEASE.orEmpty()} (SDK ${Build.VERSION.SDK_INT})",
         device = "${Build.MANUFACTURER} ${Build.MODEL}".trim(),
         supportedAbis = Build.SUPPORTED_ABIS.toList(),

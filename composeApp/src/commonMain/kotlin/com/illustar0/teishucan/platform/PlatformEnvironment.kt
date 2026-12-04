@@ -4,19 +4,13 @@ import com.illustar0.teishucan.data.DiagnosticHeader
 import okio.FileSystem
 import okio.Path
 
-data class AppBuildInfo(
-    val versionName: String,
-    val versionCode: Int,
-)
-
 data class StoragePaths(
     val datastoreDir: Path,
     val cacheDir: Path,
 )
 
-/** 隔离宿主系统的目录规范、版本元信息、设备指纹与未捕获崩溃挂钩。 */
+/** 隔离宿主系统的目录规范、设备指纹与未捕获崩溃挂钩。 */
 interface PlatformEnvironment {
-    val buildInfo: AppBuildInfo
     val storagePaths: StoragePaths
     val fileSystem: FileSystem
 

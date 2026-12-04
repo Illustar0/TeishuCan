@@ -18,6 +18,7 @@ import com.illustar0.teishucan.domain.isUpdateEligible
 import com.illustar0.teishucan.domain.isValidSha256Hex
 import com.illustar0.teishucan.domain.resolveGithubUrl
 import com.illustar0.teishucan.domain.selectAssetForAbis
+import com.illustar0.teishucan.platform.GeneratedAppBuildInfo
 import com.illustar0.teishucan.platform.InvalidUpdateApkException
 import com.illustar0.teishucan.platform.PlatformEnvironment
 import com.illustar0.teishucan.platform.UpdateInstaller
@@ -138,8 +139,8 @@ class AppUpdateRepository internal constructor(
         updatesDir = environment.storagePaths.cacheDir / UpdateCacheDirectoryName,
         fileSystem = environment.fileSystem,
         supportedAbis = { installer.supportedAbis },
-        installedVersion = { environment.buildInfo.versionName },
-        installedVersionCode = { environment.buildInfo.versionCode },
+        installedVersion = { GeneratedAppBuildInfo.VERSION_NAME },
+        installedVersionCode = { GeneratedAppBuildInfo.VERSION_CODE },
         verifyApkArchive = installer::verifyArchive,
         scope = scope,
         ioDispatcher = ioDispatcher,

@@ -32,8 +32,6 @@ private val IosAbis = listOf("arm64")
 @ContributesBinding(AppScope::class)
 @Inject
 class IosPlatformEnvironment : PlatformEnvironment {
-    override val buildInfo: AppBuildInfo = currentPlatformAppBuildInfo()
-
     /** 偏好与快照放在 Application Support，不会像 Caches 那样被系统在空间不足时清掉。 */
     override val storagePaths: StoragePaths = StoragePaths(
         datastoreDir = userDirectory(NSApplicationSupportDirectory) / DataStoreSubdirName,
@@ -51,8 +49,8 @@ class IosPlatformEnvironment : PlatformEnvironment {
     override fun diagnosticHeader(): DiagnosticHeader {
         val device = UIDevice.currentDevice
         return DiagnosticHeader(
-            versionName = buildInfo.versionName,
-            versionCode = buildInfo.versionCode,
+            versionName = GeneratedAppBuildInfo.VERSION_NAME,
+            versionCode = GeneratedAppBuildInfo.VERSION_CODE,
             osSummary = "${device.systemName} ${device.systemVersion}",
             device = hardwareModel(),
             supportedAbis = IosAbis,

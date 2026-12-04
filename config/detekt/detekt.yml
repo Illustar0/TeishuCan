@@ -1,4 +1,4 @@
-# 只写与 detekt 默认配置不同的部分，Compose 相关的取值参考 https://detekt.dev/docs/introduction/compose
+# 内置规则的 Compose 适配参考 https://detekt.dev/docs/introduction/compose，Compose 规则集来自 io.nlopez.compose.rules:detekt。
 
 complexity:
   # 布局树天然又长又多分支，参数则来自状态提升，这三条只约束非 Composable 函数。
@@ -16,7 +16,7 @@ complexity:
     ignoreAnnotatedFunctions: ['Preview']
 
 exceptions:
-  # 仓库和 ViewModel 是失败边界，要把各种异常收敛成界面反馈，并先重新抛出 CancellationException。
+  # 仓库与 ViewModel 需统一兜底异常并转为界面错误提示（CancellationException 会先行重抛）。
   TooGenericExceptionCaught:
     active: false
 
@@ -30,7 +30,6 @@ style:
   MagicNumber:
     ignoreAnnotated: ['Preview']
     ignoreEnums: true
-  # 卫语句有助于展平嵌套，不计入次数。
   ReturnCount:
     excludeGuardClauses: true
   ThrowsCount:
@@ -74,7 +73,7 @@ Compose:
     active: true
   ModifierComposed:
     active: true
-  # 整页、弹层和几个专用小组件目前都没有调用方需要 modifier，等真正需要时再加。
+  # 页面、弹层与业务专用组件无需一律暴露 Modifier，仅通用组件按需声明。
   ModifierMissing:
     active: false
   ModifierNaming:

@@ -65,17 +65,6 @@ fun resolveBuildingsForCampus(
     return ResolvedClassroomBuildings(visible = visible, hidden = hidden)
 }
 
-/** 仅当目录已加载、当前校区存在楼栋且这些楼栋全部被隐藏时返回 true。 */
-fun isAllCampusBuildingsHidden(
-    catalog: ClassroomCatalogData?,
-    campusId: Long?,
-    layout: ClassroomBuildingLayout,
-): Boolean {
-    if (catalog == null) return false
-    val scoped = catalog.buildingsInCampus(campusId)
-    return scoped.isNotEmpty() && scoped.all { it.id in layout.hiddenIds }
-}
-
 /**
  * 根据目录、筛选条件与用户楼栋布局，计算普通列表、搜索和服务端请求共用的楼栋查询范围。
  */

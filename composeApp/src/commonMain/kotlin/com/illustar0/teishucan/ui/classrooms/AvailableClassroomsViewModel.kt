@@ -32,7 +32,6 @@ import com.illustar0.teishucan.domain.effectiveUnits
 import com.illustar0.teishucan.domain.filterClassrooms
 import com.illustar0.teishucan.domain.forServerQuery
 import com.illustar0.teishucan.domain.groupClassroomsByBuilding
-import com.illustar0.teishucan.domain.isAllCampusBuildingsHidden
 import com.illustar0.teishucan.domain.resolveBuildingQueryScope
 import com.illustar0.teishucan.domain.searchClassroomsByBuilding
 import com.illustar0.teishucan.ui.component.FailureToasts
@@ -136,11 +135,8 @@ data class AvailableClassroomsState(
     fun pageFor(date: LocalDate): ClassroomDayPageState = dayPages[date] ?: ClassroomDayPageState(
         date = date,
         effectiveFilter = rawFilter.effectiveFor(isToday = date == today),
-        isAllBuildingsHidden = isAllCampusBuildingsHidden(
-            catalog = catalog,
-            campusId = rawFilter.campusId,
-            layout = buildingLayout,
-        ),
+        isAllBuildingsHidden = resolveBuildingQueryScope(catalog, rawFilter, buildingLayout) ==
+            ClassroomBuildingQueryScope.Empty,
     )
 }
 
@@ -649,11 +645,7 @@ internal fun projectClassroomDayPages(
         filter = context.rawFilter,
         layout = context.buildingLayout,
     )
-    val isAllBuildingsHidden = isAllCampusBuildingsHidden(
-        catalog = context.catalog,
-        campusId = context.rawFilter.campusId,
-        layout = context.buildingLayout,
-    )
+    val isAllBuildingsHidden = buildingScope == ClassroomBuildingQueryScope.Empty
     val buildingProjection = ClassroomBuildingProjection(
         scope = buildingScope,
         orderedIds = context.buildingLayout.orderedIds,
@@ -679,7 +671,6 @@ internal fun projectClassroomDayPages(
                     date = date,
                     effectiveFilter = effectiveFilter,
                     buildingProjection = buildingProjection,
-                    isAllBuildingsHidden = isAllBuildingsHidden,
                     matchingLoad = matchingLoad,
                     daySnapshot = daySnapshot,
                 ),
@@ -692,7 +683,6 @@ private data class ProjectedDayInputs(
     val date: LocalDate,
     val effectiveFilter: ClassroomFilter,
     val buildingProjection: ClassroomBuildingProjection,
-    val isAllBuildingsHidden: Boolean,
     val matchingLoad: ActiveLoad?,
     val daySnapshot: ClassroomDaySnapshot?,
 )
@@ -703,7 +693,8 @@ private fun projectClassroomDayPage(
 ): ClassroomDayPageState {
     val isRefreshing = inputs.matchingLoad is ActiveLoad.Loading
     val progress = (inputs.matchingLoad as? ActiveLoad.Loading)?.progress
-    val filtered = if (isRefreshing || inputs.isAllBuildingsHidden) {
+    val isAllBuildingsHidden = inputs.buildingProjection.scope == ClassroomBuildingQueryScope.Empty
+    val filtered = if (isRefreshing || isAllBuildingsHidden) {
         emptyList()
     } else {
         inputs.daySnapshot?.let { day ->
@@ -723,7 +714,7 @@ private fun projectClassroomDayPage(
     val groups = if (filtered.isEmpty()) emptyList() else groupClassroomsByBuilding(filtered)
     val status = when {
         isRefreshing -> ClassroomBrowserStatus.Loading
-        inputs.isAllBuildingsHidden -> ClassroomBrowserStatus.Empty
+        isAllBuildingsHidden -> ClassroomBrowserStatus.Empty
         inputs.daySnapshot == null && inputs.matchingLoad is ActiveLoad.Failed -> ClassroomBrowserStatus.Failed
         inputs.daySnapshot == null -> ClassroomBrowserStatus.Loading
         filtered.isEmpty() -> ClassroomBrowserStatus.Empty
@@ -735,7 +726,7 @@ private fun projectClassroomDayPage(
         filteredRooms = filtered,
         groups = groups,
         status = status,
-        isAllBuildingsHidden = inputs.isAllBuildingsHidden,
+        isAllBuildingsHidden = isAllBuildingsHidden,
         isRefreshing = isRefreshing,
         loadProgress = progress,
         lastUpdatedAt = inputs.daySnapshot?.fetchedAt,

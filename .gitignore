@@ -12,7 +12,5 @@
 .externalNativeBuild
 .cxx
 local.properties
-
-# iOS
 /iosApp/build
 xcuserdata/

@@ -32,6 +32,7 @@ import com.illustar0.teishucan.resources.navigate_back
 import com.illustar0.teishucan.ui.component.LoadingButton
 import com.illustar0.teishucan.ui.component.RechargeAmountInput
 import com.illustar0.teishucan.ui.component.SheetActionButton
+import com.illustar0.teishucan.ui.component.SheetPageBackHandler
 import com.illustar0.teishucan.ui.component.formatYuan
 import com.illustar0.teishucan.ui.component.pageSlide
 import com.illustar0.teishucan.ui.component.rememberShownContent
@@ -64,6 +65,10 @@ fun CampusCardRechargeSheet(
     val uriHandler = LocalUriHandler.current
     val sheet = rememberShownContent(draft)
     val shown = sheet.value ?: return
+    val backToAmountPage: () -> Unit = {
+        shown.hasFailed = false
+        shown.order = null
+    }
 
     OverlayBottomSheet(
         show = draft != null,
@@ -82,10 +87,7 @@ fun CampusCardRechargeSheet(
                 SheetActionButton(
                     icon = MiuixIcons.Back,
                     contentDescription = stringResource(Res.string.navigate_back),
-                    onClick = {
-                        shown.hasFailed = false
-                        shown.order = null
-                    },
+                    onClick = backToAmountPage,
                 )
             }
         },
@@ -93,6 +95,7 @@ fun CampusCardRechargeSheet(
         onDismissFinished = sheet.release,
         allowDismiss = !shown.isSubmitting,
     ) {
+        SheetPageBackHandler(enabled = draft != null && shown.order != null, onBack = backToAmountPage)
         AnimatedContent(
             targetState = shown.order,
             modifier = Modifier

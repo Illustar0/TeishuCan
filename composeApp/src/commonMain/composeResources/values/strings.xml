@@ -202,7 +202,6 @@
     <string name="classrooms_building_reset_confirm_action">Confirm Reset</string>
     <string name="classrooms_filter_button">Filter</string>
     <string name="classrooms_filter_remove">Remove filter</string>
-    <string name="classrooms_filter_show_all">Show all</string>
     <string name="classrooms_filter_only_available">Available only</string>
     <string name="classrooms_filter_only_available_summary">Only show classrooms free during the selected periods</string>
     <string name="classrooms_filter_periods">Periods &amp; Time</string>

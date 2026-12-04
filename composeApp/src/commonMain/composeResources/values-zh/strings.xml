@@ -197,7 +197,6 @@
     <string name="classrooms_building_reset_confirm_action">确认重置</string>
     <string name="classrooms_filter_button">筛选</string>
     <string name="classrooms_filter_remove">移除筛选条件</string>
-    <string name="classrooms_filter_show_all">显示全部</string>
     <string name="classrooms_filter_only_available">仅看空闲</string>
     <string name="classrooms_filter_only_available_summary">只显示在所选时段内空闲的教室</string>
     <string name="classrooms_filter_periods">节次与时段</string>

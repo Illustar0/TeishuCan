@@ -140,7 +140,7 @@ data class ClassroomFilter(
     val minSeats: Int? = null,
     val maxSeats: Int? = null,
     val timeFilter: ClassroomTimeFilter = ClassroomTimeFilter.Periods(),
-    val onlyAvailable: Boolean = true,
+    val onlyAvailable: Boolean = false,
 ) {
     /**
      * 教室类型、楼层和座位数不在日常占用响应里返回，勾上这几项时要带条件请求教务接口；
@@ -160,7 +160,7 @@ data class ClassroomFilter(
             floors.isNotEmpty(),
             minSeats != null || maxSeats != null,
             timeFilter != ClassroomTimeFilter.Periods(),
-            !onlyAvailable,
+            onlyAvailable,
         ).count { it }
 
     /** 查看非今天日期时把“此刻空闲”降级为全天无占用，同时保留用户原始筛选条件。 */

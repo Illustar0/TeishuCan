@@ -47,12 +47,12 @@ import com.illustar0.teishucan.resources.classrooms_date_year
 import com.illustar0.teishucan.resources.classrooms_date_yesterday
 import com.illustar0.teishucan.resources.classrooms_filter_buildings_count
 import com.illustar0.teishucan.resources.classrooms_filter_floors_count
+import com.illustar0.teishucan.resources.classrooms_filter_only_available
 import com.illustar0.teishucan.resources.classrooms_filter_remove
 import com.illustar0.teishucan.resources.classrooms_filter_room_types_count
 import com.illustar0.teishucan.resources.classrooms_filter_seats_max_only
 import com.illustar0.teishucan.resources.classrooms_filter_seats_min_only
 import com.illustar0.teishucan.resources.classrooms_filter_seats_range
-import com.illustar0.teishucan.resources.classrooms_filter_show_all
 import com.illustar0.teishucan.resources.classrooms_floor_label
 import com.illustar0.teishucan.resources.classrooms_next_day
 import com.illustar0.teishucan.resources.classrooms_period_list
@@ -250,11 +250,11 @@ private fun FloatingActiveFilterChipsRow(
         horizontalArrangement = Arrangement.spacedBy(ClassroomBrowserDefaults.ChipSpacing),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (!displayedFilter.onlyAvailable) {
+        if (displayedFilter.onlyAvailable) {
             FloatingRemovableFilterChip(
-                label = stringResource(Res.string.classrooms_filter_show_all),
+                label = stringResource(Res.string.classrooms_filter_only_available),
                 backdrop = backdrop,
-                onRemove = { onFilterChange(rawFilter.copy(onlyAvailable = true)) },
+                onRemove = { onFilterChange(rawFilter.copy(onlyAvailable = false)) },
             )
         }
         if (timeLabel != null) {

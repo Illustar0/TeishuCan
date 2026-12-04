@@ -137,6 +137,16 @@ class ClassroomFilterTest {
     }
 
     @Test
+    fun activeFilterCount_defaultFilter_isZero() {
+        assertEquals(0, ClassroomFilter().activeFilterCount)
+    }
+
+    @Test
+    fun activeFilterCount_onlyAvailableEnabled_countsOne() {
+        assertEquals(1, ClassroomFilter(onlyAvailable = true).activeFilterCount)
+    }
+
+    @Test
     fun typedRequestKey_ignoresInsertionOrderOfFilterSets() {
         val date = LocalDate(2026, 11, 24)
         val first = classroomRequestKey(

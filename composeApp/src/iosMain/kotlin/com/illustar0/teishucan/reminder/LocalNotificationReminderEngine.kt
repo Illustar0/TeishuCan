@@ -62,7 +62,7 @@ class LocalNotificationReminderEngine : ClassReminderEngine {
         }
     }
 
-    /** iOS 只有一个通知设置页，三种权限都去那里。 */
+    /** iOS 端仅涉及通知权限，直接打开本应用的系统通知设置页。 */
     override fun openAccessSettings(access: ClassReminderAccess) {
         val settingsUrl = NSURL(string = UIApplicationOpenNotificationSettingsURLString)
         UIApplication.sharedApplication.openURL(settingsUrl, options = emptyMap<Any?, Any>(), completionHandler = null)

@@ -98,7 +98,7 @@ private fun IosApp(graph: IosAppGraph) {
     val metroViewModelFactory = graph.metroViewModelFactory
     val viewModel: MainViewModel = viewModel(factory = metroViewModelFactory)
     val state by viewModel.state.collectAsStateWithLifecycle()
-    // 启动屏一直盖着，直到主题、偏好和会话都就绪，避免首帧闪白或闪成错误的主题、主页与登录态。
+    // 主题、偏好和会话就绪前暂不渲染主界面，避免首帧闪成错误的主题、起始页或登录态。
     val ready = state as? StartupState.Ready ?: return
     val account by viewModel.account.collectAsStateWithLifecycle()
     val isDark = ready.themeSettings.mode.isDark(isSystemInDarkTheme())

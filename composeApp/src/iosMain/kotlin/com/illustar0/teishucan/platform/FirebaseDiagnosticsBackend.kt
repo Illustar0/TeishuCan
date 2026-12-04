@@ -13,10 +13,9 @@ import swiftPMImport.TeishuCan.composeApp.FIRCrashlytics
 private val log = Logger.withTag("TeishuCan.Diagnostics")
 
 /**
- * 应用包里有 `GoogleService-Info.plist` 时初始化 Firebase，返回是否已初始化。
+ * 应用包内存在 `GoogleService-Info.plist` 时初始化 Firebase，返回是否已初始化。
  *
- * 须在应用启动时、其他 Firebase 调用之前执行，对应 Android 由 Firebase 的 ContentProvider 自动初始化；
- * 没有配置文件的构建（如本地开发、CI）照常运行，只是不收集遥测。
+ * 须在启动时先于其他 Firebase 调用执行；若衍生构建未打包该配置文件，跳过初始化以避免 `FIRApp.configure()` 抛异常崩溃。
  */
 internal fun configureFirebaseIfAvailable(): Boolean {
     if (NSBundle.mainBundle.pathForResource("GoogleService-Info", ofType = "plist") == null) {

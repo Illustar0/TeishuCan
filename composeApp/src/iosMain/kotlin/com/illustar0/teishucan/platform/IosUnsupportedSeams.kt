@@ -6,7 +6,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import okio.Path
 
-/** App Store 之外不能自行安装应用：iOS 只提示新版本，设置页据 [isSelfInstallSupported] 隐藏下载安装入口。 */
+/** iOS 沙盒不允许应用自行安装下载的升级包；[supportedAbis] 返回空列表以关闭应用内自更新。 */
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
 @Inject

@@ -25,7 +25,7 @@ import platform.UIKit.UIDevice
 import platform.posix.uname
 import platform.posix.utsname
 
-/** Kotlin/Native 只产出 arm64 的 iOS 二进制，模拟器也是 Apple 芯片上的 arm64。 */
+/** iOS 16+ 真机均为 arm64，本项目模拟器也仅构建 Apple 芯片上的 iosSimulatorArm64。 */
 private val IosAbis = listOf("arm64")
 
 @SingleIn(AppScope::class)

@@ -11,9 +11,10 @@ import kotlin.uuid.Uuid
 import kotlinx.coroutines.suspendCancellableCoroutine
 
 /**
- * 保存前台唯一 [ComponentActivity] 的弱生命周期绑定，供 Android 平台适配器在不污染共享 UI 层的前提下发起运行时权限请求。
+ * 持有当前前台 [ComponentActivity]（由 `MainActivity` 在 `onCreate` / `onDestroy` 中显式绑定与解绑），
+ * 供 Android 平台适配器发起运行时权限请求、凭据面板与系统页面跳转。
  *
- * Activity 销毁而结果尚未返回时立即以 `null` 唤醒等待协程，防止横竖屏重建期间挂起不退。
+ * Activity 销毁而结果尚未返回时立即以 `null` 唤醒等待协程，避免横竖屏重建期间永久挂起。
  */
 object AndroidActivityHolder {
     private val lock = PlatformLock()

@@ -257,7 +257,7 @@ fun AboutPage(
             (lazyListState.firstVisibleItemScrollOffset.toFloat() / spacer.size).coerceIn(0f, 1f)
         }
     }
-    // 只在越过阈值时翻转，标题栏不必每帧重组。
+    // 仅在头部完全滚出后才为顶栏启用底色与模糊修饰符。
     val isCollapsed by remember { derivedStateOf { scrollProgress == 1f } }
     val topBarBackdrop = rememberBlurBackdrop()
 

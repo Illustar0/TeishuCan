@@ -72,7 +72,7 @@ internal const val AdjacentProjectedDaysRadius = 2
 /** 后台最多同时保活的联网日期加载数，兼顾 A↔B 往返不打断与狂滑时不堵死教务并发限流器。 */
 internal const val MaxConcurrentClassroomLoads = 3
 
-/** 状态表中最多保留的非在飞历史条目数，避免长时间浏览无限累积。 */
+/** 加载状态表保留的总条目上限；超出时按插入顺序清理非当前且已结束的旧记录，避免长期浏览持续累积。 */
 private const val MaxRetainedLoadEntries = 8
 
 data class ClassroomDayPageState(
@@ -233,7 +233,7 @@ internal class ClassroomLoadCoordinator(
         jobToStart?.start()
     }
 
-    /** 退出登录时清空全部在飞记录与状态表；实际协程由调用方作用域取消。 */
+    /** 取消所有进行中的加载任务，并清空加载状态记录。 */
     fun clear() {
         val jobsToCancel = lock.withLock {
             val jobs = inFlight.values.map(InFlightEntry::job)
@@ -541,10 +541,10 @@ private fun initialAvailableClassroomsState(): AvailableClassroomsState {
 }
 
 /**
- * 为当前选中日及前后 [AdjacentProjectedDaysRadius] 天内已有缓存的日期构建页面状态。
+ * 构建当前选中日期及前后 [AdjacentProjectedDaysRadius] 天内的页面状态。
  *
- * 邻页只读本地缓存且不触发网络请求，避免跟手左右滑时显示上一页内容或误刷教务接口；
- * 尚未缓存的邻页不写入映射表，由 [AvailableClassroomsState.pageFor] 兜底为加载态。
+ * 相邻日期仅读取本地缓存或已有的加载状态，不主动发起网络请求；既无缓存也未在加载的相邻日期不写入返回结果，
+ * 由 [AvailableClassroomsState.pageFor] 返回默认加载状态。
  */
 internal fun projectClassroomDayPages(
     context: DayProjectionContext,

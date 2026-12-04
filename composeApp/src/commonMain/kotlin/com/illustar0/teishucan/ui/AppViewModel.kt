@@ -9,7 +9,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.flow.StateFlow
 
-/** 应用根部的状态：不属于任何页面的刷新与更新结果。 */
+/** 供主界面顶层订阅的全局刷新失败、更新失败与新版本提示状态。 */
 @Inject
 @ViewModelKey
 @ContributesIntoMap(AppScope::class)

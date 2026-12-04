@@ -53,9 +53,9 @@ private val CellHorizontalPadding = 4.dp
 private val CellLineGap = 2.dp
 
 /**
- * 周次选择底栏，按 4 列网格列出 [weeks]。
+ * 周次选择弹层，按 4 列网格列出 [weeks]。
  *
- * [currentWeek] 始终涂成主色实心块；选中的其他周 [selectedWeek] 只画主色描边，文字保持默认色。
+ * 本周 [currentWeek] 始终显示为主色实心块；选中的其他周 [selectedWeek] 仅绘制主色描边，文字保持默认色。
  */
 @Composable
 internal fun WeekPickerSheet(

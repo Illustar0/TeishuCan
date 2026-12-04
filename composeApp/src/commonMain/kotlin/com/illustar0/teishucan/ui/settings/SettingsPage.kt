@@ -213,7 +213,7 @@ fun SettingsRoute(
     onOpenAbout: () -> Unit,
     bottomPadding: Dp,
 ) {
-    // 切换语言会重建 Activity，因此每个组合周期读取一次就够了。
+    // 切换语言会触发宿主重建根组合，进入组合时读取一次即可。
     val appLanguage = remember { currentAppLanguage() }
     val settingsViewModel = metroViewModel<SettingsViewModel>()
     val classReminderViewModel = metroViewModel<ClassReminderViewModel>()

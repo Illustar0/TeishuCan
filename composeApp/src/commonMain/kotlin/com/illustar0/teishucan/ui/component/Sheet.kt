@@ -65,7 +65,7 @@ private val log = Logger.withTag("TeishuCan.Link")
 
 private val CopiedIndicatorDuration = 2.seconds
 
-/** 行首图标与文字之间的距离：[BasicComponent] 自带 8 dp，这里补足到与设置页的行图标一致。 */
+/** 在 [BasicComponent] 自带的 8 dp 间距外再补 6 dp，与服务页等处的带图标列表行对齐。 */
 private val DetailRowIconEndPadding = 6.dp
 
 /** 弹层顶部至少露出的遮罩高度：一个最小触控目标那么高，点得到也看得出底下还有页面。 */
@@ -202,8 +202,8 @@ fun DestructiveConfirmDialog(
 }
 
 /**
- * 行首图标的读屏文字是这一行的类别（[label]），长按整行复制 [copyText]。
- * 复制后调用 [onCopy]，默认是 [rememberCopyConfirmation] 给出的提示。
+ * 带类别图标的详情行：行首图标的无障碍说明设为 [label]，长按整行复制 [copyText] 并触发 [onCopy]
+ * （默认在系统未自带复制反馈的平台上弹出轻提示）。
  */
 @Composable
 fun DetailRow(

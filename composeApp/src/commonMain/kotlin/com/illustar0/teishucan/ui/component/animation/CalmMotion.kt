@@ -3,10 +3,7 @@ package com.illustar0.teishucan.ui.component.animation
 import androidx.compose.animation.core.SpringSpec
 import top.yukonga.miuix.kmp.anim.folmeSpring
 
-/**
- * 平稳的过渡：Miuix 的 folmeSpring 取临界阻尼（damping 1.0，不回弹），response 0.4 秒。
- * 课表叠卡换层、详情里换一门课展开都用它，两处的节奏一致。
- */
+/** 无回弹的平稳过渡弹簧：基于 Miuix [folmeSpring]，取临界阻尼（`damping = 1.0`）与 `0.4` 秒响应时间。 */
 internal object CalmMotion {
     private const val Damping = 1f
     private const val ResponseSeconds = 0.4f

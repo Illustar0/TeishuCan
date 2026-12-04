@@ -196,9 +196,9 @@ fun SearchBarTrigger(
 }
 
 /**
- * 放在 `Scaffold` 的 `popupHost` 里的全屏搜索页，展开时搜索栏从 [collapsedOffsetY] 上移盖住顶栏。
+ * 放在 `Scaffold` 的 `popupHost` 中的全屏搜索页，展开时搜索栏从 [collapsedOffsetY] 上移盖住顶栏。
  *
- * 搜索页保持默认的 `0f` 层级，排在后面的 `MiuixPopupHost`（弹层 `zIndex >= 1f`）会自然叠在它上面。
+ * 若搜索结果内需要打开弹层或弹窗，`popupHost` 中须将 `MiuixPopupHost` 放在本组件之后，使弹层绘在搜索页上方。
  */
 @Composable
 fun SearchPager(

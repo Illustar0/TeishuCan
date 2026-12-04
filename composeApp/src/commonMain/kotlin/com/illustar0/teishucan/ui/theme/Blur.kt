@@ -35,7 +35,7 @@ fun rememberBlurBackdrop(isEnabled: Boolean = LocalIsBlurEnabled.current): Layer
     }
 }
 
-/** 把此内容录入 [backdrop]，让上层的栏可以模糊它。 */
+/** 在 [backdrop] 非空时将当前内容记录为上层组件的模糊采样源。 */
 fun Modifier.blurSource(backdrop: LayerBackdrop?): Modifier =
     if (backdrop != null) layerBackdrop(backdrop) else this
 

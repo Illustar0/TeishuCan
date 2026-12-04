@@ -557,7 +557,7 @@ private fun FilterChip(
 
 private val NestedFieldCornerInset = 4.dp
 
-/** 卡片圆角向内缩 4 dp（16 dp − 4 dp = 12 dp），让嵌在卡片里的输入框保持同心圆角。 */
+/** 卡片内嵌输入框的圆角（12 dp），比外层 16 dp 卡片略收小以区分内外层级。 */
 private val NestedFieldCornerRadius = (CardDefaults.CornerRadius - NestedFieldCornerInset).coerceAtLeast(0.dp)
 private val SeatsErrorTopPadding = 8.dp
 

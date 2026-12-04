@@ -43,6 +43,7 @@ import com.illustar0.teishucan.domain.ScheduleUnit
 import com.illustar0.teishucan.domain.effectiveUnits
 import com.illustar0.teishucan.domain.groupScheduleUnitsByDayPart
 import com.illustar0.teishucan.domain.resolveBuildingsForCampus
+import com.illustar0.teishucan.domain.withCampus
 import com.illustar0.teishucan.resources.Res
 import com.illustar0.teishucan.resources.classrooms_building_editor_title
 import com.illustar0.teishucan.resources.classrooms_building_menu_edit
@@ -267,7 +268,7 @@ internal fun ClassroomFilterSheet(
                                             label = stringResource(Res.string.classrooms_filter_all),
                                             selected = draft.campusId == null,
                                             selectionMode = ChipSelectionMode.SingleSelect,
-                                            onClick = { draft = draft.copy(campusId = null) },
+                                            onClick = { draft = draft.withCampus(null, catalog, buildingLayout) },
                                         )
                                         catalog.campuses.forEach { campus ->
                                             val isSelected = draft.campusId == campus.id
@@ -276,23 +277,8 @@ internal fun ClassroomFilterSheet(
                                                 selected = isSelected,
                                                 selectionMode = ChipSelectionMode.SingleSelect,
                                                 onClick = {
-                                                    val nextCampus = if (isSelected) null else campus.id
-                                                    val validBuildingIds = if (nextCampus == null) {
-                                                        draft.buildingIds - buildingLayout.hiddenIds
-                                                    } else {
-                                                        val campusVisibleBuildings = catalog.buildings
-                                                            .filter {
-                                                                it.campusId == nextCampus &&
-                                                                    it.id !in buildingLayout.hiddenIds
-                                                            }
-                                                            .map { it.id }
-                                                            .toSet()
-                                                        draft.buildingIds.intersect(campusVisibleBuildings)
-                                                    }
-                                                    draft = draft.copy(
-                                                        campusId = nextCampus,
-                                                        buildingIds = validBuildingIds,
-                                                    )
+                                                    val nextCampusId = if (isSelected) null else campus.id
+                                                    draft = draft.withCampus(nextCampusId, catalog, buildingLayout)
                                                 },
                                             )
                                         }

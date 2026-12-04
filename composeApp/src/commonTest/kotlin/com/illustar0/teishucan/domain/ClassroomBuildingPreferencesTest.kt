@@ -204,6 +204,18 @@ class ClassroomBuildingPreferencesTest {
     }
 
     @Test
+    fun withCampus_keepsOnlyCheckedBuildingsShownInTheNewScope() {
+        val filter = ClassroomFilter(buildingIds = setOf(101L, 201L), floors = setOf(2))
+        val layout = ClassroomBuildingLayout(hiddenIds = setOf(102L))
+
+        assertEquals(
+            ClassroomFilter(campusId = 2L, buildingIds = setOf(201L), floors = setOf(2)),
+            filter.withCampus(2L, catalog, layout),
+        )
+        assertEquals(filter, filter.withCampus(null, catalog, layout))
+    }
+
+    @Test
     fun restoreAfterDragging_returnsBuildingToItsSlot() {
         val layout = ClassroomBuildingLayout(hiddenIds = setOf(102L))
         val editor = ClassroomBuildingEditorDraft.create(catalog, campusId = 1L, layout = layout)

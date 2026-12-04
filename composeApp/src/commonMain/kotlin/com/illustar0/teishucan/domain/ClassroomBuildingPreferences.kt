@@ -142,6 +142,17 @@ fun mergeEditedBuildingLayout(
     return ClassroomBuildingLayout(orderedIds = nextOrderedIds, hiddenIds = nextHiddenIds)
 }
 
+/** 切换到 [campusId]（null 表示全部校区），只保留新范围内仍显示的楼栋勾选。 */
+fun ClassroomFilter.withCampus(
+    campusId: Long?,
+    catalog: ClassroomCatalogData?,
+    layout: ClassroomBuildingLayout,
+): ClassroomFilter {
+    val visibleIds = catalog.buildingsInCampus(campusId)
+        .mapNotNullTo(HashSet()) { building -> building.id.takeIf { it !in layout.hiddenIds } }
+    return copy(campusId = campusId, buildingIds = buildingIds.intersect(visibleIds))
+}
+
 /**
  * 解析实际发往教务接口的筛选条件：没有服务端属性筛选（教室类型、楼层、座位数）时查询当日全部教室。
  *

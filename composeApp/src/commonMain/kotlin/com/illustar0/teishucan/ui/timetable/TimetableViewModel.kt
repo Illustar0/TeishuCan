@@ -54,7 +54,6 @@ import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import kotlin.time.Clock
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -62,7 +61,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -80,8 +78,6 @@ import org.jetbrains.compose.resources.stringResource
 
 private const val SelectedTermIdKey = "selectedTermId"
 private const val ICalendarExtension = "ics"
-
-private val StateStopTimeout = 5.seconds
 
 private enum class TermLoad { Loading, Failed }
 
@@ -197,7 +193,8 @@ class TimetableViewModel(
         state.copy(export = export)
     }.stateIn(
         viewModelScope,
-        SharingStarted.WhileSubscribed(stopTimeout = StateStopTimeout),
+        // init 与 runSignedIn 在 ViewModel 存续期间一直收集 state，按订阅停止不会生效。
+        SharingStarted.Eagerly,
         TimetableState(today = Clock.System.todayIn(CampusZone)),
     )
 

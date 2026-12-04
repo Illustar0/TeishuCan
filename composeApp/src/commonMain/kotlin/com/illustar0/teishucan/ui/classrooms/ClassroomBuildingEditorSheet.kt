@@ -77,7 +77,6 @@ private const val VisibleBuildingKeyPrefix = "visible:"
 private const val DraggedRowScale = 1.02f
 private const val EdgeScrollMaxStepPx = 22f
 private const val EdgeScrollMinStepPx = 4f
-private const val ActionBadgeBackgroundAlpha = 0.16f
 private val EdgeAutoScrollZone = 72.dp
 private val EditorRowVerticalPadding = 12.dp
 private val EditorActionBadgeSize = 24.dp
@@ -432,17 +431,14 @@ private fun VisibleBuildingEditorRow(
                 Box(
                     modifier = Modifier
                         .size(EditorActionBadgeSize)
-                        .background(
-                            color = MiuixTheme.colorScheme.error.copy(alpha = ActionBadgeBackgroundAlpha),
-                            shape = CircleShape,
-                        ),
+                        .background(color = MiuixTheme.colorScheme.error, shape = CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = vectorResource(Res.drawable.ic_lucide_minus),
                         contentDescription = stringResource(Res.string.classrooms_building_editor_hide),
                         modifier = Modifier.size(EditorActionIconSize),
-                        tint = MiuixTheme.colorScheme.error,
+                        tint = MiuixTheme.colorScheme.onError,
                     )
                 }
             }
@@ -532,17 +528,14 @@ private fun HiddenBuildingEditorRow(
                 Box(
                     modifier = Modifier
                         .size(EditorActionBadgeSize)
-                        .background(
-                            color = MiuixTheme.colorScheme.primary.copy(alpha = ActionBadgeBackgroundAlpha),
-                            shape = CircleShape,
-                        ),
+                        .background(color = MiuixTheme.colorScheme.primary, shape = CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = vectorResource(Res.drawable.ic_lucide_plus),
                         contentDescription = stringResource(Res.string.classrooms_building_editor_restore),
                         modifier = Modifier.size(EditorActionIconSize),
-                        tint = MiuixTheme.colorScheme.primary,
+                        tint = MiuixTheme.colorScheme.onPrimary,
                     )
                 }
             }

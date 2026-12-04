@@ -360,6 +360,7 @@
     <string name="external_links_system_browser">System browser</string>
     <string name="settings_diagnostics">Crash &amp; usage reports</string>
     <string name="settings_diagnostics_summary">Send anonymous diagnostics to help fix issues</string>
+    <string name="settings_diagnostics_summary_local_build">Diagnostics are off in local builds</string>
     <string name="settings_clear_cache">Clear Cache</string>
     <string name="settings_clear_cache_summary">Delete cached timetable and classroom data</string>
     <string name="settings_cache_cleared">Cache cleared</string>

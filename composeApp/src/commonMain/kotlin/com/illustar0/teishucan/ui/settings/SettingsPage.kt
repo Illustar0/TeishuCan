@@ -111,6 +111,7 @@ import com.illustar0.teishucan.resources.settings_clear_cache
 import com.illustar0.teishucan.resources.settings_clear_cache_summary
 import com.illustar0.teishucan.resources.settings_diagnostics
 import com.illustar0.teishucan.resources.settings_diagnostics_summary
+import com.illustar0.teishucan.resources.settings_diagnostics_summary_local_build
 import com.illustar0.teishucan.resources.settings_electricity
 import com.illustar0.teishucan.resources.settings_electricity_count
 import com.illustar0.teishucan.resources.settings_electricity_summary
@@ -683,11 +684,20 @@ private fun DataSettingsSection(
     onClearCache: () -> Unit,
 ) {
     SettingsSection(title = Res.string.settings_section_data) {
+        // 非官方构建从不上报，开关锁定为关，不改动已保存的偏好。
+        val isOfficialBuild = GeneratedAppBuildInfo.IS_OFFICIAL_BUILD
         SwitchPreference(
-            checked = isDiagnosticsEnabled,
+            checked = isDiagnosticsEnabled && isOfficialBuild,
             onCheckedChange = onDiagnosticsChange,
             title = stringResource(Res.string.settings_diagnostics),
-            summary = stringResource(Res.string.settings_diagnostics_summary),
+            summary = stringResource(
+                if (isOfficialBuild) {
+                    Res.string.settings_diagnostics_summary
+                } else {
+                    Res.string.settings_diagnostics_summary_local_build
+                },
+            ),
+            enabled = isOfficialBuild,
         )
         ValueArrowPreference(
             title = stringResource(Res.string.settings_clear_cache),

@@ -352,6 +352,7 @@
     <string name="external_links_system_browser">系统浏览器</string>
     <string name="settings_diagnostics">崩溃与使用统计</string>
     <string name="settings_diagnostics_summary">发送匿名诊断数据以协助修复问题</string>
+    <string name="settings_diagnostics_summary_local_build">本地构建不发送诊断数据</string>
     <string name="settings_clear_cache">清除缓存</string>
     <string name="settings_clear_cache_summary">删除离线保存的课表与教室数据</string>
     <string name="settings_cache_cleared">缓存已清除</string>

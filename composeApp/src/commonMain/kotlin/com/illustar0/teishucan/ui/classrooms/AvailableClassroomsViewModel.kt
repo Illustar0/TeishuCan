@@ -151,7 +151,7 @@ private data class QueryInput(
     val refreshNonce: Long = 0L,
 )
 
-/** 一组查询条件对应的加载请求；[filter] 为 null 表示当前范围没有可查询的楼栋，不发请求。 */
+/** 一组查询条件对应的加载请求；[filter] 为 null 表示楼栋全部隐藏，不必发请求。 */
 internal data class LoadRequest(
     val date: LocalDate,
     val filter: ClassroomFilter?,
@@ -167,8 +167,8 @@ internal data class LoadCommand(
 /**
  * 把依次到来的加载请求转成要提交的加载任务。
  *
- * 每个请求都会消费它的 refreshNonce，没有可查询楼栋时也一样，只有比上次更新的 refreshNonce 才强制联网；
- * 否则之后切换校区或恢复楼栋时，残留的刷新请求会被误当成手动刷新，绕过本地缓存。
+ * refreshNonce 比上次大的请求才强制联网。楼栋全部隐藏、不发请求时也要记下它的 refreshNonce，
+ * 否则之后切换校区或恢复楼栋时，这次没用上的刷新会被当成手动刷新，绕过本地缓存。
  */
 internal fun Flow<LoadRequest>.toLoadCommands(): Flow<LoadCommand> = flow {
     var consumedRefreshNonce = 0L
@@ -545,7 +545,7 @@ class AvailableClassroomsViewModel(
         queryInputFlow.update { it.copy(refreshNonce = it.refreshNonce + 1) }
     }
 
-    /** 保存 [campusId]（null 表示全部校区）范围内的一轮楼栋编辑，并取消本轮隐藏过的楼栋的勾选。 */
+    /** 保存 [campusId] 校区（null 表示全部校区）的楼栋编辑，并把这次隐藏过的楼栋从勾选中去掉。 */
     fun commitBuildingEdit(campusId: Long?, editorDraft: ClassroomBuildingEditorDraft) {
         queryInputFlow.update { current ->
             val buildingIds = current.filter.buildingIds - editorDraft.hiddenDuringEditIds
@@ -560,7 +560,7 @@ class AvailableClassroomsViewModel(
         }
     }
 
-    /** 恢复目录默认顺序、显示全部楼栋，并清空楼栋勾选，其他筛选条件保持不变。 */
+    /** 恢复教务目录的默认顺序、显示全部楼栋，并清空楼栋勾选；其他筛选条件不变。 */
     fun resetBuildingLayout() {
         queryInputFlow.update { current ->
             current.copy(filter = current.filter.copy(buildingIds = emptySet()))

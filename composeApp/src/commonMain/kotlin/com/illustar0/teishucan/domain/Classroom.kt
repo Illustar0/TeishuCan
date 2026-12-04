@@ -233,14 +233,14 @@ fun sortClassrooms(items: List<ClassroomItem>): List<ClassroomItem> {
         .map(SortedClassroomEntry::item)
 }
 
-/** 教室空闲判断所需的时间与作息上下文。 */
+/** 判断教室是否空闲时要用的当前时间和作息表。 */
 data class ClassroomAvailabilityContext(
     val currentTime: LocalTime,
     val isToday: Boolean,
     val units: List<ScheduleUnit> = DefaultScheduleUnits,
 )
 
-/** 楼栋查询可见性与自定义展示顺序，供列表、搜索和缓存投影共用。 */
+/** 筛选教室时允许出现的楼栋，以及楼栋的显示顺序。 */
 data class ClassroomBuildingProjection(
     val scope: ClassroomBuildingQueryScope = ClassroomBuildingQueryScope.Unrestricted,
     val orderedIds: List<Long> = emptyList(),
@@ -256,7 +256,10 @@ data class ClassroomBuildingProjection(
     }
 }
 
-/** 按校区、楼栋可见性与自定义排序、空闲条件筛选 [items]；输入已排好序时传 [isPreSorted] 跳过重复排序。 */
+/**
+ * 按校区、楼栋和空闲条件筛选 [items]，结果按用户设定的楼栋顺序排列；
+ * 输入已排好序时传 [isPreSorted] 跳过重复排序。
+ */
 fun filterClassrooms(
     items: List<ClassroomItem>,
     filter: ClassroomFilter,

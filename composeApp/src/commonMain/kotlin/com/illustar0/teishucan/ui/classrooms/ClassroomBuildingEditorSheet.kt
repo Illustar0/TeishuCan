@@ -87,9 +87,9 @@ private val EditorRowSpacing = 8.dp
 private val EditorEmptyPadding = 16.dp
 
 /**
- * 教学楼选区编辑内容（类手机控制中心交互）：
- * - 上方「已显示」支持按住右侧手柄拖动排序（含长列表边缘自动滚动）及点按左侧按钮移入已隐藏；
- * - 下方「已隐藏」支持点按恢复显示。
+ * 楼栋编辑页。
+ *
+ * “已显示”的楼栋按住右侧手柄拖动排序，拖到列表边缘时自动滚动；点左侧按钮移到“已隐藏”。点“已隐藏”的楼栋恢复显示。
  */
 @Composable
 internal fun ClassroomBuildingEditorContent(
@@ -120,7 +120,7 @@ internal fun ClassroomBuildingEditorContent(
     val listState = rememberLazyListState()
     var draggingBuildingId by remember { mutableStateOf<Long?>(null) }
     var dragOffsetY by remember { mutableFloatStateOf(0f) }
-    // 交换后、列表按新顺序重新布局前，布局信息和 visibleIds 都还是旧的，期间不再判断交换。
+    // 交换后到列表按新顺序重新布局之前，layoutInfo 和 visibleIds 都还是旧的，这段时间不再判断交换。
     var pendingVisibleIds by remember { mutableStateOf<List<Long>?>(null) }
 
     val currentVisibleIds by rememberUpdatedState(draft.visibleIds)
@@ -561,7 +561,7 @@ private fun BuildingLabelColumn(
     }
 }
 
-/** 当前布局中的已显示楼栋是否正好是 [visibleIds] 中连续的一段，且顺序一致。 */
+/** 列表当前布局出的已显示楼栋，是否正好是 [visibleIds] 里连续的一段，顺序也一致。 */
 private fun LazyListState.isLaidOutInOrder(visibleIds: List<Long>): Boolean {
     val laidOutIds = layoutInfo.visibleItemsInfo.mapNotNull { item ->
         (item.key as? String)?.takeIf { it.startsWith(VisibleBuildingKeyPrefix) }

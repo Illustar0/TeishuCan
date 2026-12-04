@@ -143,7 +143,7 @@ internal fun ClassroomFilterSheet(
     var draft by remember { mutableStateOf(filter) }
     val minSeatsState = remember { TextFieldState(filter.minSeats?.toString().orEmpty()) }
     val maxSeatsState = remember { TextFieldState(filter.maxSeats?.toString().orEmpty()) }
-    // 每次打开都重建编辑草稿，打开的第一帧就停在要求的页面，不会先画筛选页再滑过去。
+    // 每次打开都重建编辑草稿，第一帧就停在指定的页面，不会先画出筛选页再滑过去。
     // 关闭途中沿用上次的值，离场动画才能画完原来那一页。
     val openedOnEditor = rememberShownContent(startsOnBuildingEditor.takeIf { show })
     var editorDraft by remember(openedOnEditor.value) {

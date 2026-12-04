@@ -29,8 +29,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.illustar0.teishucan.domain.ClassroomActivityKind
 import com.illustar0.teishucan.domain.ClassroomBuilding
+import com.illustar0.teishucan.domain.ClassroomBuildingEditorDraft
 import com.illustar0.teishucan.domain.ClassroomBuildingGroup
-import com.illustar0.teishucan.domain.ClassroomBuildingLayout
 import com.illustar0.teishucan.domain.ClassroomCampus
 import com.illustar0.teishucan.domain.ClassroomCatalogData
 import com.illustar0.teishucan.domain.ClassroomFilter
@@ -95,7 +95,7 @@ fun AvailableClassroomsPage(
     state: AvailableClassroomsState,
     onDateSelect: (LocalDate) -> Unit,
     onFilterChange: (ClassroomFilter) -> Unit,
-    onSaveBuildingLayout: (ClassroomBuildingLayout, Set<Long>) -> Unit,
+    onCommitBuildingEdit: (campusId: Long?, editorDraft: ClassroomBuildingEditorDraft) -> Unit,
     onResetBuildingLayout: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
     onRefresh: () -> Unit,
@@ -264,7 +264,7 @@ fun AvailableClassroomsPage(
                 onFilterChange(updated)
                 activeSheet = null
             },
-            onSaveBuildingLayout = onSaveBuildingLayout,
+            onCommitBuildingEdit = onCommitBuildingEdit,
             onResetBuildingLayout = onResetBuildingLayout,
             onDismissRequest = {
                 if (activeSheet is ClassroomSheet.Filter) activeSheet = null
@@ -416,7 +416,7 @@ private fun AvailableClassroomsPagePreview() {
             ),
             onDateSelect = {},
             onFilterChange = {},
-            onSaveBuildingLayout = { _, _ -> },
+            onCommitBuildingEdit = { _, _ -> },
             onResetBuildingLayout = {},
             onSearchQueryChange = {},
             onRefresh = {},

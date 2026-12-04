@@ -41,3 +41,8 @@ val AppPreferences.classroomBuildingLayout: ClassroomBuildingLayout
         orderedIds = classroomBuildingOrder,
         hiddenIds = hiddenClassroomBuildingIds,
     )
+
+fun AppPreferences.withClassroomBuildingLayout(layout: ClassroomBuildingLayout): AppPreferences = copy(
+    classroomBuildingOrder = layout.orderedIds,
+    hiddenClassroomBuildingIds = layout.hiddenIds,
+)

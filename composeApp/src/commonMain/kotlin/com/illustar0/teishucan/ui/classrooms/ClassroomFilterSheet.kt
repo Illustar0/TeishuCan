@@ -40,10 +40,8 @@ import com.illustar0.teishucan.domain.ClassroomCatalogData
 import com.illustar0.teishucan.domain.ClassroomFilter
 import com.illustar0.teishucan.domain.ClassroomTimeFilter
 import com.illustar0.teishucan.domain.ScheduleUnit
-import com.illustar0.teishucan.domain.commitBuildingEditorDraft
 import com.illustar0.teishucan.domain.effectiveUnits
 import com.illustar0.teishucan.domain.groupScheduleUnitsByDayPart
-import com.illustar0.teishucan.domain.resetBuildingSelection
 import com.illustar0.teishucan.domain.resolveBuildingsForCampus
 import com.illustar0.teishucan.resources.Res
 import com.illustar0.teishucan.resources.classrooms_building_editor_title
@@ -133,7 +131,7 @@ internal fun ClassroomFilterSheet(
     buildingLayout: ClassroomBuildingLayout,
     isToday: Boolean,
     onApply: (ClassroomFilter) -> Unit,
-    onSaveBuildingLayout: (ClassroomBuildingLayout, Set<Long>) -> Unit,
+    onCommitBuildingEdit: (campusId: Long?, editorDraft: ClassroomBuildingEditorDraft) -> Unit,
     onResetBuildingLayout: () -> Unit,
     onDismissRequest: () -> Unit,
 ) {
@@ -176,15 +174,8 @@ internal fun ClassroomFilterSheet(
     val saveBuildingEdit: () -> Unit = {
         val activeEditor = editorDraft
         if (activeEditor != null) {
-            val committed = commitBuildingEditorDraft(
-                editorDraft = activeEditor,
-                existingLayout = buildingLayout,
-                catalog = catalog,
-                draftFilter = draft,
-                appliedFilter = filter,
-            )
-            draft = committed.draftFilter
-            onSaveBuildingLayout(committed.layout, committed.uncheckedBuildingIds)
+            draft = draft.copy(buildingIds = draft.buildingIds - activeEditor.hiddenDuringEditIds)
+            onCommitBuildingEdit(draft.campusId, activeEditor)
         }
         editorDraft = null
         isDraggingBuilding = false
@@ -502,8 +493,7 @@ internal fun ClassroomFilterSheet(
         summary = stringResource(Res.string.classrooms_building_reset_confirm_summary),
         confirmText = stringResource(Res.string.classrooms_building_reset_confirm_action),
         onConfirm = {
-            val resetResult = resetBuildingSelection(draftFilter = draft, appliedFilter = filter)
-            draft = resetResult.draftFilter
+            draft = draft.copy(buildingIds = emptySet())
             onResetBuildingLayout()
         },
         onDismissRequest = { isResetConfirmVisible = false },

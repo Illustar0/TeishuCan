@@ -17,6 +17,7 @@ import com.illustar0.teishucan.data.campusMinuteTicks
 import com.illustar0.teishucan.data.classroomRequestKey
 import com.illustar0.teishucan.domain.AccountState
 import com.illustar0.teishucan.domain.ClassroomAvailabilityContext
+import com.illustar0.teishucan.domain.ClassroomBuildingEditorDraft
 import com.illustar0.teishucan.domain.ClassroomBuildingGroup
 import com.illustar0.teishucan.domain.ClassroomBuildingLayout
 import com.illustar0.teishucan.domain.ClassroomBuildingProjection
@@ -32,8 +33,10 @@ import com.illustar0.teishucan.domain.effectiveUnits
 import com.illustar0.teishucan.domain.filterClassrooms
 import com.illustar0.teishucan.domain.forServerQuery
 import com.illustar0.teishucan.domain.groupClassroomsByBuilding
+import com.illustar0.teishucan.domain.mergeEditedBuildingLayout
 import com.illustar0.teishucan.domain.resolveBuildingQueryScope
 import com.illustar0.teishucan.domain.searchClassroomsByBuilding
+import com.illustar0.teishucan.domain.withClassroomBuildingLayout
 import com.illustar0.teishucan.ui.component.FailureToasts
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
@@ -542,45 +545,28 @@ class AvailableClassroomsViewModel(
         queryInputFlow.update { it.copy(refreshNonce = it.refreshNonce + 1) }
     }
 
-    fun saveBuildingLayout(
-        layout: ClassroomBuildingLayout,
-        uncheckedBuildingIds: Set<Long>,
-    ) {
-        if (uncheckedBuildingIds.isNotEmpty()) {
-            queryInputFlow.update { current ->
-                val remaining = current.filter.buildingIds - uncheckedBuildingIds
-                if (remaining == current.filter.buildingIds) {
-                    current
-                } else {
-                    current.copy(filter = current.filter.copy(buildingIds = remaining))
-                }
-            }
+    /** 保存 [campusId]（null 表示全部校区）范围内的一轮楼栋编辑，并取消本轮隐藏过的楼栋的勾选。 */
+    fun commitBuildingEdit(campusId: Long?, editorDraft: ClassroomBuildingEditorDraft) {
+        queryInputFlow.update { current ->
+            val buildingIds = current.filter.buildingIds - editorDraft.hiddenDuringEditIds
+            current.copy(filter = current.filter.copy(buildingIds = buildingIds))
         }
+        val catalog = classrooms.snapshot.value.catalog
         viewModelScope.launch {
             preferences.update { current ->
-                current.copy(
-                    classroomBuildingOrder = layout.orderedIds,
-                    hiddenClassroomBuildingIds = layout.hiddenIds,
-                )
+                val layout = mergeEditedBuildingLayout(current.classroomBuildingLayout, catalog, campusId, editorDraft)
+                current.withClassroomBuildingLayout(layout)
             }
         }
     }
 
+    /** 恢复目录默认顺序、显示全部楼栋，并清空楼栋勾选，其他筛选条件保持不变。 */
     fun resetBuildingLayout() {
         queryInputFlow.update { current ->
-            if (current.filter.buildingIds.isEmpty()) {
-                current
-            } else {
-                current.copy(filter = current.filter.copy(buildingIds = emptySet()))
-            }
+            current.copy(filter = current.filter.copy(buildingIds = emptySet()))
         }
         viewModelScope.launch {
-            preferences.update { current ->
-                current.copy(
-                    classroomBuildingOrder = emptyList(),
-                    hiddenClassroomBuildingIds = emptySet(),
-                )
-            }
+            preferences.update { it.withClassroomBuildingLayout(ClassroomBuildingLayout()) }
         }
     }
 
@@ -755,7 +741,7 @@ fun AvailableClassroomsRoute(onBack: () -> Unit) {
         state = state,
         onDateSelect = viewModel::selectDate,
         onFilterChange = viewModel::updateFilter,
-        onSaveBuildingLayout = viewModel::saveBuildingLayout,
+        onCommitBuildingEdit = viewModel::commitBuildingEdit,
         onResetBuildingLayout = viewModel::resetBuildingLayout,
         onSearchQueryChange = viewModel::updateSearchQuery,
         onRefresh = viewModel::refresh,

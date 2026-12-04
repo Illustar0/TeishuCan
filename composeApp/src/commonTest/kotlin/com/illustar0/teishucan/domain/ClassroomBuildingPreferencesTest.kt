@@ -4,7 +4,6 @@ import com.illustar0.teishucan.data.AppPreferencesRepository
 import com.illustar0.teishucan.data.JsonDataStoreFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
@@ -59,20 +58,14 @@ class ClassroomBuildingPreferencesTest {
             .moveVisible(0, 4)
             .moveVisible(0, 4)
             .moveVisible(0, 4)
-        val committed = commitBuildingEditorDraft(
-            editorDraft = editor,
-            existingLayout = ClassroomBuildingLayout(),
-            catalog = catalog,
-            draftFilter = filter,
-            appliedFilter = filter,
-        )
+        val reorderedLayout = mergeEditedBuildingLayout(ClassroomBuildingLayout(), catalog, 1L, editor)
 
-        val reorderedResolved = resolveBuildingsForCampus(catalog, campusId = 1L, layout = committed.layout)
+        val reorderedResolved = resolveBuildingsForCampus(catalog, campusId = 1L, layout = reorderedLayout)
         assertEquals(listOf(105L, 101L, 102L, 103L, 104L), reorderedResolved.visible.map(ClassroomBuilding::id))
         assertTrue(reorderedResolved.hidden.isEmpty())
 
         val defaultScope = resolveBuildingQueryScope(catalog, filter, ClassroomBuildingLayout())
-        val reorderedScope = resolveBuildingQueryScope(catalog, filter, committed.layout)
+        val reorderedScope = resolveBuildingQueryScope(catalog, filter, reorderedLayout)
         assertEquals(ClassroomBuildingQueryScope.Unrestricted, defaultScope)
         assertEquals(ClassroomBuildingQueryScope.Unrestricted, reorderedScope)
 
@@ -88,7 +81,7 @@ class ClassroomBuildingPreferencesTest {
             availability = availability,
             buildingProjection = ClassroomBuildingProjection(
                 scope = reorderedScope,
-                orderedIds = committed.layout.orderedIds,
+                orderedIds = reorderedLayout.orderedIds,
             ),
         )
         assertEquals(defaultRooms.map(ClassroomItem::id).toSet(), reorderedRooms.map(ClassroomItem::id).toSet())
@@ -151,42 +144,15 @@ class ClassroomBuildingPreferencesTest {
     }
 
     @Test
-    fun hideCheckedThenRestore_keepsUncheckedOnSaveAndPreservesOtherDraftConditions() {
-        val appliedFilter = ClassroomFilter(
-            campusId = 1L,
-            buildingIds = setOf(101L, 102L),
-            floors = setOf(1),
-        )
-        val draftFilter = ClassroomFilter(
-            campusId = 1L,
-            buildingIds = setOf(101L, 103L),
-            floors = setOf(3),
-            minSeats = 50,
-            maxSeats = 120,
-            timeFilter = ClassroomTimeFilter.Periods(setOf(3, 4)),
-            onlyAvailable = false,
-        )
+    fun hideThenRestoreInOneEdit_marksBuildingForUncheckingWithoutChangingLayout() {
         val editor = ClassroomBuildingEditorDraft.create(catalog, campusId = 1L, layout = ClassroomBuildingLayout())
             .hide(101L)
             .restore(101L)
-        val committed = commitBuildingEditorDraft(
-            editorDraft = editor,
-            existingLayout = ClassroomBuildingLayout(),
-            catalog = catalog,
-            draftFilter = draftFilter,
-            appliedFilter = appliedFilter,
-        )
 
-        assertEquals(ClassroomBuildingLayout(), committed.layout)
-        assertEquals(setOf(103L), committed.draftFilter.buildingIds)
-        assertEquals(setOf(102L), committed.appliedFilter.buildingIds)
-        assertEquals(setOf(3), committed.draftFilter.floors)
-        assertEquals(50, committed.draftFilter.minSeats)
-        assertEquals(120, committed.draftFilter.maxSeats)
-        assertEquals(ClassroomTimeFilter.Periods(setOf(3, 4)), committed.draftFilter.timeFilter)
-        assertFalse(committed.draftFilter.onlyAvailable)
-        assertEquals(setOf(1), committed.appliedFilter.floors)
-        assertNull(committed.appliedFilter.minSeats)
+        val merged = mergeEditedBuildingLayout(ClassroomBuildingLayout(), catalog, 1L, editor)
+
+        assertEquals(setOf(101L), editor.hiddenDuringEditIds)
+        assertEquals(ClassroomBuildingLayout(), merged)
     }
 
     @Test
@@ -249,33 +215,6 @@ class ClassroomBuildingPreferencesTest {
             listOf(102L, 103L, 101L, 104L, 105L, 201L, 202L),
             mergeEditedBuildingLayout(layout, catalog, 1L, editor).orderedIds,
         )
-    }
-
-    @Test
-    fun resetSelection_clearsLayoutAndBuildingChecksWhileKeepingOtherConditions() {
-        val draftFilter = ClassroomFilter(
-            campusId = 1L,
-            buildingIds = setOf(102L),
-            floors = setOf(2),
-            minSeats = 40,
-            timeFilter = ClassroomTimeFilter.Periods(setOf(1, 2)),
-        )
-        val appliedFilter = ClassroomFilter(
-            campusId = 1L,
-            buildingIds = setOf(103L),
-            floors = setOf(1),
-        )
-
-        val resetResult = resetBuildingSelection(draftFilter = draftFilter, appliedFilter = appliedFilter)
-        assertEquals(ClassroomBuildingLayout(), resetResult.layout)
-        assertTrue(resetResult.draftFilter.buildingIds.isEmpty())
-        assertTrue(resetResult.appliedFilter.buildingIds.isEmpty())
-        assertEquals(1L, resetResult.draftFilter.campusId)
-        assertEquals(setOf(2), resetResult.draftFilter.floors)
-        assertEquals(40, resetResult.draftFilter.minSeats)
-        assertEquals(ClassroomTimeFilter.Periods(setOf(1, 2)), resetResult.draftFilter.timeFilter)
-        assertEquals(1L, resetResult.appliedFilter.campusId)
-        assertEquals(setOf(1), resetResult.appliedFilter.floors)
     }
 
     @Test

@@ -221,48 +221,6 @@ data class ClassroomBuildingEditorDraft(
     }
 }
 
-/** 保存楼栋编辑后的结果：包含持久化布局，以及同步清理了被隐藏楼栋后的筛选草稿与已应用筛选。 */
-data class BuildingLayoutCommitResult(
-    val layout: ClassroomBuildingLayout,
-    val uncheckedBuildingIds: Set<Long>,
-    val draftFilter: ClassroomFilter,
-    val appliedFilter: ClassroomFilter,
-)
-
-/** 提交一轮教学楼编辑：合并布局并同步移除被隐藏（含隐藏后又恢复）的楼栋勾选，保留其他筛选条件与草稿。 */
-fun commitBuildingEditorDraft(
-    editorDraft: ClassroomBuildingEditorDraft,
-    existingLayout: ClassroomBuildingLayout,
-    catalog: ClassroomCatalogData?,
-    draftFilter: ClassroomFilter,
-    appliedFilter: ClassroomFilter,
-): BuildingLayoutCommitResult {
-    val nextLayout = mergeEditedBuildingLayout(
-        existingLayout = existingLayout,
-        catalog = catalog,
-        campusId = draftFilter.campusId,
-        editorDraft = editorDraft,
-    )
-    val uncheckedIds = editorDraft.hiddenDuringEditIds + nextLayout.hiddenIds
-    return BuildingLayoutCommitResult(
-        layout = nextLayout,
-        uncheckedBuildingIds = uncheckedIds,
-        draftFilter = draftFilter.copy(buildingIds = draftFilter.buildingIds - uncheckedIds),
-        appliedFilter = appliedFilter.copy(buildingIds = appliedFilter.buildingIds - uncheckedIds),
-    )
-}
-
-/** 重置教学楼选区：清空自定义顺序与隐藏状态，清除草稿和已应用中的楼栋勾选，保留其他所有条件。 */
-fun resetBuildingSelection(
-    draftFilter: ClassroomFilter,
-    appliedFilter: ClassroomFilter,
-): BuildingLayoutCommitResult = BuildingLayoutCommitResult(
-    layout = ClassroomBuildingLayout(),
-    uncheckedBuildingIds = draftFilter.buildingIds + appliedFilter.buildingIds,
-    draftFilter = draftFilter.copy(buildingIds = emptySet()),
-    appliedFilter = appliedFilter.copy(buildingIds = emptySet()),
-)
-
 private fun ClassroomCatalogData?.buildingsInCampus(campusId: Long?): List<ClassroomBuilding> {
     val all = this?.buildings.orEmpty()
     return if (campusId == null) all else all.filter { it.campusId == campusId }

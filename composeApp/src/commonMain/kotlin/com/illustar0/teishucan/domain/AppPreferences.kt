@@ -9,7 +9,6 @@ enum class StartDestination {
     Services,
 }
 
-/** 打开外部网页链接的方式。 */
 enum class ExternalLinkMode {
     InAppCustomTabs,
     SystemBrowser,

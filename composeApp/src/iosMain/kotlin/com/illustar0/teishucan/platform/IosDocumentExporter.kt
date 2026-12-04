@@ -14,7 +14,6 @@ import okio.Path
 
 private val log = Logger.withTag("TeishuCan.Export")
 
-/** 保存走「存储到文件」导出面板，分享走系统分享表单；iOS 无需 Android 的 FileProvider 授权。 */
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
 @Inject

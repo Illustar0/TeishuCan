@@ -131,7 +131,6 @@ class KeychainSessionStore(@IoDispatcher private val ioDispatcher: CoroutineDisp
     }
 }
 
-/** 定位本应用会话条目的查询，再附加 [extra] 中的属性。 */
 private fun itemQuery(vararg extra: Pair<CFStringRef?, Any?>): List<Pair<CFStringRef?, Any?>> = listOf(
     kSecClass to kSecClassGenericPassword,
     kSecAttrService to KeychainService,

@@ -94,7 +94,6 @@ class ElectricityViewModel(
         viewModelScope.launch { refreshQueue.run() }
     }
 
-    /** 进行中的电表草稿，只在弹层打开期间存在。 */
     var editor by mutableStateOf<MeterEditorState?>(null)
         private set
 

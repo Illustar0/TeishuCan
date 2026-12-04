@@ -43,7 +43,6 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 private const val SwatchesPerRow = 4
 private val SwatchSize = 44.dp
 
-/** 色块亮度高于此值时勾选标记用黑色，否则用白色。 */
 private const val DarkCheckmarkMinLuminance = 0.4f
 
 @Composable

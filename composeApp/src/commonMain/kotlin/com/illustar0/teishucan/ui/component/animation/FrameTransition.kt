@@ -70,7 +70,6 @@ internal fun <K, F> rememberFrameTransition(
     return transition
 }
 
-/** 上一帧实际画出的样子。新的过渡开始时仍然保留，作为它的起点。 */
 private class DrawnFrames<K, F> {
     var frames: Map<K, F> = emptyMap()
 }

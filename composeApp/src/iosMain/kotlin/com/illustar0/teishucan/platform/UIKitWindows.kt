@@ -5,7 +5,6 @@ import platform.UIKit.UIViewController
 import platform.UIKit.UIWindow
 import platform.UIKit.UIWindowScene
 
-/** 当前前台场景的主窗口。 */
 internal fun keyWindow(): UIWindow? = UIApplication.sharedApplication.connectedScenes
     .filterIsInstance<UIWindowScene>()
     .flatMap { scene -> scene.windows.filterIsInstance<UIWindow>() }

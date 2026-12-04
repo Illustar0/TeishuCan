@@ -109,7 +109,6 @@ class AccountViewModel(
     var pendingPasswordSave by mutableStateOf<PasswordCredentialData?>(null)
         private set
 
-    /** 进行中的登录尝试，只在登录面板打开期间存在。 */
     var login by mutableStateOf<LoginAttempt?>(null)
         private set
 

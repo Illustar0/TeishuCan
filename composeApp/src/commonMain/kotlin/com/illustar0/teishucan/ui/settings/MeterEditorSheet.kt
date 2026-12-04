@@ -146,7 +146,6 @@ class MeterEditorState(val meter: ElectricityMeter?) {
             currentPage = value
         }
 
-    /** 只在充值页上存在。 */
     var recharge by mutableStateOf<MeterRecharge?>(null)
         private set
     val name = TextFieldState(meter?.name.orEmpty())
@@ -160,7 +159,6 @@ class MeterEditorState(val meter: ElectricityMeter?) {
         get() = name.text.isNotBlank() && location != null
 }
 
-/** 草稿里的一次充值。 */
 class MeterRecharge {
     val amount = TextFieldState()
     val paymentPassword = TextFieldState()

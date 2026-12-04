@@ -349,10 +349,6 @@ class ZzuSession(
         }
     }
 
-    /**
-     * 运行登录的一个步骤 [step]，失败时记一次日志，[action] 是这一步要做的事，接在 “Could not” 之后。
-     * 校园服务的失败包装成 [CampusRequestException]，带上它给出的原因。
-     */
     private inline fun <T> accountStep(action: String, step: () -> T): T = try {
         step()
     } catch (cause: CancellationException) {

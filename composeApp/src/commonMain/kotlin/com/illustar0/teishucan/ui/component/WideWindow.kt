@@ -8,7 +8,6 @@ import androidx.compose.ui.unit.dp
 private val ExpandedMinWidth = 840.dp
 private val MediumMinWidth = 600.dp
 
-/** Medium 宽度的窗口高宽比小于此值时也算宽窗口。 */
 private const val WideWindowMaxAspectRatio = 1.2f
 
 /** 沿用 Miuix 示例应用的分栏断点。 */

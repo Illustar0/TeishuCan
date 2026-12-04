@@ -6,10 +6,8 @@ import okio.Path
 /** 下载得到的安装包无法解析、包名不匹配或版本号倒退时抛出。 */
 class InvalidUpdateApkException(message: String) : IOException(message)
 
-/** 拉起系统安装器失败时抛出。 */
 class UpdateInstallException(cause: Throwable) : IOException(cause.toString(), cause)
 
-/** 拉起更新安装包的结果。 */
 enum class UpdateInstallResult {
     InstallerOpened,
     PermissionRequired,

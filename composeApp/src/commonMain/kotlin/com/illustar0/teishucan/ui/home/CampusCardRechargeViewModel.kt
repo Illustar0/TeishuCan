@@ -46,7 +46,6 @@ class CampusCardRechargeViewModel(
 ) : ViewModel() {
     private val outcomeChannel = Channel<ActionOutcome>(Channel.CONFLATED)
 
-    /** 进行中的充值，只在充值面板打开期间存在。 */
     var draft by mutableStateOf<CampusCardRechargeDraft?>(null)
         private set
     val outcomes: Flow<ActionOutcome> = outcomeChannel.receiveAsFlow()

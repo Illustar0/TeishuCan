@@ -118,7 +118,6 @@ private val LeadCardMinHeight = LeadIconSize - LeadIconBottomOverhang
 private const val UpcomingClassAlpha = 0.42f
 private const val FinishedClassAlpha = 0.32f
 
-/** 下一节课卡片里，上课时刻与地点分成上下两组，中间留出的间距。 */
 private val NextClassPlaceGap = 36.dp
 
 private const val StatColumnCount = 2

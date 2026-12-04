@@ -43,7 +43,6 @@ data class SyncedCalendarStatus(
     val eventCount: Int,
 )
 
-/** 一次课表导入/更新系统日历所需的完整参数。 */
 data class CalendarSyncRequest(
     val term: TimetableTerm,
     val lessons: List<TimetableEntry>,

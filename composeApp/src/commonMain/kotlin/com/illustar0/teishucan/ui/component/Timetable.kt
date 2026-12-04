@@ -343,7 +343,6 @@ private fun EntryCell(
     }
 }
 
-/** 只露边的背卡不显示文字。 */
 private val TimetableCardSpec.targetContentAlpha: Float
     get() = if (showsContent) 1f else 0f
 
@@ -353,7 +352,6 @@ private fun FrameTransition<TimetableEntry, CardFrame>.contentAlphaOf(card: Time
     return restackAlpha(start.contentAlpha, card.targetContentAlpha, progress)
 }
 
-/** 一张卡画在 [rect]，层次为 [zIndex]（大的盖住小的），文字的不透明度为 [contentAlpha]。 */
 internal data class CardFrame(val rect: TimetableCardRect, val zIndex: Float, val contentAlpha: Float)
 
 private const val RestackHalfway = 0.5f
@@ -389,7 +387,6 @@ data class EntryStack(val entries: List<TimetableEntry>, val defaultFront: Timet
         get() = entries.size > 1
 }
 
-/** 网格中需要按顺序绘制的一张卡片（后绘者盖在前绘者之上）。 */
 internal data class TimetableCardSpec(
     val entry: TimetableEntry,
     val clampedSpan: Int,
@@ -606,11 +603,9 @@ private fun assignCascadeLanes(
         .sortedWith(compareBy<Pair<VisibleEntry, Int>> { it.second }.thenBy { it.first.entry.startPeriod })
 }
 
-/** 把 [entries] 里的 [first] 挪到最前，其余保持原顺序。 */
 private fun withFirst(first: TimetableEntry, entries: List<TimetableEntry>): List<TimetableEntry> =
     listOf(first) + entries.filter { it !== first }
 
-/** 将卡片规格换算为网格内的像素矩形。 */
 internal fun layoutTimetableCards(
     cards: List<TimetableCardSpec>,
     dayWidthPx: Float,

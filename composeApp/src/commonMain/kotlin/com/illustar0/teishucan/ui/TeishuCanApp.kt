@@ -152,7 +152,6 @@ private fun NativeService.toRoute(): Route = when (this) {
 internal enum class AppDestination(
     val labelRes: StringResource,
     val icon: ImageVector,
-    /** 只在登录期间显示的分页。 */
     val requiresSignIn: Boolean,
 ) {
     Home(Res.string.destination_home, MiuixIcons.Home, requiresSignIn = false),
@@ -182,7 +181,6 @@ fun TeishuCanApp(
     onAppPreferencesUpdate: ((AppPreferences) -> AppPreferences) -> Unit,
     isSignedOut: Boolean,
 ) {
-    // 返回栈与当前分页都存进 Activity 的保存状态，转屏和进程被回收后都由系统交还。
     val navController = rememberNavController<Route>(Route.Main)
     // 会话中途失效或恢复状态时已处于未登录态，需清退返回栈中依赖登录的页面。
     LaunchedEffect(navController, isSignedOut) {
@@ -462,7 +460,6 @@ private fun MainScreen(
                 }
             }
         }
-        // 全应用刷新与后台下载更新的失败都与当前在哪一页无关。
         FailureToasts(appViewModel.refreshFailure)
         FailureToasts(appViewModel.updateFailure)
         FailureToasts(accountViewModel.logoutFailure, fallbackMessage = Res.string.logout_failed)

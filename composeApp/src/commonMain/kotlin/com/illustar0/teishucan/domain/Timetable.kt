@@ -9,7 +9,6 @@ import kotlinx.datetime.atTime
 import kotlinx.datetime.plus
 import kotlinx.serialization.Serializable
 
-/** 一天内的作息时段归属。 */
 @Serializable
 enum class ScheduleDayPart {
     Morning,

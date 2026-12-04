@@ -45,7 +45,6 @@ class ClassReminderReceiver : BroadcastReceiver() {
             return PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
         }
 
-        /** 用户划掉 [id] 这次课的提醒时发出。 */
         internal fun dismissIntent(context: Context, id: ClassOccurrenceId): PendingIntent {
             val intent = Intent(context, ClassReminderReceiver::class.java)
                 .setAction(ActionDismiss)

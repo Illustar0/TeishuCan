@@ -104,5 +104,4 @@ internal class ZzuClients(
     }
 }
 
-/** 由系统给本应用的稳定标识 [platformDeviceId]（Android 的 ANDROID_ID、iOS 的 identifierForVendor）派生登录设备标识。 */
 internal fun casDeviceId(platformDeviceId: String): String = "TeishuCan($platformDeviceId)"

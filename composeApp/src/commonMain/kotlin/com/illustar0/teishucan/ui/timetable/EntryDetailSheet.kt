@@ -85,7 +85,6 @@ import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
 import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-/** 「置顶」标签的圆角与内边距。 */
 private val FrontBadgeCornerRadius = 6.dp
 private val FrontBadgePadding = PaddingValues(horizontal = 6.dp, vertical = 1.dp)
 
@@ -103,7 +102,6 @@ internal fun EntryDetailSheet(
     onDismissRequest: () -> Unit,
     units: List<ScheduleUnit> = emptyList(),
 ) {
-    // 关闭后保留最后一格，让弹层滑走时内容不变。
     val sheet = rememberShownContent(stack)
     val shown = sheet.value ?: return
     val effectiveUnits = units.ifEmpty { DefaultScheduleUnits }
@@ -153,7 +151,6 @@ private fun ConflictDetail(
     // 展开的课一换，各块从此刻画着的样子变形过去，见 morphFrame；块里的新旧内容按时间交替，见 MorphContent。
     val morph = rememberFrameTransition<Any, BlockFrame>(trigger = focus, interpolate = ::morphFrame)
     val isMorphing by remember(morph) { derivedStateOf { morph.elapsed < 1f } }
-    // 点亮着的图钉把置顶换给下一门课，点别的课的图钉把那门课置顶；展开的课随之换成新置顶的那门。
     val pin = { entry: TimetableEntry ->
         val newFront = if (entry == front) stack.entries.cyclicNext(entry) else entry
         pinnedHere = newFront
@@ -284,7 +281,6 @@ internal fun conflictBlockTargets(
     return blocks
 }
 
-/** 变形走到 [progress] 时一块的样子：位置、高度与圆角一起从 [start] 线性插值到 [target]。 */
 internal fun morphFrame(start: BlockFrame, target: BlockFrame, progress: Float): BlockFrame = BlockFrame(
     y = lerp(start.y, target.y, progress),
     height = lerp(start.height, target.height, progress),
@@ -409,7 +405,6 @@ private fun CollapsedCourse(
     }
 }
 
-/** 排在 [entry] 之后的那门课，最后一门之后回到第一门。 */
 private fun List<TimetableEntry>.cyclicNext(entry: TimetableEntry): TimetableEntry = this[(indexOf(entry) + 1) % size]
 
 @Composable
@@ -449,10 +444,6 @@ private fun CourseTitle(entry: TimetableEntry, isFront: Boolean) {
     }
 }
 
-/**
- * 每门课的图钉都能点。置顶那门的图钉亮着，点它会把置顶换给下一门课（只有两门时就是互换）；
- * 点其余课的图钉，会把那门课置顶。
- */
 @Composable
 private fun PinAction(entry: TimetableEntry, isFront: Boolean, onClick: () -> Unit) {
     val hapticFeedback = LocalHapticFeedback.current
@@ -474,7 +465,6 @@ private fun PinAction(entry: TimetableEntry, isFront: Boolean, onClick: () -> Un
     }
 }
 
-/** 一门课的地点、时间和老师，没有地点或老师时省去那一行。 */
 @Composable
 private fun EntryDetailRows(entry: TimetableEntry, units: List<ScheduleUnit>) {
     if (entry.location != null) {
@@ -504,7 +494,6 @@ private fun EntryDetailRows(entry: TimetableEntry, units: List<ScheduleUnit>) {
     }
 }
 
-/** 折叠的课程行下方的说明：地点与节次，没有地点时只有节次。 */
 @Composable
 private fun otherEntrySummary(entry: TimetableEntry, units: List<ScheduleUnit>): String {
     val startLabel = units.labelOf(entry.startPeriod)

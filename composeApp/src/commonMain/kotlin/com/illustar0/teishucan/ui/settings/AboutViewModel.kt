@@ -91,7 +91,6 @@ class AboutViewModel(
         AboutUpdateUiState(isSelfInstallSupported = installer.isSelfInstallSupported),
     )
 
-    /** 已有后台检查出的新版本时直接展开详情弹窗，否则发起一次联网核对。 */
     fun onUpdateClick() {
         if (updates.availableRelease.value != null) {
             isDialogVisible.value = true

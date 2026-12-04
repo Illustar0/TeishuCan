@@ -80,7 +80,6 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 private const val LicenseChipAlpha = 0.2f
 
-/** 许可证全文在弹窗里的最大高度，更长时在弹窗内滚动。 */
 private val LicenseTextMaxHeight = 420.dp
 
 @Inject
@@ -311,6 +310,5 @@ private fun LicenseDialog(
     }
 }
 
-/** 优先列出开发者，没有时退回组织名，与 AboutLibraries 自带界面一致。 */
 private val Library.author: String
     get() = developers.mapNotNull { it.name }.joinToString().ifEmpty { organization?.name.orEmpty() }

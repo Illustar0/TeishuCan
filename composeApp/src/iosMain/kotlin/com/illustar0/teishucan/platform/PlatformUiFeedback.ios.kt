@@ -43,7 +43,6 @@ private object ToastState : ToastPresenter {
     }
 }
 
-/** 与 Android `Toast.LENGTH_SHORT` / `LENGTH_LONG` 的显示时长一致。 */
 private val ToastLength.duration: Duration
     get() = when (this) {
         ToastLength.Short -> 2_000.milliseconds

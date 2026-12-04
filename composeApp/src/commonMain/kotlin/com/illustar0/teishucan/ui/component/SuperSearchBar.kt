@@ -140,7 +140,6 @@ private val SearchStatusSaver: Saver<SearchStatus, Any> = listSaver(
     },
 )
 
-/** 记住搜索栏的展开状态与输入内容，旋转屏幕时不丢失。 */
 @Composable
 fun rememberSearchStatus(): MutableState<SearchStatus> =
     rememberSaveable(stateSaver = SearchStatusSaver) { mutableStateOf(SearchStatus()) }

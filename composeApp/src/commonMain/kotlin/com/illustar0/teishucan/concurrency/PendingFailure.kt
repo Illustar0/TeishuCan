@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.asStateFlow
 class PendingFailure {
     private val pending = MutableStateFlow<Exception?>(null)
 
-    /** 待提示的失败，没有时为 null。 */
     val failure: StateFlow<Exception?> = pending.asStateFlow()
 
     /** 运行 [operation]，把它抛出的异常记为待提示的失败。取消照常向上传播。 */
@@ -28,7 +27,6 @@ class PendingFailure {
         }
     }
 
-    /** 确认 [failure] 已经提示过。 */
     fun acknowledge(failure: Exception) {
         pending.compareAndSet(failure, null)
     }

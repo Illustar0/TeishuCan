@@ -143,10 +143,8 @@ private const val LicenseUrl = "https://www.gnu.org/licenses/gpl-3.0.html"
 private const val LogoSpacerKey = "logoSpacer"
 private const val PercentScale = 100
 
-/** 头部与标题栏之间的留白。 */
 private val HeaderTopPadding = 92.dp
 
-/** 头部与下方卡片之间的留白。列表滚过头部和这段留白时推进 scrollProgress。 */
 private val HeaderBottomGap = 126.dp
 
 /** 量到头部实际高度之前用的估计值，只影响第一帧的占位。 */
@@ -704,7 +702,6 @@ private fun Modifier.fadeOutOnScroll(scrollProgress: () -> Float, start: Float):
     scaleY = 1f - progress * FadeOutShrink
 }
 
-/** 模糊关闭或不受支持时，Logo 退回系统裁切后的应用图标。 */
 @Composable
 private fun AppIcon(modifier: Modifier = Modifier) {
     PlatformAppIcon(modifier = modifier)

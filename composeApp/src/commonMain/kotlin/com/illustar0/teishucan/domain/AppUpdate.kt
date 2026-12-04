@@ -70,7 +70,6 @@ fun isUpdateEligible(
 ): Boolean = isNewerSemVer(manifest.version, installedVersion) &&
     (manifest.versionCode <= 0 || manifest.versionCode >= installedVersionCode)
 
-/** 校验字符串是否为 64 位十六进制 SHA-256 摘要。 */
 fun isValidSha256Hex(value: String): Boolean = Sha256HexPattern.matches(value)
 
 /**

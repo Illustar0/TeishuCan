@@ -34,7 +34,6 @@ internal class ServiceOpener(
 
     val serviceUrl = PendingUrl(scope)
 
-    /** 正在获取地址的服务，没有时为 null。 */
     val openingService: StateFlow<CampusService?> = openingServiceFlow.asStateFlow()
 
     fun open(target: ServiceTarget, onOpenNative: (NativeService) -> Unit) {
@@ -68,7 +67,6 @@ class ServicesViewModel(
     val serviceUrl: PendingUrl
         get() = opener.serviceUrl
 
-    /** 正在获取地址的服务，没有时为 null。 */
     val openingService: StateFlow<CampusService?>
         get() = opener.openingService
 

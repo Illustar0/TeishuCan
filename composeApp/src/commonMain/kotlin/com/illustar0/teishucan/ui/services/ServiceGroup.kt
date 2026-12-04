@@ -76,19 +76,16 @@ import top.yukonga.miuix.kmp.icon.extended.Years
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-/** 服务目录中内置原生页面的跳转目标。 */
 enum class NativeService {
     UndergradEas,
     AvailableClassrooms,
 }
 
-/** 服务条目的打开目标：外部单点登录网页或内置原生页面。 */
 sealed interface ServiceTarget {
     data class Web(val service: CampusService) : ServiceTarget
     data class Native(val service: NativeService) : ServiceTarget
 }
 
-/** 服务页与本科教务子页上的分组，按声明顺序排列。[isUndergradEas] 的组收在本科教务子页里。 */
 internal enum class ServiceGroup(val titleRes: StringResource, val isUndergradEas: Boolean) {
     Academic(Res.string.services_academic, isUndergradEas = false),
     Library(Res.string.services_library, isUndergradEas = false),
@@ -98,11 +95,9 @@ internal enum class ServiceGroup(val titleRes: StringResource, val isUndergradEa
     EasSchedule(Res.string.services_eas_schedule, isUndergradEas = true),
     ;
 
-    /** 组内的服务条目，按 [ServiceEntry] 的声明顺序排列。 */
     val entries: List<ServiceEntry> by lazy { ServiceEntry.entries.filter { it.group == this } }
 }
 
-/** 服务目录中的单个入口，按声明顺序排列。 */
 internal enum class ServiceEntry(
     val titleRes: StringResource,
     val summaryRes: StringResource,
@@ -288,7 +283,6 @@ private val ServiceEntry.icon: ImageVector
 
 private val QueryWhitespace = Regex("\\s+")
 
-/** 判断 [query] 按空白拆出的每个关键词是否都能在任意一个 [fields] 中忽略大小写命中。 */
 internal fun matchesServiceQuery(query: String, vararg fields: String): Boolean {
     val tokens = query.trim().split(QueryWhitespace).filter(String::isNotEmpty)
     if (tokens.isEmpty()) return true

@@ -1,6 +1,5 @@
 package com.illustar0.teishucan.platform
 
-/** 待保存或从系统密码管理器取回的账号密码值对象。 */
 data class PasswordCredentialData(
     val account: String,
     val password: String,

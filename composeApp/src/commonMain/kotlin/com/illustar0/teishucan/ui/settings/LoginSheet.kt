@@ -351,7 +351,6 @@ private fun MfaCodePage(
     }
 }
 
-/** 距离可以重发验证码还剩的整秒数，向上取整；没发过或已经可以重发时为 0。 */
 private fun resendSecondsLeft(codeSentAt: TimeMark?): Int {
     val remaining = MfaResendInterval - (codeSentAt ?: return 0).elapsedNow()
     return ceil(remaining / 1.seconds).toInt().coerceAtLeast(0)

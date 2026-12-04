@@ -355,7 +355,6 @@ class AppUpdateRepository internal constructor(
         }
     }
 
-    /** 没有下载进行时，删掉更新缓存目录里名字满足 [shouldDelete] 的文件，返回是否删掉了文件。 */
     private suspend fun deleteIdleCachedFiles(shouldDelete: (fileName: String) -> Boolean): Boolean =
         withContext(ioDispatcher) {
             val isDownloading = downloadLock.withLock { downloadJob?.isActive == true }

@@ -197,7 +197,6 @@ class TimetableViewModel(
         state.copy(export = export)
     }.stateIn(
         viewModelScope,
-        // 只在有人收集时计时：页面可见时，以及登录期间 runSignedIn 跟随展示的学期时。转屏等短暂中断不重启上游。
         SharingStarted.WhileSubscribed(stopTimeout = StateStopTimeout),
         TimetableState(today = Clock.System.todayIn(CampusZone)),
     )
@@ -425,7 +424,6 @@ class TimetableViewModel(
             .collect { termId -> launch { failure.capture { load(termId) } } }
     }
 
-    /** 选中的学期、各学期的加载情况和待提示的失败都属于结束的那次登录，下一个账号从头开始。 */
     private fun forgetSignIn() {
         selectedTermId.value = null
         termLoads.value = emptyMap()

@@ -23,7 +23,6 @@ import kotlinx.coroutines.launch
 
 private val StateStopTimeout = 5.seconds
 
-/** 设置页里的上课提醒：开关 [isEnabled]、提前时长 [leadTime]，以及用户在系统设置里尚未允许的 [missingAccess]。 */
 @Immutable
 data class ClassReminderSettingsState(
     val isEnabled: Boolean,

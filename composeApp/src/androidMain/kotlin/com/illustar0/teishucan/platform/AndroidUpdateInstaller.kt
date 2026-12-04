@@ -57,11 +57,6 @@ fun verifyUpdateApkArchive(context: Context, apk: File) {
     }
 }
 
-/**
- * 校验本机是否已允许本应用安装未知来源应用，已授权时先校验 [apk] 再通过 [FileProvider] 拉起系统安装器。
- *
- * 未授权时引导前往系统授权页并返回 [UpdateInstallResult.PermissionRequired]。
- */
 fun installUpdateApk(context: Context, apk: File): UpdateInstallResult {
     verifyUpdateApkArchive(context, apk)
     val launchContext = AndroidActivityHolder.activity ?: context

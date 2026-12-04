@@ -98,9 +98,7 @@ fun UriHandler.tryOpenUri(uri: String): Boolean = try {
     false
 }
 
-/** [rememberShownContent] 的结果。 */
 class ShownContent<T : Any>(
-    /** 此刻要画的内容，没有时为 null。 */
     val value: T?,
     /** 不再需要最后一个值时调用，例如交给弹层的 onDismissFinished。 */
     val release: () -> Unit,

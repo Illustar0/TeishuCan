@@ -239,7 +239,6 @@ private class ReleaseNotesRenderer(
 
     private fun ASTNode.text(): String = getTextInNode(source).toString()
 
-    /** 去掉 `[` 与 `]`，只留链接文字本身的节点。 */
     private fun ASTNode.bracketedContent(): List<ASTNode> =
         children.filterNot { it.type == MarkdownTokenTypes.LBRACKET || it.type == MarkdownTokenTypes.RBRACKET }
 }

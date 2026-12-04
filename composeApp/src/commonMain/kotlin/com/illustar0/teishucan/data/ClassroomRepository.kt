@@ -306,7 +306,6 @@ internal fun ClassroomCatalog.toDomain(): ClassroomCatalogData = ClassroomCatalo
     units = units.map(CourseUnit::toDomain),
 )
 
-/** 整批转换前先按楼栋和校区建好索引，省得每间教室都扫一遍列表。 */
 internal fun List<ClassroomOccupancy>.toDomainList(
     catalog: ClassroomCatalogData,
     queryDate: LocalDate,

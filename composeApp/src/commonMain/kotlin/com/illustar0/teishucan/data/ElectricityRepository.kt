@@ -94,7 +94,6 @@ class ElectricityRepository(
         updateMeters("delete electricity meter") { meters -> meters.filterNot { it.id == meter.id } }
     }
 
-    /** 以 [transform] 改写保存的电表列表，失败时记录日志，[action] 接在 “Could not” 之后。 */
     private suspend fun updateMeters(action: String, transform: (List<ElectricityMeter>) -> List<ElectricityMeter>) {
         try {
             store.update(transform)

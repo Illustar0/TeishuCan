@@ -25,7 +25,6 @@ enum class ClassReminderAccess {
 interface ClassReminderEngine {
     val isSupported: Boolean
 
-    /** iOS 只能异步读取通知设置，所以挂起。 */
     suspend fun checkMissingAccess(): List<ClassReminderAccess>
 
     suspend fun requestNotificationPermission(): Boolean

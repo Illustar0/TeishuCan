@@ -66,7 +66,6 @@ class HomeViewModel(
         homeState(upcoming, balance, meters, account)
     }.stateIn(
         viewModelScope,
-        // 只在首页可见时计时；转屏等短暂中断不重启上游。
         SharingStarted.WhileSubscribed(stopTimeout = StateStopTimeout),
         homeState(
             timetable.terms.value.upcomingClassAfter(

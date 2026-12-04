@@ -5,10 +5,6 @@ import com.illustar0.teishucan.platform.topViewController
 import platform.Foundation.NSURL
 import platform.SafariServices.SFSafariViewController
 
-/**
- * 网页链接在应用内的 `SFSafariViewController` 中打开，与 Android 的 Custom Tabs 对应；其他协议与关闭应用内浏览时
- * 交给 [defaultUriHandler] 由系统处理。
- */
 class SafariUriHandler(
     private val defaultUriHandler: UriHandler,
     private val useInAppBrowser: Boolean = true,

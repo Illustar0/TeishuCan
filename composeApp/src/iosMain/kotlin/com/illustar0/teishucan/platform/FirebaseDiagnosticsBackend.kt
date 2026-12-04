@@ -26,7 +26,6 @@ internal fun configureFirebaseIfAvailable(): Boolean {
     return true
 }
 
-/** 按用户的诊断上报开关启停 Firebase Analytics 与 Crashlytics；关闭时一并删掉尚未发送的崩溃报告。 */
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
 @Inject

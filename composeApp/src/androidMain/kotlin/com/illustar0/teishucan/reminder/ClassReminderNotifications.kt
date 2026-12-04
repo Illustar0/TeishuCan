@@ -25,7 +25,7 @@ internal const val ClassReminderChannelId = "class_reminders"
 
 private val log = Logger.withTag("TeishuCan.ClassReminder")
 
-/** 每次课的通知以 [tag] 区分，id 都相同。 */
+/** 每次课的通知以 [ClassOccurrenceId.tag] 区分，通知 ID 固定为同一个值。 */
 private const val NotificationId = 1
 
 /**

@@ -62,6 +62,7 @@ import com.illustar0.teishucan.resources.navigate_back
 import com.illustar0.teishucan.resources.settings_login
 import com.illustar0.teishucan.ui.component.LoadingButton
 import com.illustar0.teishucan.ui.component.SheetActionButton
+import com.illustar0.teishucan.ui.component.SheetPageBackHandler
 import com.illustar0.teishucan.ui.component.pageSlide
 import com.illustar0.teishucan.ui.component.rememberShownContent
 import com.illustar0.teishucan.ui.theme.ActionButtonSpacing
@@ -148,6 +149,7 @@ fun LoginSheet(
         onDismissFinished = sheet.release,
         allowDismiss = !isBusy,
     ) {
+        SheetPageBackHandler(enabled = attempt != null && shown.mfa != null && !isBusy, onBack = onLeaveMfa)
         AnimatedContent(
             targetState = shown.mfa,
             modifier = Modifier

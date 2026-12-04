@@ -17,6 +17,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -24,6 +25,7 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
@@ -114,7 +116,7 @@ class AppUpdateRepositoryTest {
         val httpClient = HttpClient(engine)
         return AppUpdateRepository(
             httpClient = httpClient,
-            releaseSource = GithubReleaseSource(httpClient),
+            releaseSource = GithubReleaseSource(httpClient, clock),
             preferencesFlow = preferencesFlow,
             cacheStore = cacheStore,
             updatesDir = updatesDir,
@@ -199,6 +201,38 @@ class AppUpdateRepositoryTest {
             assertTrue(expected.message.orEmpty().contains("503"))
         }
         assertEquals("0.2.0", repo.availableRelease.value?.version)
+    }
+
+    @Test
+    fun checkForUpdate_rateLimited_sendsNoRequestUntilRetryTime() = runTest {
+        val clock = MutableClock(Instant.parse("2026-12-02T08:00:00Z"))
+        val retryAt = clock.now + 30.minutes
+        var requestCount = 0
+        val engine = MockEngine {
+            requestCount++
+            if (requestCount == 1) {
+                respondError(
+                    HttpStatusCode.Forbidden,
+                    headers = headersOf(
+                        "x-ratelimit-remaining" to listOf("0"),
+                        "x-ratelimit-reset" to listOf(retryAt.epochSeconds.toString()),
+                    ),
+                )
+            } else {
+                respondJson(githubReleaseJson("0.2.0"))
+            }
+        }
+        val repo = createRepository(engine = engine, clock = clock, scope = backgroundScope)
+
+        assertEquals(retryAt, assertFailsWith<UpdateRateLimitedException> { repo.checkForUpdate() }.retryAt)
+        clock.now += 10.minutes
+        assertFailsWith<UpdateRateLimitedException> { repo.checkForUpdate() }
+        repo.checkIfStale()
+        assertEquals(1, requestCount)
+
+        clock.now = retryAt
+        assertEquals("0.2.0", repo.checkForUpdate()?.version)
+        assertEquals(2, requestCount)
     }
 
     @Test

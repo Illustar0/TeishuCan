@@ -9,6 +9,7 @@ import com.illustar0.teishucan.data.AppLogRepository
 import com.illustar0.teishucan.data.AppUpdateRepository
 import com.illustar0.teishucan.data.LogExportException
 import com.illustar0.teishucan.data.UpdateCheckException
+import com.illustar0.teishucan.data.UpdateRateLimitedException
 import com.illustar0.teishucan.domain.AppRelease
 import com.illustar0.teishucan.domain.UpdateDownload
 import com.illustar0.teishucan.platform.DocumentExporter
@@ -111,7 +112,8 @@ class AboutViewModel(
             } catch (cause: CancellationException) {
                 throw cause
             } catch (cause: Exception) {
-                failure.capture { throw UpdateCheckException(cause) }
+                val reported = cause as? UpdateRateLimitedException ?: UpdateCheckException(cause)
+                failure.capture { throw reported }
             }
         }
     }

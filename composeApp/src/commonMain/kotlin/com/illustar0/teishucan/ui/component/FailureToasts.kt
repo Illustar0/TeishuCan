@@ -10,6 +10,7 @@ import com.illustar0.teishucan.data.LogExportException
 import com.illustar0.teishucan.data.UpdateCheckException
 import com.illustar0.teishucan.data.UpdateChecksumMismatchException
 import com.illustar0.teishucan.data.UpdateDownloadException
+import com.illustar0.teishucan.data.UpdateRateLimitedException
 import com.illustar0.teishucan.domain.CampusFeature
 import com.illustar0.teishucan.domain.CampusRequestException
 import com.illustar0.teishucan.domain.InvalidMeterLocationException
@@ -20,6 +21,7 @@ import com.illustar0.teishucan.platform.rememberPlatformToastPresenter
 import com.illustar0.teishucan.resources.Res
 import com.illustar0.teishucan.resources.about_update_download_failed
 import com.illustar0.teishucan.resources.about_update_install_failed
+import com.illustar0.teishucan.resources.about_update_rate_limited
 import com.illustar0.teishucan.resources.about_update_verification_failed
 import com.illustar0.teishucan.resources.campus_card_refresh_failed
 import com.illustar0.teishucan.resources.classrooms_refresh_failed
@@ -60,6 +62,7 @@ private val Exception.messageRes: StringResource?
     get() = when (this) {
         is InvalidMeterLocationException -> Res.string.electricity_meter_reselect_location
         is UpdateCheckException -> Res.string.settings_about_update_check_failed
+        is UpdateRateLimitedException -> Res.string.about_update_rate_limited
         is UpdateChecksumMismatchException,
         is InvalidUpdateApkException,
         -> Res.string.about_update_verification_failed

@@ -12,6 +12,11 @@ import io.ktor.http.headersOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 import okio.IOException
 
@@ -92,5 +97,63 @@ class GithubReleaseSourceTest {
         val failure = assertFailsWith<IOException> { GithubReleaseSource(HttpClient(engine)).latest() }
 
         assertEquals("HTTP 404", failure.message)
+    }
+
+    @Test
+    fun latest_primaryRateLimitExhausted_retriesAtReset() = runTest {
+        val engine = MockEngine {
+            respondError(
+                HttpStatusCode.Forbidden,
+                headers = headersOf(
+                    "x-ratelimit-remaining" to listOf("0"),
+                    "x-ratelimit-reset" to listOf("1796400000"),
+                ),
+            )
+        }
+
+        val failure = assertFailsWith<UpdateRateLimitedException> { createSource(engine).latest() }
+
+        assertEquals(Instant.fromEpochSeconds(1796400000), failure.retryAt)
+    }
+
+    @Test
+    fun latest_retryAfter_retriesAfterGivenSeconds() = runTest {
+        val engine = MockEngine {
+            respondError(HttpStatusCode.TooManyRequests, headers = headersOf(HttpHeaders.RetryAfter, "120"))
+        }
+
+        val failure = assertFailsWith<UpdateRateLimitedException> { createSource(engine).latest() }
+
+        assertEquals(Now + 120.seconds, failure.retryAt)
+    }
+
+    @Test
+    fun latest_tooManyRequestsWithoutWaitHeaders_retriesAfterOneMinute() = runTest {
+        val engine = MockEngine { respondError(HttpStatusCode.TooManyRequests) }
+
+        val failure = assertFailsWith<UpdateRateLimitedException> { createSource(engine).latest() }
+
+        assertEquals(Now + 1.minutes, failure.retryAt)
+    }
+
+    @Test
+    fun latest_forbiddenWithoutRateLimitHeaders_isPlainHttpFailure() = runTest {
+        val engine = MockEngine { respondError(HttpStatusCode.Forbidden) }
+
+        val failure = assertFailsWith<IOException> { createSource(engine).latest() }
+
+        assertFalse(failure is UpdateRateLimitedException)
+        assertEquals("HTTP 403", failure.message)
+    }
+
+    private fun createSource(engine: MockEngine) = GithubReleaseSource(
+        httpClient = HttpClient(engine),
+        clock = object : Clock {
+            override fun now(): Instant = Now
+        },
+    )
+
+    private companion object {
+        val Now: Instant = Instant.parse("2026-12-04T06:00:00Z")
     }
 }

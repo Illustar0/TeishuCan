@@ -339,6 +339,7 @@
     <string name="about_update_downloading">Downloading…</string>
     <string name="about_update_install">Install Update</string>
     <string name="about_update_apk_unavailable">No compatible package found for this device</string>
+    <string name="about_update_rate_limited">This network has reached GitHub's request limit. Please try again later</string>
     <string name="about_update_download_failed">Download failed. Please try again later</string>
     <string name="about_update_verification_failed">Downloaded package verification failed. Please try again</string>
     <string name="about_update_install_permission">Allow installing unknown apps first, then try again</string>

@@ -151,6 +151,9 @@ class AppUpdateRepository internal constructor(
     private var inFlightCheck: Deferred<Result<AppRelease?>>? = null
     private var downloadJob: Job? = null
 
+    /** GitHub API 限流时可以再次请求的时间。只保存在内存里：进程重启后最多多发一次请求，不值得为此改缓存格式。 */
+    private val rateLimitedUntil = MutableStateFlow<Instant?>(null)
+
     private val mutableDownload = MutableStateFlow<UpdateDownload?>(null)
     val downloadState: StateFlow<UpdateDownload?> = mutableDownload.asStateFlow()
 
@@ -209,8 +212,16 @@ class AppUpdateRepository internal constructor(
         }
     }
 
-    /** 查询并核对最新正式版；若已有检查正在执行，则直接复用该请求。 */
+    /**
+     * 查询并核对最新正式版；若已有检查正在执行，则直接复用该请求。
+     *
+     * GitHub API 限流期间不发请求，直接抛出 [UpdateRateLimitedException]。
+     */
     suspend fun checkForUpdate(): AppRelease? {
+        rateLimitedUntil.value?.takeIf { clock.now() < it }?.let { retryAt ->
+            log.i { "Skipped update check: GitHub API rate limited until $retryAt" }
+            throw UpdateRateLimitedException(retryAt)
+        }
         val deferred = checkMutex.withLock {
             inFlightCheck?.takeIf { it.isActive } ?: scope.async {
                 checkTracker.track {
@@ -282,6 +293,9 @@ class AppUpdateRepository internal constructor(
         } catch (cause: CancellationException) {
             throw cause
         } catch (cause: Exception) {
+            if (cause is UpdateRateLimitedException) {
+                rateLimitedUntil.value = cause.retryAt
+            }
             log.w { "Could not check for app updates: $cause" }
             throw cause
         }

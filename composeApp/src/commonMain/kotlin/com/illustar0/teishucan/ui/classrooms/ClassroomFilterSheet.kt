@@ -203,7 +203,7 @@ internal fun ClassroomFilterSheet(
         endAction = {
             ClassroomFilterMoreMenu(
                 onEditBuildings = {
-                    editorDraft = ClassroomBuildingEditorDraft.fromResolved(resolvedBuildings)
+                    editorDraft = ClassroomBuildingEditorDraft.create(catalog, draft.campusId, buildingLayout)
                 },
                 onResetBuildings = {
                     isResetConfirmVisible = true

@@ -103,36 +103,27 @@ fun resolveBuildingQueryScope(
 }
 
 /**
- * 将编辑页对当前校区（或全部校区）的排序与隐藏改动合并回全局 [ClassroomBuildingLayout]，
- * 保留其他校区的自定义顺序与隐藏状态。
+ * 把一轮编辑合并回全局布局，只改动 [campusId] 范围内的楼栋（null 表示全部校区）。
+ *
+ * 没有拖动排序时只更新隐藏状态，已保存的顺序原样保留。
  */
 fun mergeEditedBuildingLayout(
     existingLayout: ClassroomBuildingLayout,
     catalog: ClassroomCatalogData?,
     campusId: Long?,
-    editedVisibleIds: List<Long>,
-    editedHiddenIds: List<Long>,
+    editorDraft: ClassroomBuildingEditorDraft,
 ): ClassroomBuildingLayout {
     val allBuildings = catalog?.buildings.orEmpty()
     val scopedBuildings = catalog.buildingsInCampus(campusId)
     if (scopedBuildings.isEmpty()) return existingLayout
 
     val scopeIdSet = scopedBuildings.mapTo(HashSet(scopedBuildings.size), ClassroomBuilding::id)
-    val sanitizedVisible = editedVisibleIds.filter { it in scopeIdSet }.distinct()
-    val sanitizedHidden = editedHiddenIds.filter { it in scopeIdSet && it !in sanitizedVisible }.distinct()
-    val coveredIds = (sanitizedVisible + sanitizedHidden).toHashSet()
-    val missingScopeIds = scopedBuildings.map(ClassroomBuilding::id).filter { it !in coveredIds }
-    val finalVisibleIds = sanitizedVisible + missingScopeIds
+    val nextHiddenIds = (existingLayout.hiddenIds - scopeIdSet) + editorDraft.hiddenIds.intersect(scopeIdSet)
+    if (!editorDraft.hasReordered) return existingLayout.copy(hiddenIds = nextHiddenIds)
 
-    val nextHiddenIds = (existingLayout.hiddenIds - scopeIdSet) + sanitizedHidden
-
-    val defaultScopedVisible = scopedBuildings.map(ClassroomBuilding::id).filter { it !in nextHiddenIds }
-    val shouldKeepEmptyOrder = existingLayout.orderedIds.isEmpty() && finalVisibleIds == defaultScopedVisible
-    if (shouldKeepEmptyOrder) {
-        return ClassroomBuildingLayout(orderedIds = emptyList(), hiddenIds = nextHiddenIds)
-    }
-
-    val editedScopeOrder = finalVisibleIds + sanitizedHidden
+    val editedIds = editorDraft.orderedIds.filter { it in scopeIdSet }
+    val editedIdSet = editedIds.toHashSet()
+    val editedScopeOrder = editedIds + scopedBuildings.map(ClassroomBuilding::id).filter { it !in editedIdSet }
     val baseGlobalOrder = allBuildings.sortedByIdOrder(existingLayout.orderedIds, ClassroomBuilding::id)
         .map(ClassroomBuilding::id)
     val scopeIterator = editedScopeOrder.iterator()
@@ -164,47 +155,62 @@ fun ClassroomFilter.forServerQuery(buildingScope: ClassroomBuildingQueryScope): 
 }
 
 /**
- * 编辑教学楼选区时的纯状态草稿，取消整轮编辑可直接丢弃。
+ * 编辑教学楼选区时的草稿，取消编辑时直接丢弃。
  *
- * [hiddenDuringEditIds] 记录本轮点过隐藏的楼栋（含之后又恢复的），保存时据此取消它们的勾选。
+ * [orderedIds] 是范围内全部楼栋（含已隐藏的）的顺序。隐藏和恢复都不改动它，恢复的楼栋回到原位；
+ * 只有拖动排序会改变顺序，并让保存时写入新顺序。
+ * [hiddenDuringEditIds] 记录本轮点过隐藏的楼栋（含之后又恢复的），保存时取消它们的勾选。
  */
 data class ClassroomBuildingEditorDraft(
-    val visibleIds: List<Long>,
-    val hiddenIds: List<Long>,
+    val orderedIds: List<Long>,
+    val hiddenIds: Set<Long>,
     val hiddenDuringEditIds: Set<Long> = emptySet(),
+    val hasReordered: Boolean = false,
 ) {
+    val visibleIds: List<Long> = orderedIds.filter { it !in hiddenIds }
+    val orderedHiddenIds: List<Long> = orderedIds.filter { it in hiddenIds }
+
+    /** 把已显示列表中下标为 [fromIndex] 的楼栋移到 [toIndex]，两个下标都按已显示列表计算。 */
     fun moveVisible(fromIndex: Int, toIndex: Int): ClassroomBuildingEditorDraft {
         if (fromIndex == toIndex) return this
         if (fromIndex !in visibleIds.indices || toIndex !in visibleIds.indices) return this
-        val next = visibleIds.toMutableList()
-        val moved = next.removeAt(fromIndex)
-        next.add(toIndex, moved)
-        return copy(visibleIds = next)
+        val movedId = visibleIds[fromIndex]
+        val targetId = visibleIds[toIndex]
+        val next = orderedIds.toMutableList()
+        next.remove(movedId)
+        val targetPosition = next.indexOf(targetId)
+        next.add(if (toIndex > fromIndex) targetPosition + 1 else targetPosition, movedId)
+        return copy(orderedIds = next, hasReordered = true)
     }
 
     fun hide(buildingId: Long): ClassroomBuildingEditorDraft {
         if (buildingId !in visibleIds) return this
         return copy(
-            visibleIds = visibleIds - buildingId,
-            hiddenIds = if (buildingId in hiddenIds) hiddenIds else hiddenIds + buildingId,
+            hiddenIds = hiddenIds + buildingId,
             hiddenDuringEditIds = hiddenDuringEditIds + buildingId,
         )
     }
 
     fun restore(buildingId: Long): ClassroomBuildingEditorDraft {
         if (buildingId !in hiddenIds) return this
-        return copy(
-            visibleIds = if (buildingId in visibleIds) visibleIds else visibleIds + buildingId,
-            hiddenIds = hiddenIds - buildingId,
-        )
+        return copy(hiddenIds = hiddenIds - buildingId)
     }
 
     companion object {
-        fun fromResolved(resolved: ResolvedClassroomBuildings): ClassroomBuildingEditorDraft =
-            ClassroomBuildingEditorDraft(
-                visibleIds = resolved.visible.map(ClassroomBuilding::id),
-                hiddenIds = resolved.hidden.map(ClassroomBuilding::id),
+        /** 按 [layout] 的顺序与隐藏状态，为 [campusId]（null 表示全部校区）范围内的楼栋创建草稿。 */
+        fun create(
+            catalog: ClassroomCatalogData?,
+            campusId: Long?,
+            layout: ClassroomBuildingLayout,
+        ): ClassroomBuildingEditorDraft {
+            val orderedIds = catalog.buildingsInCampus(campusId)
+                .sortedByIdOrder(layout.orderedIds, ClassroomBuilding::id)
+                .map(ClassroomBuilding::id)
+            return ClassroomBuildingEditorDraft(
+                orderedIds = orderedIds,
+                hiddenIds = orderedIds.filterTo(HashSet()) { it in layout.hiddenIds },
             )
+        }
     }
 }
 
@@ -228,8 +234,7 @@ fun commitBuildingEditorDraft(
         existingLayout = existingLayout,
         catalog = catalog,
         campusId = draftFilter.campusId,
-        editedVisibleIds = editorDraft.visibleIds,
-        editedHiddenIds = editorDraft.hiddenIds,
+        editorDraft = editorDraft,
     )
     val uncheckedIds = editorDraft.hiddenDuringEditIds + nextLayout.hiddenIds
     return BuildingLayoutCommitResult(

@@ -117,8 +117,8 @@ internal fun ClassroomBuildingEditorContent(
     val visibleBuildings = remember(draft.visibleIds, buildingsById) {
         draft.visibleIds.mapNotNull(buildingsById::get)
     }
-    val hiddenBuildings = remember(draft.hiddenIds, buildingsById) {
-        draft.hiddenIds.mapNotNull(buildingsById::get)
+    val hiddenBuildings = remember(draft.orderedHiddenIds, buildingsById) {
+        draft.orderedHiddenIds.mapNotNull(buildingsById::get)
     }
     val hasAnyBuilding = visibleBuildings.isNotEmpty() || hiddenBuildings.isNotEmpty()
 

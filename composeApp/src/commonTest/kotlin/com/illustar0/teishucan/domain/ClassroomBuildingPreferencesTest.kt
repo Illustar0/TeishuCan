@@ -54,7 +54,7 @@ class ClassroomBuildingPreferencesTest {
         val initialResolved = resolveBuildingsForCampus(catalog, campusId = 1L, layout = ClassroomBuildingLayout())
         assertEquals(listOf(101L, 102L, 103L, 104L, 105L), initialResolved.visible.map(ClassroomBuilding::id))
 
-        val editor = ClassroomBuildingEditorDraft.fromResolved(initialResolved)
+        val editor = ClassroomBuildingEditorDraft.create(catalog, campusId = 1L, layout = ClassroomBuildingLayout())
             .moveVisible(0, 4)
             .moveVisible(0, 4)
             .moveVisible(0, 4)
@@ -166,9 +166,7 @@ class ClassroomBuildingPreferencesTest {
             timeFilter = ClassroomTimeFilter.Periods(setOf(3, 4)),
             onlyAvailable = false,
         )
-        val resolved = resolveBuildingsForCampus(catalog, campusId = 1L, layout = ClassroomBuildingLayout())
-
-        val editor = ClassroomBuildingEditorDraft.fromResolved(resolved)
+        val editor = ClassroomBuildingEditorDraft.create(catalog, campusId = 1L, layout = ClassroomBuildingLayout())
             .hide(101L)
             .restore(101L)
         val committed = commitBuildingEditorDraft(
@@ -179,7 +177,7 @@ class ClassroomBuildingPreferencesTest {
             appliedFilter = appliedFilter,
         )
 
-        assertFalse(101L in committed.layout.hiddenIds)
+        assertEquals(ClassroomBuildingLayout(), committed.layout)
         assertEquals(setOf(103L), committed.draftFilter.buildingIds)
         assertEquals(setOf(102L), committed.appliedFilter.buildingIds)
         assertEquals(setOf(3), committed.draftFilter.floors)
@@ -189,6 +187,49 @@ class ClassroomBuildingPreferencesTest {
         assertFalse(committed.draftFilter.onlyAvailable)
         assertEquals(setOf(1), committed.appliedFilter.floors)
         assertNull(committed.appliedFilter.minSeats)
+    }
+
+    @Test
+    fun hideThenRestoreInLaterEdit_keepsCatalogOrderUnsaved() {
+        val hiddenLayout = mergeEditedBuildingLayout(
+            existingLayout = ClassroomBuildingLayout(),
+            catalog = catalog,
+            campusId = 1L,
+            editorDraft = ClassroomBuildingEditorDraft.create(catalog, 1L, ClassroomBuildingLayout()).hide(101L),
+        )
+        val restoredDraft = ClassroomBuildingEditorDraft.create(catalog, 1L, hiddenLayout).restore(101L)
+        val restoredLayout = mergeEditedBuildingLayout(hiddenLayout, catalog, 1L, restoredDraft)
+
+        assertEquals(ClassroomBuildingLayout(hiddenIds = setOf(101L)), hiddenLayout)
+        assertEquals(listOf(101L, 102L, 103L, 104L, 105L), restoredDraft.visibleIds)
+        assertEquals(ClassroomBuildingLayout(), restoredLayout)
+    }
+
+    @Test
+    fun hideAndRestoreWithoutDragging_keepsSavedOrder() {
+        val savedLayout = ClassroomBuildingLayout(orderedIds = listOf(202L, 201L, 103L, 101L, 102L, 104L, 105L))
+        val editor = ClassroomBuildingEditorDraft.create(catalog, campusId = 1L, layout = savedLayout)
+            .hide(101L)
+            .restore(101L)
+            .hide(104L)
+
+        val merged = mergeEditedBuildingLayout(savedLayout, catalog, 1L, editor)
+
+        assertEquals(ClassroomBuildingLayout(orderedIds = savedLayout.orderedIds, hiddenIds = setOf(104L)), merged)
+    }
+
+    @Test
+    fun restoreAfterDragging_returnsBuildingToItsSlot() {
+        val layout = ClassroomBuildingLayout(hiddenIds = setOf(102L))
+        val editor = ClassroomBuildingEditorDraft.create(catalog, campusId = 1L, layout = layout)
+            .moveVisible(0, 1)
+            .restore(102L)
+
+        assertEquals(listOf(102L, 103L, 101L, 104L, 105L), editor.visibleIds)
+        assertEquals(
+            listOf(102L, 103L, 101L, 104L, 105L, 201L, 202L),
+            mergeEditedBuildingLayout(layout, catalog, 1L, editor).orderedIds,
+        )
     }
 
     @Test

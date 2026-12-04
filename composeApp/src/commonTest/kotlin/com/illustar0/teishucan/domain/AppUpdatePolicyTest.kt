@@ -23,27 +23,11 @@ class AppUpdatePolicyTest {
     @Test
     fun selectPackage_followsSuffixPriorityWithinTheRequestedVersion() {
         val assets = listOf(
-            UpdateAsset(
-                abi = "armeabi-v7a",
-                name = "TeishuCan-0.2.0-armeabi-v7a.apk",
-                url = "https://example.com/v7.apk",
-            ),
-            UpdateAsset(
-                abi = "arm64-v8a",
-                name = "TeishuCan-0.2.0-arm64-v8a.apk",
-                url = "https://example.com/v8.apk",
-            ),
-            UpdateAsset(
-                abi = "universal",
-                name = "TeishuCan-0.2.0-universal.apk",
-                url = "https://example.com/univ.apk",
-            ),
-            UpdateAsset(
-                abi = "x86_64",
-                name = "TeishuCan-0.1.0-x86_64.apk",
-                url = "https://example.com/old-x86_64.apk",
-            ),
-        )
+            "TeishuCan-0.2.0-armeabi-v7a.apk",
+            "TeishuCan-0.2.0-arm64-v8a.apk",
+            "TeishuCan-0.2.0-universal.apk",
+            "TeishuCan-0.1.0-x86_64.apk",
+        ).map { name -> UpdateAsset(name = name, url = "https://example.com/$name", sha256 = "", size = 0L) }
 
         fun pick(vararg suffixes: String) = selectPackage(assets, "0.2.0", suffixes.toList())?.name
 
@@ -52,15 +36,6 @@ class AppUpdatePolicyTest {
         assertEquals("TeishuCan-0.2.0-universal.apk", pick("riscv64.apk", "universal.apk"))
         assertNull(pick("x86_64.apk"))
         assertNull(pick())
-    }
-
-    @Test
-    fun isUpdateEligible_rejectsVersionCodeDowngrades() {
-        val newerManifest = UpdateManifest(version = "0.2.0", versionCode = 1050)
-        val downgradedManifest = UpdateManifest(version = "0.2.0", versionCode = 1030)
-
-        assertTrue(isUpdateEligible(newerManifest, installedVersion = "0.1.0", installedVersionCode = 1040))
-        assertFalse(isUpdateEligible(downgradedManifest, installedVersion = "0.2.0-dev.1", installedVersionCode = 1040))
     }
 
     @Test
@@ -73,7 +48,7 @@ class AppUpdatePolicyTest {
 
     @Test
     fun resolveGithubUrl_appliesChannelAndNormalizesProxySlash() {
-        val raw = "https://github.com/Illustar0/TeishuCan/releases/latest/download/latest.json"
+        val raw = "https://github.com/Illustar0/TeishuCan/releases/download/v0.2.0/TeishuCan-0.2.0-arm64-v8a.apk"
 
         assertEquals(raw, resolveGithubUrl(raw, GithubUpdateChannel.Official, ""))
         assertEquals(

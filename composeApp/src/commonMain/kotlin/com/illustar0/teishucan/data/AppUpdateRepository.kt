@@ -10,11 +10,10 @@ import com.illustar0.teishucan.di.IoDispatcher
 import com.illustar0.teishucan.domain.AppPreferences
 import com.illustar0.teishucan.domain.AppRelease
 import com.illustar0.teishucan.domain.GithubUpdateChannel
+import com.illustar0.teishucan.domain.LatestRelease
 import com.illustar0.teishucan.domain.UpdateAsset
 import com.illustar0.teishucan.domain.UpdateDownload
-import com.illustar0.teishucan.domain.UpdateManifest
-import com.illustar0.teishucan.domain.UpdateManifestUrl
-import com.illustar0.teishucan.domain.isUpdateEligible
+import com.illustar0.teishucan.domain.isNewerSemVer
 import com.illustar0.teishucan.domain.isValidSha256Hex
 import com.illustar0.teishucan.domain.resolveGithubUrl
 import com.illustar0.teishucan.domain.selectPackage
@@ -27,12 +26,10 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.ktor.client.HttpClient
-import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.prepareGet
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsChannel
-import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.URLProtocol
 import io.ktor.http.contentLength
@@ -65,7 +62,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 import okio.FileSystem
 import okio.HashingSink
 import okio.HashingSource
@@ -84,8 +80,6 @@ private const val UpdateCacheDirectoryName = "updates"
 private const val UpdateCheckCacheFileName = "update_check_cache.json"
 private const val PartFileSuffix = ".part"
 
-private val ManifestJson = Json { ignoreUnknownKeys = true }
-
 class UpdateCheckException(cause: Throwable) : IOException(cause.toString(), cause)
 
 class UpdateDownloadException(cause: Throwable) : IOException(cause.toString(), cause)
@@ -93,14 +87,15 @@ class UpdateDownloadException(cause: Throwable) : IOException(cause.toString(), 
 class UpdateChecksumMismatchException(expected: String, actual: String) :
     IOException("Update package SHA-256 mismatch: expected=$expected, actual=$actual")
 
+/** 上次成功检查的时间，以及当时发现的比本机新的正式版。 */
 @Serializable
 internal data class UpdateCheckCache(
     val checkedAt: Instant? = null,
-    val manifest: UpdateManifest? = null,
+    val release: LatestRelease? = null,
 )
 
 /**
- * 拉取 `latest.json` 更新清单、缓存已发现的新版本、在前台按周期自动检查，
+ * 通过 [releaseSource] 检查最新正式版、缓存已发现的新版本、在前台按周期自动检查，
  * 并按 [delivery] 下载、校验和安装本机能安装的安装包。
  *
  * 检查与下载均运行在应用级 [scope] 中，进出页面不会中断正在执行的请求或丢失更新状态。
@@ -108,13 +103,13 @@ internal data class UpdateCheckCache(
 @SingleIn(AppScope::class)
 class AppUpdateRepository internal constructor(
     private val httpClient: HttpClient,
+    private val releaseSource: GithubReleaseSource,
     private val preferencesFlow: Flow<AppPreferences>,
     private val cacheStore: JsonDataStore<UpdateCheckCache>,
     private val updatesDir: Path,
     private val fileSystem: FileSystem,
-    private val delivery: UpdateDelivery,
+    delivery: UpdateDelivery,
     private val installedVersion: () -> String,
-    private val installedVersionCode: () -> Int = { 0 },
     private val clock: Clock = Clock.System,
     private val scope: CoroutineScope,
     private val ioDispatcher: CoroutineDispatcher,
@@ -130,6 +125,7 @@ class AppUpdateRepository internal constructor(
         @IoDispatcher ioDispatcher: CoroutineDispatcher,
     ) : this(
         httpClient = httpClient,
+        releaseSource = GithubReleaseSource(httpClient),
         preferencesFlow = preferences.preferences,
         cacheStore = stores.create(
             name = UpdateCheckCacheFileName,
@@ -140,7 +136,6 @@ class AppUpdateRepository internal constructor(
         fileSystem = environment.fileSystem,
         delivery = delivery,
         installedVersion = { GeneratedAppBuildInfo.VERSION_NAME },
-        installedVersionCode = { GeneratedAppBuildInfo.VERSION_CODE },
         scope = scope,
         ioDispatcher = ioDispatcher,
     )
@@ -163,7 +158,7 @@ class AppUpdateRepository internal constructor(
 
     /** 当前可升级的目标正式版；已安装最新版本或尚未发现更新时为 `null`。 */
     val availableRelease: StateFlow<AppRelease?> = cacheStore.data
-        .map { cache -> cache.manifest?.toEligibleReleaseOrNull() }
+        .map { cache -> cache.release?.toEligibleReleaseOrNull() }
         .stateIn(scope, SharingStarted.Eagerly, null)
 
     val isUpdateAvailable: StateFlow<Boolean> = availableRelease
@@ -191,14 +186,14 @@ class AppUpdateRepository internal constructor(
 
     internal suspend fun checkIfStale() {
         val current = cacheStore.data.first()
-        val eligible = current.manifest?.toEligibleReleaseOrNull()
-        if (current.manifest != null && eligible == null) {
-            clearStaleCachedManifest()
+        val eligible = current.release?.toEligibleReleaseOrNull()
+        if (current.release != null && eligible == null) {
+            clearStaleCachedRelease()
             cleanupObsoleteFiles(keep = null)
         }
         val isAutoCheckEnabled = preferencesFlow.first().isAutoUpdateCheckEnabled
         if (!isAutoCheckEnabled || !isStaleTimestamp(current.checkedAt, clock.now(), AutomaticCheckInterval)) {
-            if (current.manifest != null || current.checkedAt != null) {
+            if (current.release != null || current.checkedAt != null) {
                 cleanupObsoleteFiles(keep = eligible)
             }
             return
@@ -214,7 +209,7 @@ class AppUpdateRepository internal constructor(
         }
     }
 
-    /** 拉取并核对最新版本清单；若已有检查正在执行，则直接复用该请求。 */
+    /** 查询并核对最新正式版；若已有检查正在执行，则直接复用该请求。 */
     suspend fun checkForUpdate(): AppRelease? {
         val deferred = checkMutex.withLock {
             inFlightCheck?.takeIf { it.isActive } ?: scope.async {
@@ -280,21 +275,17 @@ class AppUpdateRepository internal constructor(
         checkNotNull(selfInstall) { "This platform cannot install update packages" }.install(file)
 
     private suspend fun fetchAndCacheUpdate(): AppRelease? {
-        val prefs = preferencesFlow.first()
         val startedAt = TimeSource.Monotonic.markNow()
-        log.i { "Started update check via ${prefs.githubUpdateChannel}" }
-        val manifest = try {
-            fetchManifest(prefs.githubUpdateChannel, prefs.customGithubProxyUrl)
+        log.i { "Started update check" }
+        val latest = try {
+            withContext(ioDispatcher) { releaseSource.latest() }
         } catch (cause: CancellationException) {
             throw cause
         } catch (cause: Exception) {
-            log.w {
-                "Could not check for app updates via ${prefs.githubUpdateChannel}: " +
-                    cause.sanitizedSummary(prefs.customGithubProxyUrl)
-            }
+            log.w { "Could not check for app updates: $cause" }
             throw cause
         }
-        val release = manifest.toEligibleReleaseOrNull()
+        val release = latest.toEligibleReleaseOrNull()
         val elapsed = startedAt.elapsedNow()
         if (release != null) {
             log.i {
@@ -302,7 +293,7 @@ class AppUpdateRepository internal constructor(
             }
         } else {
             log.i {
-                "Finished update check in $elapsed: up to date at ${installedVersion()} (remote=${manifest.version})"
+                "Finished update check in $elapsed: up to date at ${installedVersion()} (remote=${latest.version})"
             }
         }
         val checkedAt = clock.now()
@@ -310,7 +301,7 @@ class AppUpdateRepository internal constructor(
             cacheStore.update {
                 UpdateCheckCache(
                     checkedAt = checkedAt,
-                    manifest = manifest.takeIf { release != null },
+                    release = latest.takeIf { release != null },
                 )
             }
         } catch (cause: IOException) {
@@ -320,20 +311,8 @@ class AppUpdateRepository internal constructor(
         return release
     }
 
-    private suspend fun fetchManifest(
-        channel: GithubUpdateChannel,
-        customProxyUrl: String,
-    ): UpdateManifest = withContext(ioDispatcher) {
-        val requestUrl = resolveGithubUrl(UpdateManifestUrl, channel, customProxyUrl)
-        val response = httpClient.get(requestUrl) {
-            header(HttpHeaders.Accept, "application/json")
-        }
-        ensureSecureSuccess(response)
-        ManifestJson.decodeFromString<UpdateManifest>(response.bodyAsText())
-    }
-
-    private fun UpdateManifest.toEligibleReleaseOrNull(): AppRelease? {
-        if (!isUpdateEligible(this, installedVersion(), installedVersionCode())) return null
+    private fun LatestRelease.toEligibleReleaseOrNull(): AppRelease? {
+        if (!isNewerSemVer(version, installedVersion())) return null
         return AppRelease(
             version = version,
             tag = tag,
@@ -343,12 +322,12 @@ class AppUpdateRepository internal constructor(
         )
     }
 
-    private suspend fun clearStaleCachedManifest() {
+    private suspend fun clearStaleCachedRelease() {
         try {
-            cacheStore.update { it.copy(manifest = null) }
-            log.i { "Cleared stale cached update manifest" }
+            cacheStore.update { it.copy(release = null) }
+            log.i { "Cleared stale cached release" }
         } catch (cause: IOException) {
-            log.w(cause) { "Could not clear stale update manifest: $cause" }
+            log.w(cause) { "Could not clear stale cached release: $cause" }
         }
     }
 
@@ -511,7 +490,7 @@ class AppUpdateRepository internal constructor(
     }
 }
 
-private fun ensureSecureSuccess(response: HttpResponse) {
+internal fun ensureSecureSuccess(response: HttpResponse) {
     if (!response.status.isSuccess()) {
         throw IOException("HTTP ${response.status.value}")
     }

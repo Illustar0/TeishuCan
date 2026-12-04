@@ -14,7 +14,7 @@ enum class ExternalLinkMode {
     SystemBrowser,
 }
 
-/** 拉取更新清单与下载安装包时访问 GitHub 的网络通道。 */
+/** 下载安装包时访问 GitHub 的网络通道；检查更新始终直连 GitHub API，以保证 SHA-256 校验值来自 GitHub 本身。 */
 enum class GithubUpdateChannel {
     Official,
     Proxy7ed,

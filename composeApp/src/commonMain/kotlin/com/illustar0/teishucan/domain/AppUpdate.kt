@@ -7,7 +7,6 @@ import io.ktor.http.parseUrl
 import kotlinx.serialization.Serializable
 import okio.Path
 
-const val UpdateManifestUrl = "https://github.com/Illustar0/TeishuCan/releases/latest/download/latest.json"
 const val Proxy7edBaseUrl = "https://gh.sevencdn.com/"
 
 /** 发布文件名的开头，与 CI 打包脚本一致；完整格式为 `TeishuCan-<版本号>-<后缀>`。 */
@@ -15,22 +14,22 @@ private const val PackageNamePrefix = "TeishuCan"
 private const val HttpsPrefix = "https://"
 private val Sha256HexPattern = Regex("^[0-9a-fA-F]{64}$")
 
+/** Release 里的一个发布文件，[url] 是 GitHub 上的原始下载地址。 */
 @Serializable
 data class UpdateAsset(
-    val abi: String,
     val name: String,
     val url: String,
-    val sha256: String = "",
-    val size: Long = 0L,
+    val sha256: String,
+    val size: Long,
 )
 
+/** 最新正式版。[version] 不带 `v` 前缀，[tag] 是原始的发布标签。 */
 @Serializable
-data class UpdateManifest(
+data class LatestRelease(
     val version: String,
-    val versionCode: Int = 0,
-    val tag: String = "",
-    val releaseUrl: String = "",
+    val tag: String,
     val notes: String = "",
+    val releaseUrl: String = "",
     val assets: List<UpdateAsset> = emptyList(),
 )
 
@@ -59,17 +58,6 @@ sealed interface UpdateDownload {
         val file: Path,
     ) : UpdateDownload
 }
-
-/**
- * 判断清单 [manifest] 是否为可安装的更新版本：SemVer 2.0.0 严格高于 [installedVersion]，
- * 且声明了正数 `versionCode` 时不低于 [installedVersionCode]（避免系统安装器因版本倒退拒绝安装）。
- */
-fun isUpdateEligible(
-    manifest: UpdateManifest,
-    installedVersion: String,
-    installedVersionCode: Int,
-): Boolean = isNewerSemVer(manifest.version, installedVersion) &&
-    (manifest.versionCode <= 0 || manifest.versionCode >= installedVersionCode)
 
 fun isValidSha256Hex(value: String): Boolean = Sha256HexPattern.matches(value)
 
@@ -121,7 +109,7 @@ fun isValidCustomProxyUrl(url: String): Boolean {
 /**
  * 按 [channel] 与 [customProxyUrl] 将 GitHub 原始 HTTPS 链接 [rawUrl] 改写为实际请求地址。
  *
- * 自定义代理未配置或格式不合法时回退为直连，避免错误配置阻断检查更新。
+ * 自定义代理未配置或格式不合法时回退为直连，避免错误配置导致无法下载。
  */
 fun resolveGithubUrl(
     rawUrl: String,

@@ -4,14 +4,14 @@ import com.illustar0.teishucan.domain.AppPreferences
 import com.illustar0.teishucan.domain.AppRelease
 import com.illustar0.teishucan.domain.GithubUpdateChannel
 import com.illustar0.teishucan.domain.UpdateAsset
-import com.illustar0.teishucan.domain.UpdateManifest
-import com.illustar0.teishucan.domain.UpdateManifestUrl
 import com.illustar0.teishucan.platform.UpdateDelivery
 import com.illustar0.teishucan.platform.UpdateInstallResult
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
+import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
@@ -36,7 +36,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 import okio.ByteString.Companion.toByteString
 import okio.FileSystem
 import okio.IOException
@@ -67,13 +70,36 @@ class AppUpdateRepositoryTest {
 
     private fun FileSystem.readBytes(path: Path): ByteArray = source(path).buffer().use { it.readByteArray() }
 
+    /** 按 GitHub `releases/latest` 的返回格式构造 [version] 正式版，[packageNames] 里的文件都带 SHA-256 校验值。 */
+    private fun githubReleaseJson(version: String, vararg packageNames: String): String = buildJsonObject {
+        val releaseBase = "https://github.com/Illustar0/TeishuCan/releases"
+        put("tag_name", "v$version")
+        put("html_url", "$releaseBase/tag/v$version")
+        put("body", "## Changes\n- Update check")
+        putJsonArray("assets") {
+            packageNames.forEach { name ->
+                addJsonObject {
+                    put("name", name)
+                    put("browser_download_url", "$releaseBase/download/v$version/$name")
+                    put("size", 100)
+                    put("digest", "sha256:${"a".repeat(64)}")
+                }
+            }
+        }
+    }.toString()
+
+    private fun MockRequestHandleScope.respondJson(json: String): HttpResponseData = respond(
+        content = json,
+        status = HttpStatusCode.OK,
+        headers = headersOf(HttpHeaders.ContentType, "application/json"),
+    )
+
     private fun createRepository(
         engine: MockEngine,
         fileSystem: FileSystem = FakeFileSystem(),
         preferences: AppPreferences = AppPreferences(),
         preferencesFlow: Flow<AppPreferences> = MutableStateFlow(preferences),
         installedVersion: () -> String = { "0.1.0" },
-        installedVersionCode: () -> Int = { 1000 },
         delivery: UpdateDelivery = FakeApkDelivery(),
         clock: Clock = MutableClock(Instant.parse("2026-12-02T00:00:00Z")),
         updatesDir: Path = "/cache/updates".toPath(),
@@ -85,15 +111,16 @@ class AppUpdateRepositoryTest {
             scope = scope,
             fileSystem = fileSystem,
         )
+        val httpClient = HttpClient(engine)
         return AppUpdateRepository(
-            httpClient = HttpClient(engine),
+            httpClient = httpClient,
+            releaseSource = GithubReleaseSource(httpClient),
             preferencesFlow = preferencesFlow,
             cacheStore = cacheStore,
             updatesDir = updatesDir,
             fileSystem = fileSystem,
             delivery = delivery,
             installedVersion = installedVersion,
-            installedVersionCode = installedVersionCode,
             clock = clock,
             scope = scope,
             ioDispatcher = Dispatchers.Default,
@@ -101,39 +128,11 @@ class AppUpdateRepositoryTest {
     }
 
     @Test
-    fun checkForUpdate_newerManifestViaProxy_selectsPreferredPackage() = runTest {
+    fun checkForUpdate_proxyChannel_queriesGithubApiDirectlyAndSelectsPreferredPackage() = runTest {
         var requestedUrl = ""
-        val downloadBase = "https://github.com/Illustar0/TeishuCan/releases/download/v0.2.0"
-        val manifest = UpdateManifest(
-            version = "0.2.0",
-            versionCode = 1042,
-            tag = "v0.2.0",
-            releaseUrl = "https://github.com/Illustar0/TeishuCan/releases/tag/v0.2.0",
-            notes = "## Changes\n- Update check",
-            assets = listOf(
-                UpdateAsset(
-                    abi = "universal",
-                    name = "TeishuCan-0.2.0-universal.apk",
-                    url = "$downloadBase/TeishuCan-0.2.0-universal.apk",
-                    sha256 = "abc",
-                    size = 100L,
-                ),
-                UpdateAsset(
-                    abi = "arm64-v8a",
-                    name = "TeishuCan-0.2.0-arm64-v8a.apk",
-                    url = "$downloadBase/TeishuCan-0.2.0-arm64-v8a.apk",
-                    sha256 = "def",
-                    size = 80L,
-                ),
-            ),
-        )
         val engine = MockEngine { request ->
             requestedUrl = request.url.toString()
-            respond(
-                content = Json.encodeToString(manifest),
-                status = HttpStatusCode.OK,
-                headers = headersOf(HttpHeaders.ContentType, "application/json"),
-            )
+            respondJson(githubReleaseJson("0.2.0", "TeishuCan-0.2.0-universal.apk", "TeishuCan-0.2.0-arm64-v8a.apk"))
         }
         val repo = createRepository(
             engine = engine,
@@ -144,7 +143,7 @@ class AppUpdateRepositoryTest {
 
         val release = repo.checkForUpdate()
 
-        assertEquals("https://gh.sevencdn.com/$UpdateManifestUrl", requestedUrl)
+        assertEquals(LatestReleaseApiUrl, requestedUrl)
         assertNotNull(release)
         assertEquals("0.2.0", release.version)
         assertEquals("v0.2.0", release.displayTag)
@@ -154,25 +153,7 @@ class AppUpdateRepositoryTest {
 
     @Test
     fun checkForUpdate_releasePageDelivery_offersReleaseWithoutPackage() = runTest {
-        val manifest = UpdateManifest(
-            version = "0.2.0",
-            versionCode = 1042,
-            tag = "v0.2.0",
-            assets = listOf(
-                UpdateAsset(
-                    abi = "universal",
-                    name = "TeishuCan-0.2.0-universal.apk",
-                    url = "https://example.com/TeishuCan-0.2.0-universal.apk",
-                ),
-            ),
-        )
-        val engine = MockEngine {
-            respond(
-                content = Json.encodeToString(manifest),
-                status = HttpStatusCode.OK,
-                headers = headersOf(HttpHeaders.ContentType, "application/json"),
-            )
-        }
+        val engine = MockEngine { respondJson(githubReleaseJson("0.2.0", "TeishuCan-0.2.0-universal.apk")) }
         val repo = createRepository(engine = engine, delivery = UpdateDelivery.ReleasePage, scope = backgroundScope)
 
         val release = repo.checkForUpdate()
@@ -184,14 +165,7 @@ class AppUpdateRepositoryTest {
 
     @Test
     fun checkForUpdate_devBuildAheadOfRelease_returnsNull() = runTest {
-        val manifest = UpdateManifest(version = "0.2.0", versionCode = 1020, tag = "v0.2.0")
-        val engine = MockEngine {
-            respond(
-                content = Json.encodeToString(manifest),
-                status = HttpStatusCode.OK,
-                headers = headersOf(HttpHeaders.ContentType, "application/json"),
-            )
-        }
+        val engine = MockEngine { respondJson(githubReleaseJson("0.2.0")) }
         val repo = createRepository(
             engine = engine,
             installedVersion = { "0.3.0-dev.3+gabc1234" },
@@ -205,16 +179,11 @@ class AppUpdateRepositoryTest {
     @Test
     fun checkForUpdate_httpError_preservesPreviouslyCachedRelease() = runTest {
         var shouldFail = false
-        val manifest = UpdateManifest(version = "0.2.0", versionCode = 1042, tag = "v0.2.0")
         val engine = MockEngine {
             if (shouldFail) {
                 respondError(HttpStatusCode.ServiceUnavailable)
             } else {
-                respond(
-                    content = Json.encodeToString(manifest),
-                    status = HttpStatusCode.OK,
-                    headers = headersOf(HttpHeaders.ContentType, "application/json"),
-                )
+                respondJson(githubReleaseJson("0.2.0"))
             }
         }
         val repo = createRepository(engine = engine, scope = backgroundScope)
@@ -237,25 +206,9 @@ class AppUpdateRepositoryTest {
         val fs = FakeFileSystem()
         var requestCount = 0
         val packageName = "TeishuCan-0.2.0-arm64-v8a.apk"
-        val manifest = UpdateManifest(
-            version = "0.2.0",
-            versionCode = 1042,
-            tag = "v0.2.0",
-            assets = listOf(
-                UpdateAsset(
-                    abi = "arm64-v8a",
-                    name = packageName,
-                    url = "https://github.com/Illustar0/TeishuCan/releases/download/v0.2.0/$packageName",
-                ),
-            ),
-        )
         val engine = MockEngine {
             requestCount++
-            respond(
-                content = Json.encodeToString(manifest),
-                status = HttpStatusCode.OK,
-                headers = headersOf(HttpHeaders.ContentType, "application/json"),
-            )
+            respondJson(githubReleaseJson("0.2.0", packageName))
         }
         val clock = MutableClock(Instant.parse("2026-12-02T08:00:00Z"))
         var installed = "0.1.0"
@@ -297,14 +250,9 @@ class AppUpdateRepositoryTest {
     fun checkIfStale_autoCheckDisabled_skipsNetworkButCleansUpgradedCacheAndAllowsManualCheck() = runTest {
         val fs = FakeFileSystem()
         var requestCount = 0
-        val manifest = UpdateManifest(version = "0.2.0", versionCode = 1042, tag = "v0.2.0")
         val engine = MockEngine {
             requestCount++
-            respond(
-                content = Json.encodeToString(manifest),
-                status = HttpStatusCode.OK,
-                headers = headersOf(HttpHeaders.ContentType, "application/json"),
-            )
+            respondJson(githubReleaseJson("0.2.0"))
         }
         val clock = MutableClock(Instant.parse("2026-12-02T08:00:00Z"))
         var installed = "0.1.0"
@@ -343,12 +291,7 @@ class AppUpdateRepositoryTest {
         var remoteVersion = "0.2.0"
         val engine = MockEngine {
             requestCount++
-            val manifest = UpdateManifest(version = remoteVersion, versionCode = 1042, tag = "v$remoteVersion")
-            respond(
-                content = Json.encodeToString(manifest),
-                status = HttpStatusCode.OK,
-                headers = headersOf(HttpHeaders.ContentType, "application/json"),
-            )
+            respondJson(githubReleaseJson(remoteVersion))
         }
         val clock = MutableClock(Instant.parse("2026-12-02T08:00:00Z"))
         var installed = "0.1.0"
@@ -386,16 +329,11 @@ class AppUpdateRepositoryTest {
         val gate = CompletableDeferred<Unit>()
         val started = CompletableDeferred<Unit>()
         var requestCount = 0
-        val manifest = UpdateManifest(version = "0.2.0", versionCode = 1042, tag = "v0.2.0")
         val engine = MockEngine {
             requestCount++
             started.complete(Unit)
             gate.await()
-            respond(
-                content = Json.encodeToString(manifest),
-                status = HttpStatusCode.OK,
-                headers = headersOf(HttpHeaders.ContentType, "application/json"),
-            )
+            respondJson(githubReleaseJson("0.2.0"))
         }
         val repo = createRepository(engine = engine, scope = backgroundScope)
 
@@ -409,13 +347,16 @@ class AppUpdateRepositoryTest {
     }
 
     @Test
-    fun downloadPackage_validSha256_streamsAndReusesCachedFile() = runTest {
+    fun downloadPackage_proxyChannelWithValidSha256_downloadsThroughProxyAndReusesCachedFile() = runTest {
         val fs = FakeFileSystem()
         val payload = "fake-apk-binary-content".encodeToByteArray()
         val expectedSha = payload.toByteString().sha256().hex()
+        val packageUrl = "https://github.com/Illustar0/TeishuCan/releases/download/v0.2.0/TeishuCan-0.2.0-arm64-v8a.apk"
         var requestCount = 0
-        val engine = MockEngine {
+        var requestedUrl = ""
+        val engine = MockEngine { request ->
             requestCount++
+            requestedUrl = request.url.toString()
             respond(
                 content = payload,
                 status = HttpStatusCode.OK,
@@ -432,18 +373,18 @@ class AppUpdateRepositoryTest {
             notes = "",
             releaseUrl = "",
             asset = UpdateAsset(
-                abi = "arm64-v8a",
                 name = "TeishuCan-0.2.0-arm64-v8a.apk",
-                url = "https://github.com/Illustar0/TeishuCan/releases/download/v0.2.0/TeishuCan-0.2.0-arm64-v8a.apk",
+                url = packageUrl,
                 sha256 = expectedSha,
                 size = payload.size.toLong(),
             ),
         )
         val progress = mutableListOf<Float?>()
 
-        val downloaded = repo.downloadPackage(release, GithubUpdateChannel.Official, "") { progress += it }
-        val reused = repo.downloadPackage(release, GithubUpdateChannel.Official, "") {}
+        val downloaded = repo.downloadPackage(release, GithubUpdateChannel.Proxy7ed, "") { progress += it }
+        val reused = repo.downloadPackage(release, GithubUpdateChannel.Proxy7ed, "") {}
 
+        assertEquals("https://gh.sevencdn.com/$packageUrl", requestedUrl)
         assertEquals(1, requestCount)
         assertEquals(downloaded, reused)
         assertEquals(true, fs.metadataOrNull(downloaded)?.isRegularFile)
@@ -470,7 +411,6 @@ class AppUpdateRepositoryTest {
             notes = "",
             releaseUrl = "",
             asset = UpdateAsset(
-                abi = "arm64-v8a",
                 name = "TeishuCan-0.2.0-arm64-v8a.apk",
                 url = "https://github.com/Illustar0/TeishuCan/releases/download/v0.2.0/TeishuCan-0.2.0-arm64-v8a.apk",
                 sha256 = "0000000000000000000000000000000000000000000000000000000000000000",
@@ -506,7 +446,6 @@ class AppUpdateRepositoryTest {
             notes = "",
             releaseUrl = "",
             asset = UpdateAsset(
-                abi = "arm64-v8a",
                 name = "TeishuCan-0.2.0-arm64-v8a.apk",
                 url = "https://github.com/Illustar0/TeishuCan/releases/download/v0.2.0/TeishuCan-0.2.0-arm64-v8a.apk",
                 sha256 = "",

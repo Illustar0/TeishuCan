@@ -160,11 +160,15 @@ fun ClassroomFilter.forServerQuery(buildingScope: ClassroomBuildingQueryScope): 
     }
 }
 
-/** 编辑教学楼选区时的纯状态草稿：隐藏已勾选楼栋会同步记录，恢复后保持未勾选，取消整轮编辑可直接丢弃。 */
+/**
+ * 编辑教学楼选区时的纯状态草稿，取消整轮编辑可直接丢弃。
+ *
+ * [hiddenDuringEditIds] 记录本轮点过隐藏的楼栋（含之后又恢复的），保存时据此取消它们的勾选。
+ */
 data class ClassroomBuildingEditorDraft(
     val visibleIds: List<Long>,
     val hiddenIds: List<Long>,
-    val removedSelectedIds: Set<Long> = emptySet(),
+    val hiddenDuringEditIds: Set<Long> = emptySet(),
 ) {
     fun moveVisible(fromIndex: Int, toIndex: Int): ClassroomBuildingEditorDraft {
         if (fromIndex == toIndex) return this
@@ -180,7 +184,7 @@ data class ClassroomBuildingEditorDraft(
         return copy(
             visibleIds = visibleIds - buildingId,
             hiddenIds = if (buildingId in hiddenIds) hiddenIds else hiddenIds + buildingId,
-            removedSelectedIds = removedSelectedIds + buildingId,
+            hiddenDuringEditIds = hiddenDuringEditIds + buildingId,
         )
     }
 
@@ -224,7 +228,7 @@ fun commitBuildingEditorDraft(
         editedVisibleIds = editorDraft.visibleIds,
         editedHiddenIds = editorDraft.hiddenIds,
     )
-    val uncheckedIds = editorDraft.removedSelectedIds + nextLayout.hiddenIds
+    val uncheckedIds = editorDraft.hiddenDuringEditIds + nextLayout.hiddenIds
     return BuildingLayoutCommitResult(
         layout = nextLayout,
         uncheckedBuildingIds = uncheckedIds,

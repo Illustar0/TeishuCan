@@ -71,6 +71,7 @@ import com.illustar0.teishucan.resources.timetable_export_title
 import com.illustar0.teishucan.ui.component.DestructiveConfirmDialog
 import com.illustar0.teishucan.ui.component.SeedColorPicker
 import com.illustar0.teishucan.ui.component.SheetActionButton
+import com.illustar0.teishucan.ui.component.SheetPageBackHandler
 import com.illustar0.teishucan.ui.component.pageSlide
 import com.illustar0.teishucan.ui.component.rememberShownContent
 import com.illustar0.teishucan.ui.component.sheetContentMaxHeight
@@ -172,6 +173,10 @@ internal fun TimetableExportSheet(
     val defaultCalendarName = stringResource(Res.string.destination_timetable)
     val resolvedCustomName = exportState.settings.resolvedCustomCalendarName(defaultCalendarName)
     val isMainPage = draft.page == ExportSheetPage.Main
+    val backToMainPage: () -> Unit = {
+        focusManager.clearFocus()
+        draft.page = ExportSheetPage.Main
+    }
 
     OverlayBottomSheet(
         show = sheetState != null,
@@ -190,10 +195,7 @@ internal fun TimetableExportSheet(
                 SheetActionButton(
                     icon = MiuixIcons.Back,
                     contentDescription = stringResource(Res.string.navigate_back),
-                    onClick = {
-                        focusManager.clearFocus()
-                        draft.page = ExportSheetPage.Main
-                    },
+                    onClick = backToMainPage,
                 )
             }
         },
@@ -219,6 +221,7 @@ internal fun TimetableExportSheet(
         onDismissFinished = shownSheet.release,
         allowDismiss = !exportState.isBusy,
     ) {
+        SheetPageBackHandler(enabled = sheetState != null && !isMainPage, onBack = backToMainPage)
         AnimatedContent(
             targetState = draft.page,
             modifier = Modifier

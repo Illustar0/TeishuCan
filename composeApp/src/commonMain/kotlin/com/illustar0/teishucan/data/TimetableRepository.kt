@@ -60,7 +60,6 @@ import kotlinx.serialization.serializer
 import okio.IOException
 
 internal const val TimetableSnapshotFileName = "timetable_snapshot.json"
-internal const val LegacyTimetableRawSnapshotFileName = "timetable_raw_snapshot.json"
 
 private val log = Logger.withTag("TeishuCan.Timetable")
 

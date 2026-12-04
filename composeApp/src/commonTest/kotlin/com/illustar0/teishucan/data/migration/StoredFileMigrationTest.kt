@@ -2,6 +2,7 @@ package com.illustar0.teishucan.data.migration
 
 import com.illustar0.teishucan.data.JsonDataStoreFactory
 import com.illustar0.teishucan.data.TimetableExportSettingsFileName
+import com.illustar0.teishucan.data.TimetableSnapshotFileName
 import com.illustar0.teishucan.domain.SeedColor
 import com.illustar0.teishucan.domain.TimetableExportReminder
 import com.illustar0.teishucan.domain.TimetableExportSettings
@@ -71,6 +72,26 @@ class StoredFileMigrationTest {
         stringifyNumericCalendarId(fileSystem, exportSettings)
 
         assertFalse(fileSystem.exists(exportSettings))
+    }
+
+    @Test
+    fun deleteRawTimetableSnapshot_v1RawSnapshot_deletesOnlyTheRawSnapshot() {
+        val snapshot = datastoreDir / TimetableSnapshotFileName
+        val rawSnapshot = datastoreDir / "timetable_raw_snapshot.json"
+        fileSystem.writeText(snapshot, "null")
+        fileSystem.writeText(rawSnapshot, "{}")
+
+        deleteRawTimetableSnapshot(fileSystem, snapshot)
+
+        assertFalse(fileSystem.exists(rawSnapshot))
+        assertEquals("null", fileSystem.readText(snapshot))
+    }
+
+    @Test
+    fun deleteRawTimetableSnapshot_noRawSnapshot_doesNothing() {
+        deleteRawTimetableSnapshot(fileSystem, datastoreDir / TimetableSnapshotFileName)
+
+        assertEquals(emptyList(), fileSystem.list(datastoreDir))
     }
 
     @Test

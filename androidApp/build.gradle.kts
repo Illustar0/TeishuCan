@@ -37,7 +37,7 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
 
-            // 签名用的环境变量只由 Release workflow 提供；本地没有时 release 包保持未签名。
+            // 签名用的环境变量仅由 CI 的打包工作流提供；本地没有时 release 包保持未签名。
             val keystoreFile = providers.environmentVariable("RELEASE_KEYSTORE_FILE")
             if (keystoreFile.isPresent) {
                 signingConfig = signingConfigs.create("release") {

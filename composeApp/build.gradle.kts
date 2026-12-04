@@ -25,7 +25,7 @@ val generateAppBuildInfo = tasks.register("generateAppBuildInfo") {
     val versionCode = projectVersion.versionCode
     // doLast 不能引用脚本顶层的变量，否则配置缓存无法序列化，先存成局部变量。
     val kotlinDir = appBuildInfoKotlinDir
-    // 给 Kotlin 之外的构建读取版本号：iosApp 的构建阶段与 CI 的 IPA 打包。
+    // 供 Gradle 外部流程读取版本号（iosApp 构建脚本写入 Info.plist、CI 命名 IPA）。
     val versionPropertiesFile = layout.buildDirectory.file("generated/appBuildInfo/version.properties")
     inputs.property("versionName", versionName)
     inputs.property("versionCode", versionCode)
@@ -163,7 +163,7 @@ kotlin {
             implementation(libs.ktor.client.darwin)
         }
 
-        // 平台适配器全是 Foundation / UIKit 互操作，统一放行而非逐处标注；依赖链上的源集须保持一致。
+        // iOS 适配器广泛调用 Apple 系统框架与 C/Objective-C 互操作 API，统一启用 opt-in；下属源集须与 iosMain 保持一致。
         matching { it.name.startsWith("ios") }.configureEach {
             languageSettings.optIn("kotlinx.cinterop.ExperimentalForeignApi")
             languageSettings.optIn("kotlinx.cinterop.BetaInteropApi")
@@ -178,12 +178,11 @@ kotlin {
     }
 }
 
-// iOS 的开源许可证清单在构建时生成，作为 iosMain 的 Compose 资源 files/aboutlibraries.json 打进框架；
-// Android 端仍由 :androidApp 的 Android 插件生成 raw 资源。
+// 为 iosMain 生成 files/aboutlibraries.json 并打入 Compose 资源；Android 端许可证清单在拥有完整依赖图的 :androidApp 中生成。
 val iosLicensesDir = layout.buildDirectory.dir("generated/aboutLibraries/ios")
 
-// 插件只从 *CompileClasspath 配置收集依赖，认不出 iOS 目标的 klib 配置；
-// iosMain 的元数据类路径涵盖两个 iOS 目标共同的依赖，变体名即配置名去掉该后缀。
+// AboutLibraries 仅扫描 *CompileClasspath 配置，无法识别 Kotlin/Native 的 klib 配置；
+// 取涵盖双端 iOS 公共依赖的 metadataIosMainCompileClasspath（变体名为去掉后缀的 metadataIosMain）。
 val iosLicensesVariant = "metadataIosMain"
 
 aboutLibraries {
@@ -203,7 +202,7 @@ aboutLibraries {
     }
 }
 
-// 插件按目标名注册任务；把它的变体改成上面收集的那份，导出时才取得到这些依赖。
+// 插件按目标名注册导出任务（默认变体 iosArm64 无收集结果），改绑为 metadataIosMain 以导出上述依赖。
 val exportIosLicenses = tasks.named<AboutLibrariesTask>("exportLibraryDefinitionsIosArm64") {
     variant.set(iosLicensesVariant)
 }
@@ -213,7 +212,6 @@ compose.resources {
     generateResClass = always
     customDirectory(
         sourceSetName = "iosMain",
-        // 从任务 map 出的 Provider 带着任务依赖，取资源前会先导出。
         directoryProvider = exportIosLicenses.map { iosLicensesDir.get() },
     )
 }

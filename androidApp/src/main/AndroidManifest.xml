@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Blur needs API 33; callers gate it behind isRuntimeShaderSupported(). -->
+    <!-- miuix-blur 声明了 minSdk 33（高于本应用的 29）；调用处均由 PlatformCapabilities.isShaderEffectSupported（底层即 isRuntimeShaderSupported()）做运行时守卫。 -->
     <uses-sdk tools:overrideLibrary="top.yukonga.miuix.kmp.blur" />
 
     <!-- 上课提醒：通知与实时动态，按时刻换阶段的闹钟，以及开机后重新排上闹钟。 -->

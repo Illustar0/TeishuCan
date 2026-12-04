@@ -9,7 +9,7 @@ import dev.zacsweers.metro.SingleIn
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.darwin.Darwin
 
-/** 与 Android 的 socketTimeout 对应：NSURLSession 在两次收到数据之间最多等这么久。 */
+/** `NSURLSession` 单次请求在相邻数据包之间的最大空闲等待秒数（每次收到数据都会重置计时）。 */
 private const val HttpIdleTimeoutSeconds = 30.0
 
 @DependencyGraph(AppScope::class)

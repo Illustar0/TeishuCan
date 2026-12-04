@@ -46,10 +46,7 @@ import platform.UIKit.UIViewController
 
 private lateinit var appGraph: IosAppGraph
 
-/**
- * 在 App 启动时（SwiftUI `App.init`）调用一次，对应 Android 的 `Application.onCreate`：挂载日志、构建依赖图、
- * 注册通知代理并启动常驻协调器。
- */
+/** 由宿主在 `App.init` 中调用一次，赶在首个界面与冷启动通知回调到来前完成日志、依赖图与后台任务初始化。 */
 fun startApplication() {
     check(!::appGraph.isInitialized) { "startApplication() must be called only once" }
     val fileLogWriter = FileLogWriter()
@@ -70,8 +67,8 @@ fun startApplication() {
 /**
  * 把 Kotlin 崩溃以带 Kotlin 行号的堆栈报给 Crashlytics，否则 Kotlin/Native 的未捕获异常只显示为一次看不出原因的 abort。
  *
- * 与 Android 一致：警告只留作崩溃报告的上下文，Error 及以上才单独上报为非致命异常。
- * 本应用的崩溃钩子随后由 AppBootstrap 挂上，会先写崩溃日志，再转交这里装的钩子。
+ * 警告多是请求失败等预期内问题，只留作崩溃报告的上下文；Error 及以上才单独上报为非致命异常。
+ * 本应用的崩溃钩子随后由 `AppBootstrap` 挂上，会先写崩溃日志，再转交这里安装的钩子。
  */
 @OptIn(ExperimentalKermitApi::class)
 private fun installCrashReporting() {
@@ -80,7 +77,7 @@ private fun installCrashReporting() {
     Logger.addLogWriter(CrashlyticsLogWriter(minCrashSeverity = Severity.Error))
 }
 
-/** 应用是否在前台，对应 Android 监听进程生命周期：切页面、弹出系统面板都不算离开前台。 */
+/** 按 `WillEnterForeground` 与 `DidEnterBackground` 追踪前后台状态；弹出系统面板或下拉控制中心进入 `Inactive` 不算离开前台。 */
 private fun foregroundStates(): Flow<Boolean> {
     val application = UIApplication.sharedApplication
     val states = MutableStateFlow(application.applicationState != UIApplicationState.UIApplicationStateBackground)

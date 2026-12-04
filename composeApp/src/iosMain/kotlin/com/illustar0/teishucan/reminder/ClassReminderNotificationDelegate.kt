@@ -47,9 +47,9 @@ private fun occurrenceIdOf(userInfo: Map<Any?, *>): ClassOccurrenceId? {
 }
 
 /**
- * 通知中心的代理：应用在前台时照常横幅提示；用户划掉某节课的提醒时记为不再提醒，与 Android 通知的删除回调一致。
+ * `UNUserNotificationCenter` 代理：应用在前台时照常展示提醒横幅；用户划掉某节课的提醒时记为不再提醒。
  *
- * 系统只弱引用代理，由应用级依赖图持有本单例；须在应用启动完成前 [install]，才能收到冷启动时的通知操作。
+ * 系统只弱引用代理，由应用级依赖图强持有本单例；须在应用启动完成前调用 [install]，才能收到冷启动时的通知操作。
  */
 @SingleIn(AppScope::class)
 @Inject

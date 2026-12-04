@@ -4,7 +4,7 @@ import SwiftUI
 @main
 struct iOSApp: App {
     init() {
-        // 对应 Android 的 Application.onCreate：在第一个界面出现前构建依赖图并启动常驻协调器。
+        // 在首个场景创建前完成共享层的单次启动初始化。
         MainViewControllerKt.startApplication()
     }
 

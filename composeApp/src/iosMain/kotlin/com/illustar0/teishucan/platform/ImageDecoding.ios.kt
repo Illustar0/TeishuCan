@@ -7,6 +7,6 @@ import org.jetbrains.skia.Image
 internal actual fun decodeImageBitmapOrNull(bytes: ByteArray): ImageBitmap? = try {
     Image.makeFromEncoded(bytes).toComposeImageBitmap()
 } catch (_: IllegalArgumentException) {
-    // Skia 以 IllegalArgumentException 报告无法识别的图片数据，与 Android 解码失败返回 null 对齐。
+    // Skia 的 Image.makeFromEncoded 遇到损坏或无法识别的图片数据时抛出 IllegalArgumentException。
     null
 }

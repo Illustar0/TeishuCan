@@ -9,7 +9,7 @@ import platform.Foundation.create
 
 private val ChineseLocale = NSLocale(localeIdentifier = "zh_CN")
 
-/** 按简体中文规则（汉字按拼音）比较，忽略大小写，与 Android 端 `Collator.SECONDARY` 强度一致。 */
+/** 按简体中文规则（汉字按拼音）比较，并忽略大小写。 */
 private class FoundationCollationKey(private val text: String) : TextCollationKey {
     private val nativeText = NSString.create(string = text)
 

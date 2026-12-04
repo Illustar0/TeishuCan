@@ -59,10 +59,10 @@ private const val InstallMarkerKey = "teishucan.session.keychainInitialized"
 class KeychainException(val status: OSStatus) : Exception("Keychain operation failed with OSStatus $status")
 
 /**
- * iOS 端的 [SessionStore] 实现：会话以 JSON 存进钥匙串的通用密码条目。
+ * iOS 端的 [SessionStore] 实现：将会话以 JSON 存入钥匙串的通用密码条目。
  *
- * 可访问性为「首次解锁后、仅限本设备」：后台刷新也能静默读取，条目不随 iCloud 钥匙串或备份迁移到别的设备。
- * 与 Android 卸载即清空数据一致，重装后首次读取会先删掉上一次安装留下的条目。
+ * 可访问性设为“首次解锁后、仅限本设备”（`AfterFirstUnlockThisDeviceOnly`）：后台刷新也能静默读取，且条目不随 iCloud 钥匙串或备份迁移到其他设备。
+ * 因钥匙串条目在卸载后仍会残留，重装后首次读取会借 `NSUserDefaults` 标记先删掉旧安装留下的条目。
  */
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)

@@ -113,7 +113,7 @@ class LocalNotificationReminderEngine : ClassReminderEngine {
         return UNNotificationRequest.requestWithIdentifier(occurrence.id.notificationIdentifier, content, trigger)
     }
 
-    /** 撤下已经下课、被划掉或提醒已关闭的那几次课的通知，与 Android 渠道里只留当前提醒一致。 */
+    /** iOS 本地通知不支持到点自动过期撤下，对齐时主动从通知中心清理已下课、被划掉或关闭提醒后的残留通知。 */
     private suspend fun withdrawStaleDelivered(
         isEnabled: Boolean,
         occurrences: List<ClassOccurrence>,

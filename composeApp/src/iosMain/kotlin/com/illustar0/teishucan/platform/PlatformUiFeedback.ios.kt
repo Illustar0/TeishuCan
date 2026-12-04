@@ -55,9 +55,9 @@ private val ToastShape = RoundedCornerShape(percent = 50)
 private val ToastTextStyle = TextStyle(color = Color.White, fontSize = 14.sp, textAlign = TextAlign.Center)
 
 /**
- * iOS 没有系统 Toast，由它在界面底部叠加一条短暂的提示，代替 Android 的 `Toast`。
+ * iOS 无原生轻提示组件，由本容器在界面底部叠加短暂的浮层提示。
  *
- * 新提示直接替换正在显示的那条；消失时保留最后的文字直到淡出结束。
+ * 新提示直接替换正在显示的那条；淡出期间读取 `lastShown` 保留文字，避免动画结束前文案先清空。
  */
 @Composable
 internal fun ToastHost(content: @Composable () -> Unit) {

@@ -71,10 +71,10 @@ private const val FullAccessApiMajorVersion = 17L
 class EventKitException(error: NSError?) : Exception(error?.localizedDescription ?: "Unknown EventKit error")
 
 /**
- * iOS 端的系统日历同步：以 EventKit 写入课程，`EKEvent.URL` 记下 `teishucan://timetable/term/<id>/…`，
- * 按学期幂等查询与清理，与 Android 的 `CUSTOM_APP_URI` 契约一致。
+ * iOS 端的 [SystemCalendarGateway] 实现：通过 EventKit 写入课程日程，在 `EKEvent.URL` 中记录 `teishucan://timetable/term/<id>/…`
+ * 以按学期幂等查询与清理。
  *
- * 未指定目标日历时写进本应用自建的日历，导入的课程全部移除后连同日历一起删掉。
+ * 未指定目标日历时写进本应用自建的日历，导入的课程全部移除后连同该日历一起删掉。
  */
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)

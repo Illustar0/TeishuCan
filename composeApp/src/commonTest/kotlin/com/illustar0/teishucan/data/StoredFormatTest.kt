@@ -40,6 +40,7 @@ class StoredFormatTest {
         val json = """
             {"startDestination":"Timetable","externalLinkMode":"SystemBrowser",
              "isDiagnosticsEnabled":false,"isFileLoggingEnabled":true,"lastClassroomCampusId":42,
+             "classroomBuildingOrder":[103,101,102],"hiddenClassroomBuildingIds":[102],
              "isAutoUpdateCheckEnabled":false,"isUpdateBadgeEnabled":false,
              "githubUpdateChannel":"Custom","customGithubProxyUrl":"https://proxy.example.com"}
         """
@@ -52,6 +53,8 @@ class StoredFormatTest {
             isDiagnosticsEnabled = false,
             isFileLoggingEnabled = true,
             lastClassroomCampusId = 42L,
+            classroomBuildingOrder = listOf(103L, 101L, 102L),
+            hiddenClassroomBuildingIds = setOf(102L),
             isAutoUpdateCheckEnabled = false,
             isUpdateBadgeEnabled = false,
             githubUpdateChannel = GithubUpdateChannel.Custom,
@@ -61,19 +64,18 @@ class StoredFormatTest {
     }
 
     @Test
-    fun decode_appPreferencesSampleWithBuildingLayout_returnsSavedLayout() {
+    fun decode_appPreferencesWithoutBuildingLayout_defaultsToCatalogLayout() {
         val json = """
             {"startDestination":"Timetable","externalLinkMode":"SystemBrowser",
              "isDiagnosticsEnabled":false,"isFileLoggingEnabled":true,"lastClassroomCampusId":42,
-             "classroomBuildingOrder":[103,101,102],"hiddenClassroomBuildingIds":[102],
              "isAutoUpdateCheckEnabled":false,"isUpdateBadgeEnabled":false,
              "githubUpdateChannel":"Custom","customGithubProxyUrl":"https://proxy.example.com"}
         """
 
         val decoded = StoreJson.decodeFromString(AppPreferences.serializer(), json)
 
-        assertEquals(listOf(103L, 101L, 102L), decoded.classroomBuildingOrder)
-        assertEquals(setOf(102L), decoded.hiddenClassroomBuildingIds)
+        assertEquals(emptyList(), decoded.classroomBuildingOrder)
+        assertEquals(emptySet(), decoded.hiddenClassroomBuildingIds)
     }
 
     @Test

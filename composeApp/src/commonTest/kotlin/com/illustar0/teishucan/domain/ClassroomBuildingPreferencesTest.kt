@@ -2,7 +2,6 @@ package com.illustar0.teishucan.domain
 
 import com.illustar0.teishucan.data.AppPreferencesRepository
 import com.illustar0.teishucan.data.JsonDataStoreFactory
-import com.illustar0.teishucan.data.StoreJson
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -268,7 +267,7 @@ class ClassroomBuildingPreferencesTest {
     }
 
     @Test
-    fun catalogUpdatesAndLegacyPreferences_preserveCustomOrderAndShowNewBuildings() {
+    fun catalogUpdates_preserveCustomOrderAndShowNewBuildings() {
         val savedLayout = ClassroomBuildingLayout(
             orderedIds = listOf(103L, 101L, 102L),
             hiddenIds = setOf(102L),
@@ -290,17 +289,6 @@ class ClassroomBuildingPreferencesTest {
         assertEquals(listOf(103L, 101L, 106L), resolvedAfterUpdate.visible.map(ClassroomBuilding::id))
         assertEquals("甲楼（新名）", resolvedAfterUpdate.visible[1].name)
         assertEquals(listOf(102L), resolvedAfterUpdate.hidden.map(ClassroomBuilding::id))
-
-        val legacyJson = """{"lastClassroomCampusId":1}"""
-        val decodedLegacy = StoreJson.decodeFromString(AppPreferences.serializer(), legacyJson)
-        assertEquals(ClassroomBuildingLayout(), decodedLegacy.classroomBuildingLayout)
-        val legacyResolved = resolveBuildingsForCampus(
-            catalog = catalog,
-            campusId = 1L,
-            layout = decodedLegacy.classroomBuildingLayout,
-        )
-        assertEquals(listOf(101L, 102L, 103L, 104L, 105L), legacyResolved.visible.map(ClassroomBuilding::id))
-        assertTrue(legacyResolved.hidden.isEmpty())
     }
 
     private fun room(

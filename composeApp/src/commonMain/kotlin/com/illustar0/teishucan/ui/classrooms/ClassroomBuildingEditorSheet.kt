@@ -125,6 +125,8 @@ internal fun ClassroomBuildingEditorContent(
     val listState = rememberLazyListState()
     var draggingBuildingId by remember { mutableStateOf<Long?>(null) }
     var dragOffsetY by remember { mutableFloatStateOf(0f) }
+    // 交换后、列表按新顺序重新布局前，布局信息和 visibleIds 都还是旧的，期间不再判断交换。
+    var pendingVisibleIds by remember { mutableStateOf<List<Long>?>(null) }
 
     val currentVisibleIds by rememberUpdatedState(draft.visibleIds)
     val currentOnMoveVisible by rememberUpdatedState(onMoveVisible)
@@ -139,12 +141,18 @@ internal fun ClassroomBuildingEditorContent(
 
     fun trySwapDraggedItem() {
         val activeId = draggingBuildingId ?: return
+        val pending = pendingVisibleIds
+        if (pending != null) {
+            if (!listState.isLaidOutInOrder(pending)) return
+            pendingVisibleIds = null
+        }
         val delta = tryFindSwapOffset(
             listState = listState,
             draggingBuildingId = activeId,
             dragOffsetY = dragOffsetY,
             visibleIds = currentVisibleIds,
             onMoveVisible = { from, to ->
+                pendingVisibleIds = currentVisibleIds.toMutableList().apply { add(to, removeAt(from)) }
                 currentOnMoveVisible(from, to)
                 hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             },
@@ -265,6 +273,7 @@ internal fun ClassroomBuildingEditorContent(
                                 hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                                 draggingBuildingId = building.id
                                 dragOffsetY = 0f
+                                pendingVisibleIds = null
                             },
                             onDragDelta = { deltaY ->
                                 if (draggingBuildingId == building.id) {
@@ -572,6 +581,18 @@ private fun BuildingLabelColumn(
             )
         }
     }
+}
+
+/** 当前布局中的已显示楼栋是否正好是 [visibleIds] 中连续的一段，且顺序一致。 */
+private fun LazyListState.isLaidOutInOrder(visibleIds: List<Long>): Boolean {
+    val laidOutIds = layoutInfo.visibleItemsInfo.mapNotNull { item ->
+        (item.key as? String)?.takeIf { it.startsWith(VisibleBuildingKeyPrefix) }
+            ?.removePrefix(VisibleBuildingKeyPrefix)
+            ?.toLongOrNull()
+    }
+    val firstId = laidOutIds.firstOrNull() ?: return true
+    val start = visibleIds.indexOf(firstId)
+    return start >= 0 && laidOutIds.withIndex().all { (offset, id) -> visibleIds.getOrNull(start + offset) == id }
 }
 
 private fun tryFindSwapOffset(

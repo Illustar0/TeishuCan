@@ -42,27 +42,14 @@ sealed interface ClassroomBuildingQueryScope {
 }
 
 /**
- * 按自定义顺序排列 [buildings]：已有楼栋保持自定义相对顺序，目录新增楼栋默认跟在后面并保持目录顺序；
- * [orderedIds] 为空时直接沿用目录默认顺序。
+ * 按 [orderedIds] 中的先后排列元素：不在 [orderedIds] 里的（如目录新增的楼栋）排在最后，
+ * 同一名次的元素保持原有相对顺序；[orderedIds] 为空时原样返回。
  */
-fun resolveOrderedBuildings(
-    buildings: List<ClassroomBuilding>,
-    orderedIds: List<Long>,
-): List<ClassroomBuilding> {
-    if (buildings.size <= 1 || orderedIds.isEmpty()) return buildings
+internal fun <T> List<T>.sortedByIdOrder(orderedIds: List<Long>, idOf: (T) -> Long): List<T> {
+    if (size <= 1 || orderedIds.isEmpty()) return this
     val rankById = HashMap<Long, Int>(orderedIds.size)
-    orderedIds.forEachIndexed { index, id ->
-        if (id !in rankById) rankById[id] = index
-    }
-    return buildings
-        .withIndex()
-        .sortedWith(
-            compareBy<IndexedValue<ClassroomBuilding>>(
-                { rankById[it.value.id] ?: Int.MAX_VALUE },
-                { it.index },
-            ),
-        )
-        .map { it.value }
+    orderedIds.forEachIndexed { index, id -> rankById.getOrPut(id) { index } }
+    return sortedBy { rankById[idOf(it)] ?: Int.MAX_VALUE }
 }
 
 /** 解析 [campusId]（null 表示不限校区）下已显示与已隐藏的教学楼列表，始终以最新目录为准。 */
@@ -73,7 +60,7 @@ fun resolveBuildingsForCampus(
 ): ResolvedClassroomBuildings {
     val scoped = catalog.buildingsInCampus(campusId)
     if (scoped.isEmpty()) return ResolvedClassroomBuildings()
-    val ordered = resolveOrderedBuildings(scoped, layout.orderedIds)
+    val ordered = scoped.sortedByIdOrder(layout.orderedIds, ClassroomBuilding::id)
     val (visible, hidden) = ordered.partition { it.id !in layout.hiddenIds }
     return ResolvedClassroomBuildings(visible = visible, hidden = hidden)
 }
@@ -157,7 +144,7 @@ fun mergeEditedBuildingLayout(
     }
 
     val editedScopeOrder = finalVisibleIds + sanitizedHidden
-    val baseGlobalOrder = resolveOrderedBuildings(allBuildings, existingLayout.orderedIds)
+    val baseGlobalOrder = allBuildings.sortedByIdOrder(existingLayout.orderedIds, ClassroomBuilding::id)
         .map(ClassroomBuilding::id)
     val scopeIterator = editedScopeOrder.iterator()
     val mergedGlobalOrder = baseGlobalOrder.map { id ->

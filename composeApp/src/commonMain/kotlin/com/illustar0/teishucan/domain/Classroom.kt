@@ -278,19 +278,7 @@ fun filterClassrooms(
         matchesLocation && matchesAvailability
     }
     val naturallySorted = if (isPreSorted) matched else sortClassrooms(matched)
-    return applyCustomBuildingOrder(naturallySorted, buildingProjection.orderedIds)
-}
-
-private fun applyCustomBuildingOrder(
-    items: List<ClassroomItem>,
-    buildingOrder: List<Long>,
-): List<ClassroomItem> {
-    if (items.size <= 1 || buildingOrder.isEmpty()) return items
-    val rankById = HashMap<Long, Int>(buildingOrder.size)
-    buildingOrder.forEachIndexed { index, id ->
-        if (id !in rankById) rankById[id] = index
-    }
-    return items.sortedBy { rankById[it.buildingId] ?: Int.MAX_VALUE }
+    return naturallySorted.sortedByIdOrder(buildingProjection.orderedIds, ClassroomItem::buildingId)
 }
 
 fun searchClassroomsByBuilding(

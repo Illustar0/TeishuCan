@@ -44,7 +44,6 @@ class AndroidPlatformEnvironment(private val context: Context) : PlatformEnviron
         supportedAbis = Build.SUPPORTED_ABIS.toList(),
     )
 
-    override fun supportedUpdateAbis(): List<String> = Build.SUPPORTED_ABIS.toList()
 
     override fun installFatalCrashHook(onFatalCrash: (contextLabel: String, throwable: Throwable) -> Unit) {
         val previous = Thread.getDefaultUncaughtExceptionHandler()

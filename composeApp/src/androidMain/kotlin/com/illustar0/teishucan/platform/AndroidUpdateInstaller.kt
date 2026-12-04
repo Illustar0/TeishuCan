@@ -26,7 +26,7 @@ private const val FileProviderAuthoritySuffix = ".fileprovider"
 @ContributesBinding(AppScope::class)
 @Inject
 class AndroidUpdateInstaller(private val context: Context) : UpdateInstaller {
-    override val isSelfInstallSupported: Boolean = true
+    override val supportedAbis: List<String> = Build.SUPPORTED_ABIS.toList()
 
     override fun verifyArchive(archive: Path) {
         verifyUpdateApkArchive(context, archive.toFile())

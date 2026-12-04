@@ -14,7 +14,7 @@ data class StoragePaths(
     val cacheDir: Path,
 )
 
-/** 隔离宿主系统的目录规范、版本元信息、设备指纹、更新架构与未捕获崩溃挂钩。 */
+/** 隔离宿主系统的目录规范、版本元信息、设备指纹与未捕获崩溃挂钩。 */
 interface PlatformEnvironment {
     val buildInfo: AppBuildInfo
     val storagePaths: StoragePaths
@@ -25,9 +25,6 @@ interface PlatformEnvironment {
 
     /** 导出日志头部所需的系统与硬件摘要，不含账号数据。 */
     fun diagnosticHeader(): DiagnosticHeader
-
-    /** 当前平台支持应用内下载安装的二进制架构列表；不支持应用内自更新时返回空列表。 */
-    fun supportedUpdateAbis(): List<String>
 
     /** 在系统终止崩溃进程前挂载同步回调，并始终转交原有全局崩溃处理器。 */
     fun installFatalCrashHook(onFatalCrash: (contextLabel: String, throwable: Throwable) -> Unit)

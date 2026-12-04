@@ -11,7 +11,7 @@ import okio.Path
 @ContributesBinding(AppScope::class)
 @Inject
 class IosUpdateInstaller : UpdateInstaller {
-    override val isSelfInstallSupported: Boolean = false
+    override val supportedAbis: List<String> = emptyList()
 
     override fun verifyArchive(archive: Path) {
         throw UnsupportedOperationException("iOS cannot install downloaded app archives")

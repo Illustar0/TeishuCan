@@ -48,6 +48,7 @@ data class AboutUpdateUiState(
     val isDialogVisible: Boolean = false,
     val download: UpdateDownload? = null,
     val isExportingLogs: Boolean = false,
+    val isSelfInstallSupported: Boolean = false,
 ) {
     val dialogRelease: AppRelease?
         get() = availableRelease.takeIf { isDialogVisible }
@@ -82,8 +83,13 @@ class AboutViewModel(
             isDialogVisible = dialogVisible && release != null,
             download = download,
             isExportingLogs = exportingLogs,
+            isSelfInstallSupported = installer.isSelfInstallSupported,
         )
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, AboutUpdateUiState())
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.Eagerly,
+        AboutUpdateUiState(isSelfInstallSupported = installer.isSelfInstallSupported),
+    )
 
     /** 已有后台检查出的新版本时直接展开详情弹窗，否则发起一次联网核对。 */
     fun onUpdateClick() {

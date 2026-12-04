@@ -15,9 +15,13 @@ enum class UpdateInstallResult {
     PermissionRequired,
 }
 
-/** 校验并拉起已下载应用安装包的平台出口；不支持应用内自更新的平台将 [isSelfInstallSupported] 置为 `false`。 */
+/** 校验并拉起已下载应用安装包的平台出口。 */
 interface UpdateInstaller {
+    /** 能在应用内下载安装的二进制架构，按设备偏好排列；不支持应用内自更新的平台为空。 */
+    val supportedAbis: List<String>
+
     val isSelfInstallSupported: Boolean
+        get() = supportedAbis.isNotEmpty()
 
     fun verifyArchive(archive: Path)
 

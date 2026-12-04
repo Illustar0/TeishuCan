@@ -32,8 +32,9 @@ internal fun configureFirebaseIfAvailable(): Boolean {
 @ContributesBinding(AppScope::class)
 @Inject
 class FirebaseDiagnosticsBackend : DiagnosticsBackend {
+    /** 只有打包了 Firebase 配置文件的构建才会初始化 Firebase。 */
     override val isSupported: Boolean
-        get() = PlatformCapabilities.isDiagnosticsSupported
+        get() = FIRApp.defaultApp() != null
 
     override fun setCollectionEnabled(isEnabled: Boolean) {
         if (!isSupported) return

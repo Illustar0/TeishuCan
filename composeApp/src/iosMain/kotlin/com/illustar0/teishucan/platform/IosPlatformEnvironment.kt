@@ -59,7 +59,6 @@ class IosPlatformEnvironment : PlatformEnvironment {
         )
     }
 
-    override fun supportedUpdateAbis(): List<String> = emptyList()
 
     @OptIn(ExperimentalNativeApi::class)
     override fun installFatalCrashHook(onFatalCrash: (contextLabel: String, throwable: Throwable) -> Unit) {

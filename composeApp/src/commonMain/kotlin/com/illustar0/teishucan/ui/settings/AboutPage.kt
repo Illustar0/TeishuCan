@@ -56,7 +56,6 @@ import com.illustar0.teishucan.domain.AppRelease
 import com.illustar0.teishucan.domain.UpdateDownload
 import com.illustar0.teishucan.domain.isHttpsUrl
 import com.illustar0.teishucan.platform.PlatformAppIcon
-import com.illustar0.teishucan.platform.PlatformCapabilities
 import com.illustar0.teishucan.platform.ToastLength
 import com.illustar0.teishucan.platform.currentPlatformAppBuildInfo
 import com.illustar0.teishucan.platform.rememberPlatformToastPresenter
@@ -299,6 +298,7 @@ fun AboutPage(
         UpdateReleaseDialog(
             release = updateState.dialogRelease,
             download = updateState.download,
+            isSelfInstallSupported = updateState.isSelfInstallSupported,
             onStartDownload = onStartDownload,
             onInstallApk = onInstallApk,
             onDismissRequest = onDismissUpdateDialog,
@@ -508,6 +508,7 @@ private fun DebugLogsSection(
 private fun UpdateReleaseDialog(
     release: AppRelease?,
     download: UpdateDownload?,
+    isSelfInstallSupported: Boolean,
     onStartDownload: () -> Unit,
     onInstallApk: (Path) -> Unit,
     onDismissRequest: () -> Unit,
@@ -565,7 +566,6 @@ private fun UpdateReleaseDialog(
                     )
                 }
             }
-            val isSelfInstallSupported = PlatformCapabilities.isSelfInstallUpdateSupported
             val canDownloadInApp = isSelfInstallSupported && (shownRelease.asset != null || readyFile != null)
             if (isSelfInstallSupported && !canDownloadInApp) {
                 Text(

@@ -28,20 +28,4 @@ internal actual object PlatformCapabilities {
     @get:ChecksSdkIntAtLeast(api = Build.VERSION_CODES.TIRAMISU)
     actual val isSystemCopyConfirmationShown: Boolean
         get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-
-    @get:ChecksSdkIntAtLeast(api = Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-    actual val isSystemPasswordManagerSupported: Boolean
-        get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
-
-    actual val isInAppBrowserSupported: Boolean
-        get() = true
-
-    actual val isSelfInstallUpdateSupported: Boolean
-        get() = true
-
-    actual val isSystemCalendarSupported: Boolean
-        get() = true
-
-    actual val isDiagnosticsSupported: Boolean
-        get() = true
 }

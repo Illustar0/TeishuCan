@@ -21,19 +21,4 @@ internal expect object PlatformCapabilities {
 
     /** 内容复制到剪贴板后系统自带确认提示，应用不必重复提示。 */
     val isSystemCopyConfirmationShown: Boolean
-
-    /** 系统密码管理器能主动拉起选择面板保存和填入密码。 */
-    val isSystemPasswordManagerSupported: Boolean
-
-    /** 支持在应用内以 Custom Tabs 或 SFSafariViewController 打开外部链接。 */
-    val isInAppBrowserSupported: Boolean
-
-    /** 支持在应用内下载安装包并拉起系统安装器完成自更新。 */
-    val isSelfInstallUpdateSupported: Boolean
-
-    /** 支持同步课表到系统原生生日历。 */
-    val isSystemCalendarSupported: Boolean
-
-    /** 已接入崩溃与统计遥测服务。 */
-    val isDiagnosticsSupported: Boolean
 }

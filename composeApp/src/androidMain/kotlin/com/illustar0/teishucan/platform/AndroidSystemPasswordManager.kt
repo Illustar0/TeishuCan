@@ -1,6 +1,7 @@
 package com.illustar0.teishucan.platform
 
 import android.content.Context
+import android.os.Build
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CreatePasswordRequest
 import androidx.credentials.CredentialManager
@@ -25,8 +26,8 @@ private val log = Logger.withTag("TeishuCan.Account")
 @ContributesBinding(AppScope::class)
 @Inject
 class AndroidSystemPasswordManager(private val appContext: Context) : SystemPasswordManager {
-    override val isSupported: Boolean
-        get() = PlatformCapabilities.isSystemPasswordManagerSupported
+    /** Android 14 起系统密码管理器才能主动拉起选择面板保存和填入密码。 */
+    override val isSupported: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
 
     override suspend fun pickPassword(): PickPasswordResult {
         if (!isSupported) return PickPasswordResult.Unavailable

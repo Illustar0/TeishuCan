@@ -137,7 +137,7 @@ class AppUpdateRepository internal constructor(
         ),
         updatesDir = environment.storagePaths.cacheDir / UpdateCacheDirectoryName,
         fileSystem = environment.fileSystem,
-        supportedAbis = environment::supportedUpdateAbis,
+        supportedAbis = { installer.supportedAbis },
         installedVersion = { environment.buildInfo.versionName },
         installedVersionCode = { environment.buildInfo.versionCode },
         verifyApkArchive = installer::verifyArchive,

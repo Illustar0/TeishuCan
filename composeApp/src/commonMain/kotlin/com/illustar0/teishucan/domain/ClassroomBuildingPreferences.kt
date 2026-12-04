@@ -8,22 +8,13 @@ package com.illustar0.teishucan.domain
 data class ClassroomBuildingLayout(
     val orderedIds: List<Long> = emptyList(),
     val hiddenIds: Set<Long> = emptySet(),
-) {
-    val isDefault: Boolean
-        get() = orderedIds.isEmpty() && hiddenIds.isEmpty()
-}
+)
 
 /** 结合最新教务目录与用户布局解析后的教学楼列表。 */
 data class ResolvedClassroomBuildings(
     val visible: List<ClassroomBuilding> = emptyList(),
     val hidden: List<ClassroomBuilding> = emptyList(),
-) {
-    val visibleIds: Set<Long>
-        get() = visible.mapTo(LinkedHashSet(visible.size), ClassroomBuilding::id)
-
-    val hiddenIds: Set<Long>
-        get() = hidden.mapTo(LinkedHashSet(hidden.size), ClassroomBuilding::id)
-}
+)
 
 /**
  * 查询时的楼栋可见性范围：

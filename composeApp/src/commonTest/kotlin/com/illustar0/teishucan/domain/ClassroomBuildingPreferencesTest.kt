@@ -206,7 +206,7 @@ class ClassroomBuildingPreferencesTest {
         )
 
         val resetResult = resetBuildingSelection(draftFilter = draftFilter, appliedFilter = appliedFilter)
-        assertTrue(resetResult.layout.isDefault)
+        assertEquals(ClassroomBuildingLayout(), resetResult.layout)
         assertTrue(resetResult.draftFilter.buildingIds.isEmpty())
         assertTrue(resetResult.appliedFilter.buildingIds.isEmpty())
         assertEquals(1L, resetResult.draftFilter.campusId)

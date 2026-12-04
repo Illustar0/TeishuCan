@@ -34,7 +34,10 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -43,12 +46,13 @@ import com.illustar0.teishucan.domain.ClassroomBuilding
 import com.illustar0.teishucan.domain.ClassroomBuildingEditorDraft
 import com.illustar0.teishucan.domain.ClassroomCatalogData
 import com.illustar0.teishucan.resources.Res
-import com.illustar0.teishucan.resources.classrooms_building_editor_drag_handle
 import com.illustar0.teishucan.resources.classrooms_building_editor_empty_catalog
 import com.illustar0.teishucan.resources.classrooms_building_editor_hidden_empty
 import com.illustar0.teishucan.resources.classrooms_building_editor_hidden_section
 import com.illustar0.teishucan.resources.classrooms_building_editor_hide
 import com.illustar0.teishucan.resources.classrooms_building_editor_hint
+import com.illustar0.teishucan.resources.classrooms_building_editor_move_down
+import com.illustar0.teishucan.resources.classrooms_building_editor_move_up
 import com.illustar0.teishucan.resources.classrooms_building_editor_restore
 import com.illustar0.teishucan.resources.classrooms_building_editor_visible_empty
 import com.illustar0.teishucan.resources.classrooms_building_editor_visible_section
@@ -252,6 +256,8 @@ internal fun ClassroomBuildingEditorContent(
                             isFirst = index == 0,
                             isLast = index == lastVisibleIndex,
                             isDragging = isDragging,
+                            onMoveUp = { onMoveVisible(index, index - 1) }.takeIf { index > 0 },
+                            onMoveDown = { onMoveVisible(index, index + 1) }.takeIf { index < lastVisibleIndex },
                             onHide = {
                                 if (draggingBuildingId == building.id) {
                                     draggingBuildingId = null
@@ -344,6 +350,8 @@ private fun VisibleBuildingEditorRow(
     isFirst: Boolean,
     isLast: Boolean,
     isDragging: Boolean,
+    onMoveUp: (() -> Unit)?,
+    onMoveDown: (() -> Unit)?,
     onHide: () -> Unit,
     onDragStart: () -> Unit,
     onDragDelta: (Float) -> Unit,
@@ -353,6 +361,13 @@ private fun VisibleBuildingEditorRow(
     val currentOnDragStart by rememberUpdatedState(onDragStart)
     val currentOnDragDelta by rememberUpdatedState(onDragDelta)
     val currentOnDragEnd by rememberUpdatedState(onDragEnd)
+    val moveUpLabel = stringResource(Res.string.classrooms_building_editor_move_up)
+    val moveDownLabel = stringResource(Res.string.classrooms_building_editor_move_down)
+    // 拖动手柄只响应手势，读屏用户改用这两个自定义操作调整顺序。
+    val moveActions = listOfNotNull(
+        onMoveUp?.let { move -> CustomAccessibilityAction(moveUpLabel) { move(); true } },
+        onMoveDown?.let { move -> CustomAccessibilityAction(moveDownLabel) { move(); true } },
+    )
 
     val topRadius = if (isFirst || isDragging) CardDefaults.CornerRadius else 0.dp
     val bottomRadius = if (isLast || isDragging) CardDefaults.CornerRadius else 0.dp
@@ -381,6 +396,7 @@ private fun VisibleBuildingEditorRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .semantics(mergeDescendants = true) { customActions = moveActions }
                 .padding(
                     start = EditorRowSpacing,
                     end = EditorRowSpacing,
@@ -394,11 +410,7 @@ private fun VisibleBuildingEditorRow(
                 modifier = Modifier
                     .size(EditorActionTouchTarget)
                     .clip(CircleShape)
-                    .clickable(
-                        role = Role.Button,
-                        onClickLabel = stringResource(Res.string.classrooms_building_editor_hide),
-                        onClick = onHide,
-                    ),
+                    .clickable(role = Role.Button, onClick = onHide),
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
@@ -409,7 +421,7 @@ private fun VisibleBuildingEditorRow(
                 ) {
                     Icon(
                         imageVector = vectorResource(Res.drawable.ic_lucide_minus),
-                        contentDescription = stringResource(Res.string.classrooms_building_editor_hide),
+                        contentDescription = stringResource(Res.string.classrooms_building_editor_hide, building.name),
                         modifier = Modifier.size(EditorActionIconSize),
                         tint = MiuixTheme.colorScheme.onError,
                     )
@@ -440,7 +452,7 @@ private fun VisibleBuildingEditorRow(
             ) {
                 Icon(
                     imageVector = vectorResource(Res.drawable.ic_lucide_grip_vertical),
-                    contentDescription = stringResource(Res.string.classrooms_building_editor_drag_handle),
+                    contentDescription = null,
                     modifier = Modifier.size(EditorDragHandleIconSize),
                     tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
                 )
@@ -506,7 +518,7 @@ private fun HiddenBuildingEditorRow(
                 ) {
                     Icon(
                         imageVector = vectorResource(Res.drawable.ic_lucide_plus),
-                        contentDescription = stringResource(Res.string.classrooms_building_editor_restore),
+                        contentDescription = null,
                         modifier = Modifier.size(EditorActionIconSize),
                         tint = MiuixTheme.colorScheme.onPrimary,
                     )

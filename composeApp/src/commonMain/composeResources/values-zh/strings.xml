@@ -188,9 +188,10 @@
     <string name="classrooms_building_editor_visible_empty">暂无已显示的教学楼</string>
     <string name="classrooms_building_editor_hidden_empty">暂无已隐藏的教学楼</string>
     <string name="classrooms_building_editor_empty_catalog">暂无可编辑的教学楼</string>
-    <string name="classrooms_building_editor_hide">隐藏</string>
+    <string name="classrooms_building_editor_hide">隐藏%1$s</string>
     <string name="classrooms_building_editor_restore">恢复显示</string>
-    <string name="classrooms_building_editor_drag_handle">拖动排序</string>
+    <string name="classrooms_building_editor_move_up">上移</string>
+    <string name="classrooms_building_editor_move_down">下移</string>
     <string name="classrooms_building_reset_confirm_title">重置教学楼选区？</string>
     <string name="classrooms_building_reset_confirm_summary">将恢复教务目录的默认顺序，显示全部教学楼，并清除当前勾选的楼栋。其他筛选条件将保留。</string>
     <string name="classrooms_building_reset_confirm_action">确认重置</string>

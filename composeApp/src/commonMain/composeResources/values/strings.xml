@@ -193,9 +193,10 @@
     <string name="classrooms_building_editor_visible_empty">No shown buildings</string>
     <string name="classrooms_building_editor_hidden_empty">No hidden buildings</string>
     <string name="classrooms_building_editor_empty_catalog">No buildings available to edit</string>
-    <string name="classrooms_building_editor_hide">Hide</string>
+    <string name="classrooms_building_editor_hide">Hide %1$s</string>
     <string name="classrooms_building_editor_restore">Show</string>
-    <string name="classrooms_building_editor_drag_handle">Drag to reorder</string>
+    <string name="classrooms_building_editor_move_up">Move up</string>
+    <string name="classrooms_building_editor_move_down">Move down</string>
     <string name="classrooms_building_reset_confirm_title">Reset building selection?</string>
     <string name="classrooms_building_reset_confirm_summary">This will restore the default catalog order, show all buildings, and clear selected buildings. Other filters will be kept.</string>
     <string name="classrooms_building_reset_confirm_action">Confirm Reset</string>

@@ -256,26 +256,6 @@ data class ClassroomBuildingProjection(
     }
 }
 
-/** 按校区、教学楼与空闲条件筛选 [items]；输入已排好序时传 [isPreSorted] 跳过重复排序。 */
-fun filterClassrooms(
-    items: List<ClassroomItem>,
-    filter: ClassroomFilter,
-    currentTime: LocalTime,
-    isToday: Boolean,
-    units: List<ScheduleUnit> = DefaultScheduleUnits,
-    isPreSorted: Boolean = false,
-): List<ClassroomItem> = filterClassrooms(
-    items = items,
-    filter = filter,
-    availability = ClassroomAvailabilityContext(
-        currentTime = currentTime,
-        isToday = isToday,
-        units = units,
-    ),
-    buildingProjection = ClassroomBuildingProjection.fromFilter(filter),
-    isPreSorted = isPreSorted,
-)
-
 /** 按校区、楼栋可见性与自定义排序、空闲条件筛选 [items]；输入已排好序时传 [isPreSorted] 跳过重复排序。 */
 fun filterClassrooms(
     items: List<ClassroomItem>,

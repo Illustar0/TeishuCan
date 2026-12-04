@@ -17,10 +17,26 @@ class ReleaseNotesTest {
     @Test
     fun markdownToAnnotatedString_gitCliffNotes_rendersHeadingsAndBulletedItems() {
         val notes = markdownToAnnotatedString(
-            "## [1.2.0] - 2026-12-03\r\n\r\n### Features\r\n\r\n- Add **update** check\r\n- Support proxy\r\n",
+            """
+            ## [1.2.0] - 2026-12-03
+
+            ### Features
+
+            - Add **update** check
+            - Support proxy
+
+            """.trimIndent().replace("\n", "\r\n"),
         )
 
-        assertEquals("[1.2.0] - 2026-12-03\nFeatures\n• Add update check\n• Support proxy", notes.text)
+        assertEquals(
+            """
+            [1.2.0] - 2026-12-03
+            Features
+            • Add update check
+            • Support proxy
+            """.trimIndent(),
+            notes.text,
+        )
         assertTrue(notes.isBold("Features"))
         assertTrue(notes.isBold("update"))
         assertTrue(!notes.isBold("Support proxy"))

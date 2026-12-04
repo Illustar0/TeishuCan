@@ -23,12 +23,17 @@ val appBuildInfoKotlinDir = layout.buildDirectory.dir("generated/appBuildInfo/co
 val generateAppBuildInfo = tasks.register("generateAppBuildInfo") {
     val versionName = projectVersion.versionName
     val versionCode = projectVersion.versionCode
+    // 只有 CI 打包分发的构建会设置该变量；本地构建一律不上报诊断数据，以免开发数据混进正式版统计。
+    val isOfficialBuild = providers.environmentVariable("TEISHUCAN_OFFICIAL_BUILD")
+        .map { it == "true" }
+        .getOrElse(false)
     // doLast 不能引用脚本顶层的变量，否则配置缓存无法序列化，先存成局部变量。
     val kotlinDir = appBuildInfoKotlinDir
     // 供 Gradle 外部流程读取版本号（iosApp 构建脚本写入 Info.plist、CI 命名 IPA）。
     val versionPropertiesFile = layout.buildDirectory.file("generated/appBuildInfo/version.properties")
     inputs.property("versionName", versionName)
     inputs.property("versionCode", versionCode)
+    inputs.property("isOfficialBuild", isOfficialBuild)
     outputs.dir(kotlinDir)
     outputs.file(versionPropertiesFile)
     doLast {
@@ -52,6 +57,7 @@ val generateAppBuildInfo = tasks.register("generateAppBuildInfo") {
             internal object GeneratedAppBuildInfo {
                 const val VERSION_NAME: String = "$escapedName"
                 const val VERSION_CODE: Int = $versionCode
+                const val IS_OFFICIAL_BUILD: Boolean = $isOfficialBuild
             }
             """.trimIndent() + "\n",
         )

@@ -5,8 +5,6 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import kotlin.experimental.ExperimentalNativeApi
-import kotlin.native.Platform
 import platform.Foundation.NSBundle
 import swiftPMImport.TeishuCan.composeApp.FIRAnalytics
 import swiftPMImport.TeishuCan.composeApp.FIRApp
@@ -35,9 +33,6 @@ class FirebaseDiagnosticsBackend : DiagnosticsBackend {
     /** 只有打包了 Firebase 配置文件的构建才会初始化 Firebase。 */
     override val isSupported: Boolean
         get() = FIRApp.defaultApp() != null
-
-    @OptIn(ExperimentalNativeApi::class)
-    override val isDebugBuild: Boolean = Platform.isDebugBinary
 
     override fun setCollectionEnabled(isEnabled: Boolean) {
         if (!isSupported) return

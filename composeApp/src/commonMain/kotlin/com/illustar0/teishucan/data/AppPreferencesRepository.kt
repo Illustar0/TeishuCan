@@ -4,6 +4,7 @@ import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.di.ApplicationScope
 import com.illustar0.teishucan.domain.AppPreferences
 import com.illustar0.teishucan.platform.DiagnosticsBackend
+import com.illustar0.teishucan.platform.GeneratedAppBuildInfo
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -48,7 +49,7 @@ class DiagnosticsController(
     fun syncOnChanges() {
         if (!backend.isSupported) return
         // Firebase 会跨启动保留运行时设置的开关，必须显式关闭才能覆盖先前运行留下的开启状态。
-        if (backend.isDebugBuild) {
+        if (!GeneratedAppBuildInfo.IS_OFFICIAL_BUILD) {
             applyCollectionEnabled(false)
             return
         }

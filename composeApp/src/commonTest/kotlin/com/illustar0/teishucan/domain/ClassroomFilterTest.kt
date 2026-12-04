@@ -137,13 +137,39 @@ class ClassroomFilterTest {
     }
 
     @Test
-    fun activeFilterCount_defaultFilter_isZero() {
-        assertEquals(0, ClassroomFilter().activeFilterCount)
+    fun activeFilterCount_defaultFilterToday_isZero() {
+        assertEquals(0, ClassroomFilter().effectiveFor(isToday = true).activeFilterCount(isToday = true))
+    }
+
+    @Test
+    fun activeFilterCount_defaultFilterOffToday_isZero() {
+        assertEquals(0, ClassroomFilter().effectiveFor(isToday = false).activeFilterCount(isToday = false))
     }
 
     @Test
     fun activeFilterCount_onlyAvailableEnabled_countsOne() {
-        assertEquals(1, ClassroomFilter(onlyAvailable = true).activeFilterCount)
+        assertEquals(1, ClassroomFilter(onlyAvailable = true).activeFilterCount(isToday = true))
+    }
+
+    @Test
+    fun activeFilterCount_allDayToday_countsOne() {
+        val allDay = ClassroomFilter(timeFilter = ClassroomTimeFilter.Periods())
+
+        assertEquals(1, allDay.activeFilterCount(isToday = true))
+    }
+
+    @Test
+    fun activeFilterCount_allDayOffToday_isZero() {
+        val allDay = ClassroomFilter(timeFilter = ClassroomTimeFilter.Periods())
+
+        assertEquals(0, allDay.activeFilterCount(isToday = false))
+    }
+
+    @Test
+    fun activeFilterCount_customPeriodsOffToday_countsOne() {
+        val periods = ClassroomFilter(timeFilter = ClassroomTimeFilter.Periods(setOf(1, 2)))
+
+        assertEquals(1, periods.activeFilterCount(isToday = false))
     }
 
     @Test

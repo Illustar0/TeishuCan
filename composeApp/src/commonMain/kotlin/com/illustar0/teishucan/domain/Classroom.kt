@@ -139,7 +139,7 @@ data class ClassroomFilter(
     val floors: Set<Int> = emptySet(),
     val minSeats: Int? = null,
     val maxSeats: Int? = null,
-    val timeFilter: ClassroomTimeFilter = ClassroomTimeFilter.Periods(),
+    val timeFilter: ClassroomTimeFilter = ClassroomTimeFilter.Now,
     val onlyAvailable: Boolean = false,
 ) {
     /**
@@ -149,19 +149,23 @@ data class ClassroomFilter(
     val hasServerAttributes: Boolean
         get() = roomTypeIds.isNotEmpty() || floors.isNotEmpty() || minSeats != null || maxSeats != null
 
-    val hasAnyActiveFilter: Boolean
-        get() = activeFilterCount > 0
+    fun hasAnyActiveFilter(isToday: Boolean): Boolean = activeFilterCount(isToday) > 0
 
-    val activeFilterCount: Int
-        get() = listOf(
-            campusId != null,
-            buildingIds.isNotEmpty(),
-            roomTypeIds.isNotEmpty(),
-            floors.isNotEmpty(),
-            minSeats != null || maxSeats != null,
-            timeFilter != ClassroomTimeFilter.Periods(),
-            onlyAvailable,
-        ).count { it }
+    fun activeFilterCount(isToday: Boolean): Int = listOf(
+        campusId != null,
+        buildingIds.isNotEmpty(),
+        roomTypeIds.isNotEmpty(),
+        floors.isNotEmpty(),
+        minSeats != null || maxSeats != null,
+        isTimeFilterActive(isToday),
+        onlyAvailable,
+    ).count { it }
+
+    /** 时间条件是否偏离默认的“此刻空闲”；非今天时“此刻空闲”等同全天空闲，所以全天空闲只在今天算启用。 */
+    fun isTimeFilterActive(isToday: Boolean): Boolean = when (timeFilter) {
+        ClassroomTimeFilter.Now -> false
+        is ClassroomTimeFilter.Periods -> isToday || timeFilter.periods.isNotEmpty()
+    }
 
     /** 查看非今天日期时把“此刻空闲”降级为全天无占用，同时保留用户原始筛选条件。 */
     fun effectiveFor(isToday: Boolean): ClassroomFilter =

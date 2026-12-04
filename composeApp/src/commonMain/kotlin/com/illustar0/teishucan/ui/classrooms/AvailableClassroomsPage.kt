@@ -115,8 +115,8 @@ fun AvailableClassroomsPage(
     var triggerWindowY by remember { mutableFloatStateOf(0f) }
     var activeSheet by remember { mutableStateOf<ClassroomSheet?>(null) }
     val pagerController = rememberClassroomDatePagerController(initialDate = state.selectedDate)
-    val activeFilterCount = state.filter.activeFilterCount
     val isToday = state.selectedDate == state.today
+    val activeFilterCount = state.filter.activeFilterCount(isToday)
     val units = state.catalog.effectiveUnits
     val selectedPeriods = (state.filter.timeFilter as? ClassroomTimeFilter.Periods)?.periods.orEmpty()
     val searchBarTopPadding = { SearchBarMaxTopPadding * (1f - scrollBehavior.state.collapsedFraction) }

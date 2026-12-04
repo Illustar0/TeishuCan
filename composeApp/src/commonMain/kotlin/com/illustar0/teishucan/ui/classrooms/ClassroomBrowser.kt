@@ -376,7 +376,7 @@ private fun ClassroomDayPageList(
                 ClassroomStatusView(
                     status = page.status,
                     loadProgress = page.loadProgress,
-                    hasActiveFilter = page.effectiveFilter.hasAnyActiveFilter,
+                    hasActiveFilter = page.effectiveFilter.hasAnyActiveFilter(isToday),
                     isAllBuildingsHidden = page.isAllBuildingsHidden,
                     onResetFilter = onResetFilter,
                     onEditBuildings = onEditBuildings,

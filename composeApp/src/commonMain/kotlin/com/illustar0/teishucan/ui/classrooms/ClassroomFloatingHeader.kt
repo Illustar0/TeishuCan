@@ -59,10 +59,10 @@ import com.illustar0.teishucan.resources.classrooms_period_list
 import com.illustar0.teishucan.resources.classrooms_period_range
 import com.illustar0.teishucan.resources.classrooms_period_short
 import com.illustar0.teishucan.resources.classrooms_previous_day
+import com.illustar0.teishucan.resources.classrooms_status_all_day_free
 import com.illustar0.teishucan.resources.classrooms_time_daypart_range
 import com.illustar0.teishucan.resources.classrooms_time_daypart_single
 import com.illustar0.teishucan.resources.classrooms_time_full_day
-import com.illustar0.teishucan.resources.classrooms_time_now
 import com.illustar0.teishucan.ui.component.DayNameStyle
 import com.illustar0.teishucan.ui.component.liquid.LiquidGlassFloatingToolbar
 import com.illustar0.teishucan.ui.component.liquid.floatingPanel
@@ -101,7 +101,8 @@ internal fun ClassroomFloatingHeader(
     onFilterChange: (ClassroomFilter) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val displayedFilter = rawFilter.effectiveFor(isToday = selectedDate == today)
+    val isToday = selectedDate == today
+    val displayedFilter = rawFilter.effectiveFor(isToday)
 
     Column(modifier = modifier.fillMaxWidth()) {
         ClassroomDateToolbar(
@@ -115,13 +116,14 @@ internal fun ClassroomFloatingHeader(
             onOpenPicker = onOpenDatePicker,
         )
         AnimatedVisibility(
-            visible = displayedFilter.hasAnyActiveFilter,
+            visible = displayedFilter.hasAnyActiveFilter(isToday),
             enter = fadeIn() + expandVertically(),
             exit = fadeOut() + shrinkVertically(),
         ) {
             FloatingActiveFilterChipsRow(
                 displayedFilter = displayedFilter,
                 rawFilter = rawFilter,
+                isToday = isToday,
                 catalog = catalog,
                 backdrop = backdrop,
                 onFilterChange = onFilterChange,
@@ -222,6 +224,7 @@ private val FloatingChipsBottomPadding = 8.dp
 private fun FloatingActiveFilterChipsRow(
     displayedFilter: ClassroomFilter,
     rawFilter: ClassroomFilter,
+    isToday: Boolean,
     catalog: ClassroomCatalogData?,
     backdrop: LayerBackdrop?,
     onFilterChange: (ClassroomFilter) -> Unit,
@@ -235,7 +238,11 @@ private fun FloatingActiveFilterChipsRow(
     val selectedRoomTypeLabel = remember(displayedFilter.roomTypeIds, catalog) {
         displayedFilter.roomTypeIds.singleOrNull()?.let { id -> catalog?.roomTypes?.find { it.id == id }?.name }
     }
-    val timeLabel = activeTimeFilterLabel(displayedFilter.timeFilter, catalog.effectiveUnits)
+    val timeLabel = if (displayedFilter.isTimeFilterActive(isToday)) {
+        activeTimeFilterLabel(displayedFilter.timeFilter, catalog.effectiveUnits)
+    } else {
+        null
+    }
     val seatsLabel = activeSeatsLabel(displayedFilter.minSeats, displayedFilter.maxSeats)
 
     // 不加 fillMaxWidth：只有一两枚胶囊时右侧留空，点按和上下滑动都能直接落到底层列表上。
@@ -261,7 +268,7 @@ private fun FloatingActiveFilterChipsRow(
             FloatingRemovableFilterChip(
                 label = timeLabel,
                 backdrop = backdrop,
-                onRemove = { onFilterChange(rawFilter.copy(timeFilter = ClassroomTimeFilter.Periods())) },
+                onRemove = { onFilterChange(rawFilter.copy(timeFilter = ClassroomTimeFilter.Now)) },
             )
         }
         if (selectedCampusName != null) {
@@ -374,11 +381,11 @@ private fun activeTimeFilterLabel(
     timeFilter: ClassroomTimeFilter,
     units: List<ScheduleUnit>,
 ): String? = when (timeFilter) {
-    ClassroomTimeFilter.Now -> stringResource(Res.string.classrooms_time_now)
+    ClassroomTimeFilter.Now -> null
     is ClassroomTimeFilter.Periods -> {
         val selected = timeFilter.periods
         if (selected.isEmpty()) {
-            null
+            stringResource(Res.string.classrooms_status_all_day_free)
         } else {
             val dayPartGroups = groupScheduleUnitsByDayPart(units)
             val fullDayIndices = units.mapTo(HashSet(units.size), ScheduleUnit::index)

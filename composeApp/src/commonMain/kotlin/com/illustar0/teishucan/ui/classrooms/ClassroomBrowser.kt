@@ -70,6 +70,7 @@ import com.illustar0.teishucan.resources.classrooms_daypart_evening
 import com.illustar0.teishucan.resources.classrooms_daypart_morning
 import com.illustar0.teishucan.resources.classrooms_daypart_noon
 import com.illustar0.teishucan.resources.classrooms_empty
+import com.illustar0.teishucan.resources.classrooms_empty_all_buildings_hidden
 import com.illustar0.teishucan.resources.classrooms_empty_filtered
 import com.illustar0.teishucan.resources.classrooms_filter_reset
 import com.illustar0.teishucan.resources.classrooms_free_periods_summary
@@ -371,6 +372,7 @@ private fun ClassroomDayPageList(
                     status = page.status,
                     loadProgress = page.loadProgress,
                     hasActiveFilter = page.effectiveFilter.hasAnyActiveFilter,
+                    isAllBuildingsHidden = page.isAllBuildingsHidden,
                     onResetFilter = onResetFilter,
                     onRetry = onRetry,
                     modifier = Modifier.fillParentMaxHeight(),
@@ -737,6 +739,7 @@ private fun ClassroomStatusView(
     status: ClassroomBrowserStatus,
     loadProgress: ClassroomLoadProgress?,
     hasActiveFilter: Boolean,
+    isAllBuildingsHidden: Boolean,
     onResetFilter: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
@@ -772,15 +775,18 @@ private fun ClassroomStatusView(
             }
 
             ClassroomBrowserStatus.Empty -> {
+                val emptyTextRes = when {
+                    isAllBuildingsHidden -> Res.string.classrooms_empty_all_buildings_hidden
+                    hasActiveFilter -> Res.string.classrooms_empty_filtered
+                    else -> Res.string.classrooms_empty
+                }
                 Text(
-                    text = stringResource(
-                        if (hasActiveFilter) Res.string.classrooms_empty_filtered else Res.string.classrooms_empty,
-                    ),
+                    text = stringResource(emptyTextRes),
                     style = MiuixTheme.textStyles.body1,
                     color = summaryColor,
                     textAlign = TextAlign.Center,
                 )
-                if (hasActiveFilter) {
+                if (hasActiveFilter && !isAllBuildingsHidden) {
                     TextButton(
                         text = stringResource(Res.string.classrooms_filter_reset),
                         onClick = onResetFilter,

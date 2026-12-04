@@ -24,11 +24,13 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.illustar0.teishucan.domain.ClassroomActivityKind
 import com.illustar0.teishucan.domain.ClassroomBuilding
 import com.illustar0.teishucan.domain.ClassroomBuildingGroup
+import com.illustar0.teishucan.domain.ClassroomBuildingLayout
 import com.illustar0.teishucan.domain.ClassroomCampus
 import com.illustar0.teishucan.domain.ClassroomCatalogData
 import com.illustar0.teishucan.domain.ClassroomFilter
@@ -42,6 +44,7 @@ import com.illustar0.teishucan.domain.ThemeSettings
 import com.illustar0.teishucan.domain.effectiveUnits
 import com.illustar0.teishucan.domain.groupClassroomsByBuilding
 import com.illustar0.teishucan.resources.Res
+import com.illustar0.teishucan.resources.classrooms_empty_all_buildings_hidden
 import com.illustar0.teishucan.resources.classrooms_filter_button
 import com.illustar0.teishucan.resources.classrooms_refresh
 import com.illustar0.teishucan.resources.classrooms_search_empty
@@ -92,6 +95,8 @@ fun AvailableClassroomsPage(
     state: AvailableClassroomsState,
     onDateSelect: (LocalDate) -> Unit,
     onFilterChange: (ClassroomFilter) -> Unit,
+    onSaveBuildingLayout: (ClassroomBuildingLayout, Set<Long>) -> Unit,
+    onResetBuildingLayout: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
     onRefresh: () -> Unit,
     onBack: () -> Unit,
@@ -206,7 +211,8 @@ fun AvailableClassroomsPage(
                 if (isSearching) {
                     ClassroomSearchResults(
                         groups = state.searchResultGroups,
-                        isRefreshing = state.isRefreshing,
+                        isRefreshing = state.isRefreshing || state.status == ClassroomBrowserStatus.Loading,
+                        isAllBuildingsHidden = state.isAllBuildingsHidden,
                         loadProgress = state.loadProgress,
                         timeFilter = state.filter.timeFilter,
                         currentTime = state.currentTime,
@@ -252,11 +258,14 @@ fun AvailableClassroomsPage(
             show = activeSheet is ClassroomSheet.Filter,
             filter = state.filter,
             catalog = state.catalog,
+            buildingLayout = state.buildingLayout,
             isToday = isToday,
             onApply = { updated ->
                 onFilterChange(updated)
                 activeSheet = null
             },
+            onSaveBuildingLayout = onSaveBuildingLayout,
+            onResetBuildingLayout = onResetBuildingLayout,
             onDismissRequest = {
                 if (activeSheet is ClassroomSheet.Filter) activeSheet = null
             },
@@ -279,6 +288,7 @@ private val SearchStateVerticalPadding = 48.dp
 private fun ClassroomSearchResults(
     groups: List<ClassroomBuildingGroup>,
     isRefreshing: Boolean,
+    isAllBuildingsHidden: Boolean,
     loadProgress: ClassroomLoadProgress?,
     timeFilter: ClassroomTimeFilter,
     currentTime: LocalTime,
@@ -308,9 +318,16 @@ private fun ClassroomSearchResults(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = stringResource(Res.string.classrooms_search_empty),
+                    text = stringResource(
+                        if (isAllBuildingsHidden) {
+                            Res.string.classrooms_empty_all_buildings_hidden
+                        } else {
+                            Res.string.classrooms_search_empty
+                        },
+                    ),
                     style = MiuixTheme.textStyles.body1,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    textAlign = TextAlign.Center,
                 )
             }
         }
@@ -399,6 +416,8 @@ private fun AvailableClassroomsPagePreview() {
             ),
             onDateSelect = {},
             onFilterChange = {},
+            onSaveBuildingLayout = { _, _ -> },
+            onResetBuildingLayout = {},
             onSearchQueryChange = {},
             onRefresh = {},
             onBack = {},

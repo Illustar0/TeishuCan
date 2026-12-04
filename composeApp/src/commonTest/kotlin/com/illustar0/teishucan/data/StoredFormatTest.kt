@@ -61,6 +61,22 @@ class StoredFormatTest {
     }
 
     @Test
+    fun decode_appPreferencesSampleWithBuildingLayout_returnsSavedLayout() {
+        val json = """
+            {"startDestination":"Timetable","externalLinkMode":"SystemBrowser",
+             "isDiagnosticsEnabled":false,"isFileLoggingEnabled":true,"lastClassroomCampusId":42,
+             "classroomBuildingOrder":[103,101,102],"hiddenClassroomBuildingIds":[102],
+             "isAutoUpdateCheckEnabled":false,"isUpdateBadgeEnabled":false,
+             "githubUpdateChannel":"Custom","customGithubProxyUrl":"https://proxy.example.com"}
+        """
+
+        val decoded = StoreJson.decodeFromString(AppPreferences.serializer(), json)
+
+        assertEquals(listOf(103L, 101L, 102L), decoded.classroomBuildingOrder)
+        assertEquals(setOf(102L), decoded.hiddenClassroomBuildingIds)
+    }
+
+    @Test
     fun decode_themeSettingsSample_returnsSavedSettings() {
         val json = """
             {"mode":"Dark","isMonetEnabled":true,"isWallpaperColorEnabled":false,"seedColor":"Teal",

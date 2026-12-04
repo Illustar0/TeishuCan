@@ -129,9 +129,14 @@ class ClassroomRepository(
     /** 同步读取当前已在内存中的当日缓存（含已从本地恢复的快照）；即使已过期也照常返回，供加载失败时兜底展示。 */
     fun peekCachedDay(date: LocalDate, filter: ClassroomFilter): ClassroomDaySnapshot? =
         if (filter.hasServerAttributes) {
-            remoteCache[filter.toRemoteKey(date)]
+            peekRemoteCache(filter.toRemoteKey(date))
         } else {
             snapshot.value.days[date]
+        }
+
+    private fun peekRemoteCache(key: ClassroomRemoteQueryKey): ClassroomDaySnapshot? =
+        remoteCache[key] ?: key.buildingIds.takeIf { it.isNotEmpty() }?.let {
+            remoteCache[key.copy(buildingIds = emptySet())]
         }
 
     suspend fun clearCache() {
@@ -155,7 +160,7 @@ class ClassroomRepository(
         val isCatalogFresh = restored.catalog != null &&
             !isStaleTimestamp(restored.catalogFetchedAt, now, ClassroomCacheTtl)
         val remoteKey = if (filter.hasServerAttributes) filter.toRemoteKey(date) else null
-        val cached = if (remoteKey != null) remoteCache[remoteKey] else restored.days[date]
+        val cached = if (remoteKey != null) peekRemoteCache(remoteKey) else restored.days[date]
         val isDayFresh = cached != null && !isStaleTimestamp(cached.fetchedAt, now, ClassroomCacheTtl)
         if (!force && isCatalogFresh && isDayFresh) return cached
 

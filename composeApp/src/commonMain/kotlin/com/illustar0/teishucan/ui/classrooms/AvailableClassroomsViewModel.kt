@@ -16,16 +16,24 @@ import com.illustar0.teishucan.data.ZzuSession
 import com.illustar0.teishucan.data.campusMinuteTicks
 import com.illustar0.teishucan.data.classroomRequestKey
 import com.illustar0.teishucan.domain.AccountState
+import com.illustar0.teishucan.domain.ClassroomAvailabilityContext
 import com.illustar0.teishucan.domain.ClassroomBuildingGroup
+import com.illustar0.teishucan.domain.ClassroomBuildingLayout
+import com.illustar0.teishucan.domain.ClassroomBuildingProjection
+import com.illustar0.teishucan.domain.ClassroomBuildingQueryScope
 import com.illustar0.teishucan.domain.ClassroomCatalogData
 import com.illustar0.teishucan.domain.ClassroomDaySnapshot
 import com.illustar0.teishucan.domain.ClassroomFilter
 import com.illustar0.teishucan.domain.ClassroomItem
 import com.illustar0.teishucan.domain.ClassroomLoadProgress
 import com.illustar0.teishucan.domain.ScheduleUnit
+import com.illustar0.teishucan.domain.classroomBuildingLayout
 import com.illustar0.teishucan.domain.effectiveUnits
 import com.illustar0.teishucan.domain.filterClassrooms
+import com.illustar0.teishucan.domain.forServerQuery
 import com.illustar0.teishucan.domain.groupClassroomsByBuilding
+import com.illustar0.teishucan.domain.isAllCampusBuildingsHidden
+import com.illustar0.teishucan.domain.resolveBuildingQueryScope
 import com.illustar0.teishucan.domain.searchClassroomsByBuilding
 import com.illustar0.teishucan.ui.component.FailureToasts
 import dev.zacsweers.metro.AppScope
@@ -81,6 +89,7 @@ data class ClassroomDayPageState(
     val filteredRooms: List<ClassroomItem> = emptyList(),
     val groups: List<ClassroomBuildingGroup> = emptyList(),
     val status: ClassroomBrowserStatus = ClassroomBrowserStatus.Loading,
+    val isAllBuildingsHidden: Boolean = false,
     val isRefreshing: Boolean = false,
     val loadProgress: ClassroomLoadProgress? = null,
     val lastUpdatedAt: Instant? = null,
@@ -92,6 +101,7 @@ data class AvailableClassroomsState(
     val currentTime: LocalTime,
     val catalog: ClassroomCatalogData? = null,
     val rawFilter: ClassroomFilter = ClassroomFilter(),
+    val buildingLayout: ClassroomBuildingLayout = ClassroomBuildingLayout(),
     val dayPages: Map<LocalDate, ClassroomDayPageState> = emptyMap(),
     val searchResultGroups: List<ClassroomBuildingGroup> = emptyList(),
 ) {
@@ -110,6 +120,9 @@ data class AvailableClassroomsState(
     val status: ClassroomBrowserStatus
         get() = selectedDay.status
 
+    val isAllBuildingsHidden: Boolean
+        get() = selectedDay.isAllBuildingsHidden
+
     val isRefreshing: Boolean
         get() = selectedDay.isRefreshing
 
@@ -123,6 +136,11 @@ data class AvailableClassroomsState(
     fun pageFor(date: LocalDate): ClassroomDayPageState = dayPages[date] ?: ClassroomDayPageState(
         date = date,
         effectiveFilter = rawFilter.effectiveFor(isToday = date == today),
+        isAllBuildingsHidden = isAllCampusBuildingsHidden(
+            catalog = catalog,
+            campusId = rawFilter.campusId,
+            layout = buildingLayout,
+        ),
     )
 }
 
@@ -162,6 +180,8 @@ internal data class DayProjectionContext(
     val rawFilter: ClassroomFilter,
     val units: List<ScheduleUnit>,
     val activeLoads: Map<ClassroomRequestKey, ActiveLoad>,
+    val catalog: ClassroomCatalogData? = null,
+    val buildingLayout: ClassroomBuildingLayout = ClassroomBuildingLayout(),
 )
 
 /**
@@ -378,12 +398,25 @@ class AvailableClassroomsViewModel(
     private val searchQueryFlow = MutableStateFlow("")
     private var consumedRefreshNonce = 0L
 
+    private val buildingLayoutState: StateFlow<ClassroomBuildingLayout> = preferences.preferences
+        .map { it.classroomBuildingLayout }
+        .distinctUntilChanged()
+        .stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            ClassroomBuildingLayout(),
+        )
+
     val failure = PendingFailure()
 
     private val loadCoordinator = ClassroomLoadCoordinator(
         currentActiveKey = {
             val input = queryInputFlow.value
-            classroomRequestKey(input.date, input.filter)
+            val catalog = classrooms.snapshot.value.catalog
+            val sanitized = sanitizeRememberedCampus(input.filter, catalog)
+            val buildingScope = resolveBuildingQueryScope(catalog, sanitized, buildingLayoutState.value)
+            val serverFilter = sanitized.forServerQuery(buildingScope) ?: ClassroomFilter()
+            classroomRequestKey(input.date, serverFilter)
         },
         loadDay = { date, filter, force, onProgress ->
             classrooms.loadDay(
@@ -398,13 +431,18 @@ class AvailableClassroomsViewModel(
         },
     )
 
-    private val baseState = combine(
+    private val queryWithLayoutFlow = combine(
         queryInputFlow,
+        buildingLayoutState,
+    ) { input, layout -> input to layout }
+
+    private val baseState = combine(
+        queryWithLayoutFlow,
         classrooms.snapshot,
         classrooms.remoteCacheVersion,
         loadCoordinator.loads,
         campusMinuteTicks(),
-    ) { input, cacheSnapshot, _, activeLoads, now ->
+    ) { (input, buildingLayout), cacheSnapshot, _, activeLoads, now ->
         val sanitizedFilter = sanitizeRememberedCampus(input.filter, cacheSnapshot.catalog)
         val context = DayProjectionContext(
             selectedDate = input.date,
@@ -413,6 +451,8 @@ class AvailableClassroomsViewModel(
             rawFilter = sanitizedFilter,
             units = cacheSnapshot.catalog.effectiveUnits,
             activeLoads = activeLoads,
+            catalog = cacheSnapshot.catalog,
+            buildingLayout = buildingLayout,
         )
         val dayPages = projectClassroomDayPages(
             context = context,
@@ -426,6 +466,7 @@ class AvailableClassroomsViewModel(
             currentTime = now.time,
             catalog = cacheSnapshot.catalog,
             rawFilter = sanitizedFilter,
+            buildingLayout = buildingLayout,
             dayPages = dayPages,
         )
     }
@@ -482,6 +523,48 @@ class AvailableClassroomsViewModel(
         queryInputFlow.update { it.copy(refreshNonce = it.refreshNonce + 1) }
     }
 
+    fun saveBuildingLayout(
+        layout: ClassroomBuildingLayout,
+        uncheckedBuildingIds: Set<Long>,
+    ) {
+        if (uncheckedBuildingIds.isNotEmpty()) {
+            queryInputFlow.update { current ->
+                val remaining = current.filter.buildingIds - uncheckedBuildingIds
+                if (remaining == current.filter.buildingIds) {
+                    current
+                } else {
+                    current.copy(filter = current.filter.copy(buildingIds = remaining))
+                }
+            }
+        }
+        viewModelScope.launch {
+            preferences.update { current ->
+                current.copy(
+                    classroomBuildingOrder = layout.orderedIds,
+                    hiddenClassroomBuildingIds = layout.hiddenIds,
+                )
+            }
+        }
+    }
+
+    fun resetBuildingLayout() {
+        queryInputFlow.update { current ->
+            if (current.filter.buildingIds.isEmpty()) {
+                current
+            } else {
+                current.copy(filter = current.filter.copy(buildingIds = emptySet()))
+            }
+        }
+        viewModelScope.launch {
+            preferences.update { current ->
+                current.copy(
+                    classroomBuildingOrder = emptyList(),
+                    hiddenClassroomBuildingIds = emptySet(),
+                )
+            }
+        }
+    }
+
     /** 登录期间监听查询条件并提交加载任务：切换日期时不取消未完成的请求，退出登录时随当前协程作用域一并取消。 */
     private suspend fun runSignedIn() = coroutineScope {
         val savedCampusId = preferences.preferences.first().lastClassroomCampusId
@@ -490,18 +573,29 @@ class AvailableClassroomsViewModel(
                 current.copy(filter = current.filter.copy(campusId = savedCampusId))
             }
         }
-        queryInputFlow
-            .map { input ->
-                val serverFilter = if (input.filter.hasServerAttributes) input.filter else ClassroomFilter()
-                LoadTicket(
+        combine(
+            queryInputFlow,
+            buildingLayoutState,
+            classrooms.snapshot.map { it.catalog }.distinctUntilChanged(),
+        ) { input, layout, catalog ->
+            val sanitized = sanitizeRememberedCampus(input.filter, catalog)
+            val buildingScope = resolveBuildingQueryScope(catalog, sanitized, layout)
+            val serverFilter = sanitized.forServerQuery(buildingScope)
+            val isManualRefresh = input.refreshNonce > consumedRefreshNonce
+            when {
+                serverFilter == null -> null
+                buildingScope == ClassroomBuildingQueryScope.Empty && !isManualRefresh -> null
+                else -> LoadTicket(
                     key = classroomRequestKey(input.date, serverFilter),
                     date = input.date,
                     filter = serverFilter,
                     refreshNonce = input.refreshNonce,
                 )
             }
+        }
             .distinctUntilChanged()
             .collect { ticket ->
+                if (ticket == null) return@collect
                 val force = ticket.refreshNonce > consumedRefreshNonce
                 consumedRefreshNonce = ticket.refreshNonce
                 loadCoordinator.enqueue(
@@ -550,47 +644,78 @@ internal fun projectClassroomDayPages(
     context: DayProjectionContext,
     cachedDayLookup: (date: LocalDate, effectiveFilter: ClassroomFilter) -> ClassroomDaySnapshot?,
 ): Map<LocalDate, ClassroomDayPageState> = buildMap {
+    val buildingScope = resolveBuildingQueryScope(
+        catalog = context.catalog,
+        filter = context.rawFilter,
+        layout = context.buildingLayout,
+    )
+    val isAllBuildingsHidden = isAllCampusBuildingsHidden(
+        catalog = context.catalog,
+        campusId = context.rawFilter.campusId,
+        layout = context.buildingLayout,
+    )
+    val buildingProjection = ClassroomBuildingProjection(
+        scope = buildingScope,
+        orderedIds = context.buildingLayout.orderedIds,
+    )
     for (offset in -AdjacentProjectedDaysRadius..AdjacentProjectedDaysRadius) {
         val date = context.selectedDate.plus(offset, DateTimeUnit.DAY)
         val isSelected = offset == 0
         val effectiveFilter = context.rawFilter.effectiveFor(isToday = date == context.today)
-        val requestKey = classroomRequestKey(date, effectiveFilter)
-        val matchingLoad = context.activeLoads[requestKey]
-        val daySnapshot = (matchingLoad as? ActiveLoad.Ready)?.snapshot
-            ?: cachedDayLookup(date, effectiveFilter)
-        if (!isSelected && daySnapshot == null && matchingLoad == null) continue
+        val requestFilter = effectiveFilter.forServerQuery(buildingScope)
+        val requestKey = requestFilter?.let { classroomRequestKey(date, it) }
+        val matchingLoad = requestKey?.let { context.activeLoads[it] }
+        val daySnapshot = when {
+            buildingScope == ClassroomBuildingQueryScope.Empty || requestFilter == null -> null
+            else -> (matchingLoad as? ActiveLoad.Ready)?.snapshot ?: cachedDayLookup(date, requestFilter)
+        }
+        val hasDayData = daySnapshot != null || matchingLoad != null || isAllBuildingsHidden
+        if (!isSelected && !hasDayData) continue
         put(
             date,
             projectClassroomDayPage(
-                date = date,
                 context = context,
-                effectiveFilter = effectiveFilter,
-                matchingLoad = matchingLoad,
-                daySnapshot = daySnapshot,
+                inputs = ProjectedDayInputs(
+                    date = date,
+                    effectiveFilter = effectiveFilter,
+                    buildingProjection = buildingProjection,
+                    isAllBuildingsHidden = isAllBuildingsHidden,
+                    matchingLoad = matchingLoad,
+                    daySnapshot = daySnapshot,
+                ),
             ),
         )
     }
 }
 
+private data class ProjectedDayInputs(
+    val date: LocalDate,
+    val effectiveFilter: ClassroomFilter,
+    val buildingProjection: ClassroomBuildingProjection,
+    val isAllBuildingsHidden: Boolean,
+    val matchingLoad: ActiveLoad?,
+    val daySnapshot: ClassroomDaySnapshot?,
+)
+
 private fun projectClassroomDayPage(
-    date: LocalDate,
     context: DayProjectionContext,
-    effectiveFilter: ClassroomFilter,
-    matchingLoad: ActiveLoad?,
-    daySnapshot: ClassroomDaySnapshot?,
+    inputs: ProjectedDayInputs,
 ): ClassroomDayPageState {
-    val isRefreshing = matchingLoad is ActiveLoad.Loading
-    val progress = (matchingLoad as? ActiveLoad.Loading)?.progress
-    val filtered = if (isRefreshing) {
+    val isRefreshing = inputs.matchingLoad is ActiveLoad.Loading
+    val progress = (inputs.matchingLoad as? ActiveLoad.Loading)?.progress
+    val filtered = if (isRefreshing || inputs.isAllBuildingsHidden) {
         emptyList()
     } else {
-        daySnapshot?.let { day ->
+        inputs.daySnapshot?.let { day ->
             filterClassrooms(
                 items = day.items,
-                filter = effectiveFilter,
-                currentTime = context.currentTime,
-                isToday = date == context.today,
-                units = context.units,
+                filter = inputs.effectiveFilter,
+                availability = ClassroomAvailabilityContext(
+                    currentTime = context.currentTime,
+                    isToday = inputs.date == context.today,
+                    units = context.units,
+                ),
+                buildingProjection = inputs.buildingProjection,
                 isPreSorted = true,
             )
         }.orEmpty()
@@ -598,20 +723,22 @@ private fun projectClassroomDayPage(
     val groups = if (filtered.isEmpty()) emptyList() else groupClassroomsByBuilding(filtered)
     val status = when {
         isRefreshing -> ClassroomBrowserStatus.Loading
-        daySnapshot == null && matchingLoad is ActiveLoad.Failed -> ClassroomBrowserStatus.Failed
-        daySnapshot == null -> ClassroomBrowserStatus.Loading
+        inputs.isAllBuildingsHidden -> ClassroomBrowserStatus.Empty
+        inputs.daySnapshot == null && inputs.matchingLoad is ActiveLoad.Failed -> ClassroomBrowserStatus.Failed
+        inputs.daySnapshot == null -> ClassroomBrowserStatus.Loading
         filtered.isEmpty() -> ClassroomBrowserStatus.Empty
         else -> ClassroomBrowserStatus.Ready
     }
     return ClassroomDayPageState(
-        date = date,
-        effectiveFilter = effectiveFilter,
+        date = inputs.date,
+        effectiveFilter = inputs.effectiveFilter,
         filteredRooms = filtered,
         groups = groups,
         status = status,
+        isAllBuildingsHidden = inputs.isAllBuildingsHidden,
         isRefreshing = isRefreshing,
         loadProgress = progress,
-        lastUpdatedAt = daySnapshot?.fetchedAt,
+        lastUpdatedAt = inputs.daySnapshot?.fetchedAt,
     )
 }
 
@@ -626,6 +753,8 @@ fun AvailableClassroomsRoute(onBack: () -> Unit) {
         state = state,
         onDateSelect = viewModel::selectDate,
         onFilterChange = viewModel::updateFilter,
+        onSaveBuildingLayout = viewModel::saveBuildingLayout,
+        onResetBuildingLayout = viewModel::resetBuildingLayout,
         onSearchQueryChange = viewModel::updateSearchQuery,
         onRefresh = viewModel::refresh,
         onBack = onBack,

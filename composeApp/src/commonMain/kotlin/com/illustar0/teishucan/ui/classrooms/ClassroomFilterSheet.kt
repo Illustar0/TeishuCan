@@ -17,7 +17,9 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,13 +34,25 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.illustar0.teishucan.domain.ClassroomBuildingEditorDraft
+import com.illustar0.teishucan.domain.ClassroomBuildingLayout
 import com.illustar0.teishucan.domain.ClassroomCatalogData
 import com.illustar0.teishucan.domain.ClassroomFilter
 import com.illustar0.teishucan.domain.ClassroomTimeFilter
 import com.illustar0.teishucan.domain.ScheduleUnit
+import com.illustar0.teishucan.domain.commitBuildingEditorDraft
 import com.illustar0.teishucan.domain.effectiveUnits
 import com.illustar0.teishucan.domain.groupScheduleUnitsByDayPart
+import com.illustar0.teishucan.domain.resetBuildingSelection
+import com.illustar0.teishucan.domain.resolveBuildingsForCampus
 import com.illustar0.teishucan.resources.Res
+import com.illustar0.teishucan.resources.classrooms_building_editor_title
+import com.illustar0.teishucan.resources.classrooms_building_menu_edit
+import com.illustar0.teishucan.resources.classrooms_building_menu_reset
+import com.illustar0.teishucan.resources.classrooms_building_reset_confirm_action
+import com.illustar0.teishucan.resources.classrooms_building_reset_confirm_summary
+import com.illustar0.teishucan.resources.classrooms_building_reset_confirm_title
+import com.illustar0.teishucan.resources.classrooms_empty_all_buildings_hidden
 import com.illustar0.teishucan.resources.classrooms_filter_all
 import com.illustar0.teishucan.resources.classrooms_filter_apply
 import com.illustar0.teishucan.resources.classrooms_filter_building
@@ -46,6 +60,7 @@ import com.illustar0.teishucan.resources.classrooms_filter_campus
 import com.illustar0.teishucan.resources.classrooms_filter_floor
 import com.illustar0.teishucan.resources.classrooms_filter_max_seats
 import com.illustar0.teishucan.resources.classrooms_filter_min_seats
+import com.illustar0.teishucan.resources.classrooms_filter_more_actions
 import com.illustar0.teishucan.resources.classrooms_filter_only_available
 import com.illustar0.teishucan.resources.classrooms_filter_only_available_summary
 import com.illustar0.teishucan.resources.classrooms_filter_periods
@@ -59,17 +74,25 @@ import com.illustar0.teishucan.resources.classrooms_period_short
 import com.illustar0.teishucan.resources.classrooms_status_all_day_free
 import com.illustar0.teishucan.resources.classrooms_time_custom_periods
 import com.illustar0.teishucan.resources.classrooms_time_now
+import com.illustar0.teishucan.resources.dialog_cancel
 import com.illustar0.teishucan.resources.electricity_meter_close
+import com.illustar0.teishucan.resources.ic_more_horizontal
+import com.illustar0.teishucan.ui.component.DestructiveConfirmDialog
 import com.illustar0.teishucan.ui.component.SheetActionButton
 import com.illustar0.teishucan.ui.component.positiveIntInput
+import com.illustar0.teishucan.ui.component.rememberShownContent
 import com.illustar0.teishucan.ui.component.sheetContentMaxHeight
 import com.illustar0.teishucan.ui.theme.ActionButtonSpacing
 import com.illustar0.teishucan.ui.theme.CardSpacing
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.vectorResource
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.DropdownEntry
+import top.yukonga.miuix.kmp.basic.DropdownItem
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.TabRowWithContour
@@ -78,7 +101,9 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.icon.extended.Close
+import top.yukonga.miuix.kmp.menu.OverlayIconDropdownMenu
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.squircle.squircleClip
@@ -90,28 +115,79 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 private const val MaxSeatDigits = 4
 private val SeatCountInput = positiveIntInput(maxDigits = MaxSeatDigits)
 
-/** 教室筛选弹层：编辑期间修改内部草稿，点击底部“应用”或“重置”时才真正提交。 */
+private enum class ClassroomFilterMenuAction(val labelRes: StringResource) {
+    EditBuildings(Res.string.classrooms_building_menu_edit),
+    ResetBuildings(Res.string.classrooms_building_menu_reset),
+}
+
+internal fun classroomFilterMenuOptionResources(): List<StringResource> =
+    ClassroomFilterMenuAction.entries.map(ClassroomFilterMenuAction::labelRes)
+
+/** 教室筛选弹层：编辑期间修改内部草稿，点击底部“应用”或“重置”时才真正提交；右上角“⋯”管理教学楼选区。 */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ClassroomFilterSheet(
     show: Boolean,
     filter: ClassroomFilter,
     catalog: ClassroomCatalogData?,
+    buildingLayout: ClassroomBuildingLayout,
     isToday: Boolean,
     onApply: (ClassroomFilter) -> Unit,
+    onSaveBuildingLayout: (ClassroomBuildingLayout, Set<Long>) -> Unit,
+    onResetBuildingLayout: () -> Unit,
     onDismissRequest: () -> Unit,
 ) {
-    var draft by remember(show, filter) { mutableStateOf(filter) }
-    val minSeatsState = remember(show, filter) { TextFieldState(filter.minSeats?.toString().orEmpty()) }
-    val maxSeatsState = remember(show, filter) { TextFieldState(filter.maxSeats?.toString().orEmpty()) }
+    val currentFilter by rememberUpdatedState(filter)
+    var draft by remember { mutableStateOf(filter) }
+    val minSeatsState = remember { TextFieldState(filter.minSeats?.toString().orEmpty()) }
+    val maxSeatsState = remember { TextFieldState(filter.maxSeats?.toString().orEmpty()) }
+    var editorDraft by remember { mutableStateOf<ClassroomBuildingEditorDraft?>(null) }
+    var isDraggingBuilding by remember { mutableStateOf(false) }
+    var isResetConfirmVisible by remember { mutableStateOf(false) }
+
+    LaunchedEffect(show) {
+        if (show) {
+            draft = currentFilter
+            minSeatsState.setTextAndPlaceCursorAtEnd(currentFilter.minSeats?.toString().orEmpty())
+            maxSeatsState.setTextAndPlaceCursorAtEnd(currentFilter.maxSeats?.toString().orEmpty())
+            editorDraft = null
+            isDraggingBuilding = false
+            isResetConfirmVisible = false
+        }
+    }
+
     val minSeats = minSeatsState.text.toString().toIntOrNull()?.takeIf { it > 0 }
     val maxSeats = maxSeatsState.text.toString().toIntOrNull()?.takeIf { it > 0 }
     val isSeatsRangeInvalid = minSeats != null && maxSeats != null && minSeats > maxSeats
 
-    val availableBuildings = remember(catalog, draft.campusId) {
-        val allBuildings = catalog?.buildings.orEmpty()
-        val campusId = draft.campusId
-        if (campusId == null) allBuildings else allBuildings.filter { it.campusId == campusId }
+    val resolvedBuildings = remember(catalog, draft.campusId, buildingLayout) {
+        resolveBuildingsForCampus(
+            catalog = catalog,
+            campusId = draft.campusId,
+            layout = buildingLayout,
+        )
+    }
+
+    val cancelBuildingEdit: () -> Unit = {
+        editorDraft = null
+        isDraggingBuilding = false
+    }
+
+    val saveBuildingEdit: () -> Unit = {
+        val activeEditor = editorDraft
+        if (activeEditor != null) {
+            val committed = commitBuildingEditorDraft(
+                editorDraft = activeEditor,
+                existingLayout = buildingLayout,
+                catalog = catalog,
+                draftFilter = draft,
+                appliedFilter = filter,
+            )
+            draft = committed.draftFilter
+            onSaveBuildingLayout(committed.layout, committed.uncheckedBuildingIds)
+        }
+        editorDraft = null
+        isDraggingBuilding = false
     }
 
     OverlayBottomSheet(
@@ -124,8 +200,23 @@ internal fun ClassroomFilterSheet(
                 onClick = onDismissRequest,
             )
         },
+        endAction = {
+            ClassroomFilterMoreMenu(
+                onEditBuildings = {
+                    editorDraft = ClassroomBuildingEditorDraft.fromResolved(resolvedBuildings)
+                },
+                onResetBuildings = {
+                    isResetConfirmVisible = true
+                },
+            )
+        },
         onDismissRequest = onDismissRequest,
-        onDismissFinished = { draft = filter },
+        onDismissFinished = {
+            draft = currentFilter
+            editorDraft = null
+            isDraggingBuilding = false
+            isResetConfirmVisible = false
+        },
     ) {
         Column(
             modifier = Modifier
@@ -142,187 +233,307 @@ internal fun ClassroomFilterSheet(
                     .overScrollVertical(),
                 overscrollEffect = null,
             ) {
-                item(key = "only-available") {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer),
-                    ) {
-                        SwitchPreference(
-                            title = stringResource(Res.string.classrooms_filter_only_available),
-                            summary = stringResource(Res.string.classrooms_filter_only_available_summary),
-                            checked = draft.onlyAvailable,
-                            onCheckedChange = { draft = draft.copy(onlyAvailable = it) },
-                        )
-                    }
-                }
-
-                item(key = "periods") {
-                    FilterSectionCard(titleRes = Res.string.classrooms_filter_periods) {
-                        PeriodFilterSelector(
-                            timeFilter = draft.timeFilter,
-                            isToday = isToday,
-                            units = catalog.effectiveUnits,
-                            onTimeFilterChange = { draft = draft.copy(timeFilter = it) },
-                        )
-                    }
-                }
-
-                if (!catalog?.campuses.isNullOrEmpty()) {
-                    item(key = "campuses") {
-                        FilterSectionCard(titleRes = Res.string.classrooms_filter_campus) {
-                            FlowRow(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .selectableGroup(),
-                                horizontalArrangement = Arrangement.spacedBy(ClassroomBrowserDefaults.ChipSpacing),
-                                verticalArrangement = Arrangement.spacedBy(ClassroomBrowserDefaults.ChipSpacing),
+                        item(key = "only-available") {
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer),
                             ) {
-                                FilterChip(
-                                    label = stringResource(Res.string.classrooms_filter_all),
-                                    selected = draft.campusId == null,
-                                    selectionMode = ChipSelectionMode.SingleSelect,
-                                    onClick = { draft = draft.copy(campusId = null) },
+                                SwitchPreference(
+                                    title = stringResource(Res.string.classrooms_filter_only_available),
+                                    summary = stringResource(Res.string.classrooms_filter_only_available_summary),
+                                    checked = draft.onlyAvailable,
+                                    onCheckedChange = { draft = draft.copy(onlyAvailable = it) },
                                 )
-                                catalog.campuses.forEach { campus ->
-                                    val isSelected = draft.campusId == campus.id
-                                    FilterChip(
-                                        label = campus.name,
-                                        selected = isSelected,
-                                        selectionMode = ChipSelectionMode.SingleSelect,
-                                        onClick = {
-                                            val nextCampus = if (isSelected) null else campus.id
-                                            val validBuildingIds = if (nextCampus == null) {
-                                                draft.buildingIds
-                                            } else {
-                                                val campusBuildings = catalog.buildings
-                                                    .filter { it.campusId == nextCampus }
-                                                    .map { it.id }
-                                                    .toSet()
-                                                draft.buildingIds.intersect(campusBuildings)
+                            }
+                        }
+
+                        item(key = "periods") {
+                            FilterSectionCard(titleRes = Res.string.classrooms_filter_periods) {
+                                PeriodFilterSelector(
+                                    timeFilter = draft.timeFilter,
+                                    isToday = isToday,
+                                    units = catalog.effectiveUnits,
+                                    onTimeFilterChange = { draft = draft.copy(timeFilter = it) },
+                                )
+                            }
+                        }
+
+                        if (!catalog?.campuses.isNullOrEmpty()) {
+                            item(key = "campuses") {
+                                FilterSectionCard(titleRes = Res.string.classrooms_filter_campus) {
+                                    FlowRow(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .selectableGroup(),
+                                        horizontalArrangement = Arrangement.spacedBy(
+                                            ClassroomBrowserDefaults.ChipSpacing,
+                                        ),
+                                        verticalArrangement = Arrangement.spacedBy(
+                                            ClassroomBrowserDefaults.ChipSpacing,
+                                        ),
+                                    ) {
+                                        FilterChip(
+                                            label = stringResource(Res.string.classrooms_filter_all),
+                                            selected = draft.campusId == null,
+                                            selectionMode = ChipSelectionMode.SingleSelect,
+                                            onClick = { draft = draft.copy(campusId = null) },
+                                        )
+                                        catalog.campuses.forEach { campus ->
+                                            val isSelected = draft.campusId == campus.id
+                                            FilterChip(
+                                                label = campus.name,
+                                                selected = isSelected,
+                                                selectionMode = ChipSelectionMode.SingleSelect,
+                                                onClick = {
+                                                    val nextCampus = if (isSelected) null else campus.id
+                                                    val validBuildingIds = if (nextCampus == null) {
+                                                        draft.buildingIds - buildingLayout.hiddenIds
+                                                    } else {
+                                                        val campusVisibleBuildings = catalog.buildings
+                                                            .filter {
+                                                                it.campusId == nextCampus &&
+                                                                    it.id !in buildingLayout.hiddenIds
+                                                            }
+                                                            .map { it.id }
+                                                            .toSet()
+                                                        draft.buildingIds.intersect(campusVisibleBuildings)
+                                                    }
+                                                    draft = draft.copy(
+                                                        campusId = nextCampus,
+                                                        buildingIds = validBuildingIds,
+                                                    )
+                                                },
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        if (resolvedBuildings.visible.isNotEmpty() || resolvedBuildings.hidden.isNotEmpty()) {
+                            item(key = "buildings") {
+                                FilterSectionCard(titleRes = Res.string.classrooms_filter_building) {
+                                    if (resolvedBuildings.visible.isEmpty()) {
+                                        Text(
+                                            text = stringResource(Res.string.classrooms_empty_all_buildings_hidden),
+                                            style = MiuixTheme.textStyles.footnote1,
+                                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                        )
+                                    } else {
+                                        FlowRow(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(
+                                                ClassroomBrowserDefaults.ChipSpacing,
+                                            ),
+                                            verticalArrangement = Arrangement.spacedBy(
+                                                ClassroomBrowserDefaults.ChipSpacing,
+                                            ),
+                                        ) {
+                                            resolvedBuildings.visible.forEach { building ->
+                                                val isSelected = building.id in draft.buildingIds
+                                                FilterChip(
+                                                    label = building.name,
+                                                    selected = isSelected,
+                                                    selectionMode = ChipSelectionMode.Toggle,
+                                                    onClick = {
+                                                        val next = if (isSelected) {
+                                                            draft.buildingIds - building.id
+                                                        } else {
+                                                            draft.buildingIds + building.id
+                                                        }
+                                                        draft = draft.copy(buildingIds = next)
+                                                    },
+                                                )
                                             }
-                                            draft = draft.copy(campusId = nextCampus, buildingIds = validBuildingIds)
-                                        },
-                                    )
+                                        }
+                                    }
                                 }
                             }
                         }
-                    }
-                }
 
-                if (availableBuildings.isNotEmpty()) {
-                    item(key = "buildings") {
-                        FilterSectionCard(titleRes = Res.string.classrooms_filter_building) {
-                            FlowRow(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(ClassroomBrowserDefaults.ChipSpacing),
-                                verticalArrangement = Arrangement.spacedBy(ClassroomBrowserDefaults.ChipSpacing),
-                            ) {
-                                availableBuildings.forEach { building ->
-                                    val isSelected = building.id in draft.buildingIds
-                                    FilterChip(
-                                        label = building.name,
-                                        selected = isSelected,
-                                        selectionMode = ChipSelectionMode.Toggle,
-                                        onClick = {
-                                            val next = if (isSelected) {
-                                                draft.buildingIds - building.id
-                                            } else {
-                                                draft.buildingIds + building.id
-                                            }
-                                            draft = draft.copy(buildingIds = next)
-                                        },
-                                    )
+                        if (!catalog?.roomTypes.isNullOrEmpty()) {
+                            item(key = "room-types") {
+                                FilterSectionCard(titleRes = Res.string.classrooms_filter_room_type) {
+                                    FlowRow(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(
+                                            ClassroomBrowserDefaults.ChipSpacing,
+                                        ),
+                                        verticalArrangement = Arrangement.spacedBy(
+                                            ClassroomBrowserDefaults.ChipSpacing,
+                                        ),
+                                    ) {
+                                        catalog.roomTypes.forEach { roomType ->
+                                            val isSelected = roomType.id in draft.roomTypeIds
+                                            FilterChip(
+                                                label = roomType.name,
+                                                selected = isSelected,
+                                                selectionMode = ChipSelectionMode.Toggle,
+                                                onClick = {
+                                                    val next = if (isSelected) {
+                                                        draft.roomTypeIds - roomType.id
+                                                    } else {
+                                                        draft.roomTypeIds + roomType.id
+                                                    }
+                                                    draft = draft.copy(roomTypeIds = next)
+                                                },
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
-                    }
-                }
 
-                if (!catalog?.roomTypes.isNullOrEmpty()) {
-                    item(key = "room-types") {
-                        FilterSectionCard(titleRes = Res.string.classrooms_filter_room_type) {
-                            FlowRow(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(ClassroomBrowserDefaults.ChipSpacing),
-                                verticalArrangement = Arrangement.spacedBy(ClassroomBrowserDefaults.ChipSpacing),
-                            ) {
-                                catalog.roomTypes.forEach { roomType ->
-                                    val isSelected = roomType.id in draft.roomTypeIds
-                                    FilterChip(
-                                        label = roomType.name,
-                                        selected = isSelected,
-                                        selectionMode = ChipSelectionMode.Toggle,
-                                        onClick = {
-                                            val next = if (isSelected) {
-                                                draft.roomTypeIds - roomType.id
-                                            } else {
-                                                draft.roomTypeIds + roomType.id
-                                            }
-                                            draft = draft.copy(roomTypeIds = next)
-                                        },
-                                    )
+                        if (!catalog?.floors.isNullOrEmpty()) {
+                            item(key = "floors") {
+                                FilterSectionCard(titleRes = Res.string.classrooms_filter_floor) {
+                                    FlowRow(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(
+                                            ClassroomBrowserDefaults.ChipSpacing,
+                                        ),
+                                        verticalArrangement = Arrangement.spacedBy(
+                                            ClassroomBrowserDefaults.ChipSpacing,
+                                        ),
+                                    ) {
+                                        catalog.floors.forEach { floor ->
+                                            val isSelected = floor in draft.floors
+                                            FilterChip(
+                                                label = stringResource(Res.string.classrooms_floor_label, floor),
+                                                selected = isSelected,
+                                                selectionMode = ChipSelectionMode.Toggle,
+                                                onClick = {
+                                                    val next = if (isSelected) {
+                                                        draft.floors - floor
+                                                    } else {
+                                                        draft.floors + floor
+                                                    }
+                                                    draft = draft.copy(floors = next)
+                                                },
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
-                    }
-                }
 
-                if (!catalog?.floors.isNullOrEmpty()) {
-                    item(key = "floors") {
-                        FilterSectionCard(titleRes = Res.string.classrooms_filter_floor) {
-                            FlowRow(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(ClassroomBrowserDefaults.ChipSpacing),
-                                verticalArrangement = Arrangement.spacedBy(ClassroomBrowserDefaults.ChipSpacing),
-                            ) {
-                                catalog.floors.forEach { floor ->
-                                    val isSelected = floor in draft.floors
-                                    FilterChip(
-                                        label = stringResource(Res.string.classrooms_floor_label, floor),
-                                        selected = isSelected,
-                                        selectionMode = ChipSelectionMode.Toggle,
-                                        onClick = {
-                                            val next = if (isSelected) draft.floors - floor else draft.floors + floor
-                                            draft = draft.copy(floors = next)
-                                        },
-                                    )
-                                }
+                        item(key = "seats") {
+                            FilterSectionCard(titleRes = Res.string.classrooms_filter_seats) {
+                                SeatsRangeFields(
+                                    minSeatsState = minSeatsState,
+                                    maxSeatsState = maxSeatsState,
+                                    isRangeInvalid = isSeatsRangeInvalid,
+                                )
                             }
                         }
                     }
-                }
 
-                item(key = "seats") {
-                    FilterSectionCard(titleRes = Res.string.classrooms_filter_seats) {
-                        SeatsRangeFields(
-                            minSeatsState = minSeatsState,
-                            maxSeatsState = maxSeatsState,
-                            isRangeInvalid = isSeatsRangeInvalid,
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = ClassroomBrowserDefaults.SheetSectionSpacing),
+                        horizontalArrangement = Arrangement.spacedBy(ActionButtonSpacing),
+                    ) {
+                        TextButton(
+                            text = stringResource(Res.string.classrooms_filter_reset),
+                            onClick = { onApply(ClassroomFilter()) },
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(
+                            text = stringResource(Res.string.classrooms_filter_apply),
+                            onClick = { onApply(draft.copy(minSeats = minSeats, maxSeats = maxSeats)) },
+                            modifier = Modifier.weight(1f),
+                            enabled = !isSeatsRangeInvalid,
+                            colors = ButtonDefaults.textButtonColorsPrimary(),
                         )
                     }
-                }
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = ClassroomBrowserDefaults.SheetSectionSpacing),
-                horizontalArrangement = Arrangement.spacedBy(ActionButtonSpacing),
-            ) {
-                TextButton(
-                    text = stringResource(Res.string.classrooms_filter_reset),
-                    onClick = { onApply(ClassroomFilter()) },
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(
-                    text = stringResource(Res.string.classrooms_filter_apply),
-                    onClick = { onApply(draft.copy(minSeats = minSeats, maxSeats = maxSeats)) },
-                    modifier = Modifier.weight(1f),
-                    enabled = !isSeatsRangeInvalid,
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                )
-            }
         }
+    }
+
+    val shownEditor = rememberShownContent(editorDraft)
+    val displayedEditor = shownEditor.value
+    if (displayedEditor != null) {
+        OverlayBottomSheet(
+            show = show && editorDraft != null,
+            title = stringResource(Res.string.classrooms_building_editor_title),
+            startAction = {
+                SheetActionButton(
+                    icon = MiuixIcons.Back,
+                    contentDescription = stringResource(Res.string.dialog_cancel),
+                    onClick = cancelBuildingEdit,
+                )
+            },
+            onDismissRequest = cancelBuildingEdit,
+            onDismissFinished = {
+                isDraggingBuilding = false
+                shownEditor.release()
+            },
+            enableNestedScroll = !isDraggingBuilding,
+        ) {
+            ClassroomBuildingEditorContent(
+                draft = displayedEditor,
+                catalog = catalog,
+                campusId = draft.campusId,
+                onMoveVisible = { from, to ->
+                    editorDraft = editorDraft?.moveVisible(from, to)
+                },
+                onHideBuilding = { buildingId ->
+                    editorDraft = editorDraft?.hide(buildingId)
+                },
+                onRestoreBuilding = { buildingId ->
+                    editorDraft = editorDraft?.restore(buildingId)
+                },
+                onDraggingChange = { dragging ->
+                    isDraggingBuilding = dragging
+                },
+                onCancel = cancelBuildingEdit,
+                onSave = saveBuildingEdit,
+                modifier = Modifier
+                    .sheetContentMaxHeight()
+                    .navigationBarsPadding()
+                    .padding(bottom = ClassroomBrowserDefaults.SheetBottomSpacing),
+            )
+        }
+    }
+
+    DestructiveConfirmDialog(
+        show = show && isResetConfirmVisible,
+        title = stringResource(Res.string.classrooms_building_reset_confirm_title),
+        summary = stringResource(Res.string.classrooms_building_reset_confirm_summary),
+        confirmText = stringResource(Res.string.classrooms_building_reset_confirm_action),
+        onConfirm = {
+            val resetResult = resetBuildingSelection(draftFilter = draft, appliedFilter = filter)
+            draft = resetResult.draftFilter
+            onResetBuildingLayout()
+        },
+        onDismissRequest = { isResetConfirmVisible = false },
+    )
+}
+
+@Composable
+private fun ClassroomFilterMoreMenu(
+    onEditBuildings: () -> Unit,
+    onResetBuildings: () -> Unit,
+) {
+    val actions = remember { ClassroomFilterMenuAction.entries }
+    OverlayIconDropdownMenu(
+        entry = DropdownEntry(
+            items = actions.map { action ->
+                DropdownItem(
+                    text = stringResource(action.labelRes),
+                    onClick = when (action) {
+                        ClassroomFilterMenuAction.EditBuildings -> onEditBuildings
+                        ClassroomFilterMenuAction.ResetBuildings -> onResetBuildings
+                    },
+                )
+            },
+        ),
+    ) {
+        Icon(
+            imageVector = vectorResource(Res.drawable.ic_more_horizontal),
+            contentDescription = stringResource(Res.string.classrooms_filter_more_actions),
+            tint = MiuixTheme.colorScheme.onBackground,
+        )
     }
 }
 

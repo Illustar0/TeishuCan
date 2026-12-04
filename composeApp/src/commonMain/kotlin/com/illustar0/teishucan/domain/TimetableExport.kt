@@ -1,14 +1,6 @@
 package com.illustar0.teishucan.domain
 
-import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.descriptors.PrimitiveKind
-import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
-import kotlinx.serialization.encoding.Decoder
-import kotlinx.serialization.encoding.Encoder
-import kotlinx.serialization.json.JsonDecoder
-import kotlinx.serialization.json.JsonPrimitive
 
 /** 导入系统日历或导出 `.ics` 时的课前提醒提前时长。 */
 @Serializable
@@ -19,20 +11,6 @@ enum class TimetableExportReminder(val minutes: Int?) {
     Minutes30(30),
 }
 
-/** 兼容旧版 Android 写下的数字型日历 ID（如 `9`）与跨平台的字符串型日历 ID（如 iOS EventKit UUID）。 */
-internal object FlexibleCalendarIdSerializer : KSerializer<String> {
-    override val descriptor = PrimitiveSerialDescriptor("com.illustar0.teishucan.CalendarId", PrimitiveKind.STRING)
-
-    override fun serialize(encoder: Encoder, value: String) = encoder.encodeString(value)
-
-    override fun deserialize(decoder: Decoder): String {
-        val jsonDecoder = decoder as? JsonDecoder ?: return decoder.decodeString()
-        val primitive = jsonDecoder.decodeJsonElement() as? JsonPrimitive
-            ?: throw SerializationException("Expected primitive calendar ID")
-        return primitive.content
-    }
-}
-
 /**
  * 课表日历同步与导出的本机偏好。
  *
@@ -41,7 +19,6 @@ internal object FlexibleCalendarIdSerializer : KSerializer<String> {
  */
 @Serializable
 data class TimetableExportSettings(
-    @Serializable(with = FlexibleCalendarIdSerializer::class)
     val targetCalendarId: String? = null,
     val customCalendarName: String = "",
     val customCalendarColor: SeedColor = SeedColor.Blue,

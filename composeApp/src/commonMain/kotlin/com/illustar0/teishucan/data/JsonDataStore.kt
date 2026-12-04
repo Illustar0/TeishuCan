@@ -6,6 +6,8 @@ import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.core.okio.OkioSerializer
 import androidx.datastore.core.okio.OkioStorage
 import co.touchlab.kermit.Logger
+import com.illustar0.teishucan.data.migration.StoredFileMigration
+import com.illustar0.teishucan.data.migration.StoredFileMigrations
 import com.illustar0.teishucan.di.ApplicationScope
 import com.illustar0.teishucan.di.IoDispatcher
 import com.illustar0.teishucan.platform.PlatformEnvironment
@@ -35,8 +37,8 @@ internal const val DataStoreSubdirName = "datastore"
  *
  * 等于默认值的字段也照样写下，保存的就是写入时的值，日后修改默认值不会改变已保存的内容。
  *
- * 已发布版本写下的格式由 `StoredFormatTest` 固定：字段只增不改，改名时用 `@SerialName` 保留旧键，
- * 要换类型就换一个新键。
+ * 当前格式由 `StoredFormatTest` 固定，模型只描述当前格式。改名或换类型时，在 [StoredFileMigrations]
+ * 里加一条迁移，把旧版本留下的文件升级过来。
  */
 internal val StoreJson = Json {
     ignoreUnknownKeys = true
@@ -72,9 +74,15 @@ class JsonDataStoreFactory internal constructor(
 
     internal fun filePath(name: String): Path = datastoreDir / name
 
-    /** 以明文 JSON 存在 [name] 里的值。 */
+    /** 以明文 JSON 存在 [name] 里的值。旧版本留下的格式先经 [StoredFileMigrations] 升级。 */
     internal fun <T> create(name: String, defaultValue: T, serializer: KSerializer<T>): JsonDataStore<T> =
-        JsonDataStore(filePath(name), JsonSerializer(defaultValue, serializer), scope, fileSystem)
+        JsonDataStore(
+            path = filePath(name),
+            serializer = JsonSerializer(defaultValue, serializer),
+            scope = scope,
+            fileSystem = fileSystem,
+            migration = StoredFileMigrations[name],
+        )
 
     /** 以自定义 [OkioSerializer] 存在 [name] 里的值，如平台加密存档。 */
     internal fun <T> createWithSerializer(name: String, serializer: OkioSerializer<T>): JsonDataStore<T> =
@@ -97,12 +105,15 @@ class JsonDataStoreFactory internal constructor(
  *
  * 内容无法解析时整个文件换回默认值，单个未知枚举值只退回该字段的默认值。文件读不出来时也读作默认值，
  * 本机存储出问题不应阻止应用启动。这两种情况都会丢失保存的内容，所以记为 Error 上报。
+ *
+ * [migration] 在 DataStore 第一次取用文件路径时运行，那时它还没有读写这个文件。
  */
 internal class JsonDataStore<T>(
     path: Path,
     serializer: OkioSerializer<T>,
     scope: CoroutineScope,
     fileSystem: FileSystem,
+    migration: StoredFileMigration? = null,
 ) {
     private val defaultValue = serializer.defaultValue
 
@@ -110,7 +121,10 @@ internal class JsonDataStore<T>(
         storage = OkioStorage(
             fileSystem = fileSystem,
             serializer = serializer,
-            producePath = { path },
+            producePath = {
+                migration?.let { migrateQuietly(it, fileSystem, path) }
+                path
+            },
         ),
         corruptionHandler = ReplaceFileCorruptionHandler { cause ->
             log.e(cause) { "Replaced corrupted \"${path.name}\" with its default value: $cause" }
@@ -127,6 +141,15 @@ internal class JsonDataStore<T>(
 
     /** 以 [transform] 原子地更新保存的值。写入失败时抛出 [IOException]，保存的值保持原样。 */
     suspend fun update(transform: (T) -> T): T = store.updateData { transform(it) }
+}
+
+/** 迁移失败时照常打开原文件：读不懂的内容会由 DataStore 的损坏处理换回默认值。 */
+private fun migrateQuietly(migration: StoredFileMigration, fileSystem: FileSystem, path: Path) {
+    try {
+        migration.migrate(fileSystem, path)
+    } catch (cause: IOException) {
+        log.e(cause) { "Could not migrate \"${path.name}\": $cause" }
+    }
 }
 
 /** 把 DataStore 的内容存成 [StoreJson]。无法解析时抛出 [CorruptionException]，交给 DataStore 的损坏处理。 */

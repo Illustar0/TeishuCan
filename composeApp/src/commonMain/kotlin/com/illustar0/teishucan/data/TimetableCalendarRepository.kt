@@ -20,7 +20,7 @@ import okio.IOException
 
 private val log = Logger.withTag("TeishuCan.Calendar")
 
-private const val ExportSettingsFileName = "timetable_export_settings.json"
+internal const val TimetableExportSettingsFileName = "timetable_export_settings.json"
 
 @SingleIn(AppScope::class)
 @Inject
@@ -30,7 +30,7 @@ class TimetableCalendarRepository(
     @ApplicationScope scope: CoroutineScope,
 ) {
     private val settingsStore = stores.create(
-        name = ExportSettingsFileName,
+        name = TimetableExportSettingsFileName,
         defaultValue = TimetableExportSettings(),
         serializer = TimetableExportSettings.serializer(),
     )

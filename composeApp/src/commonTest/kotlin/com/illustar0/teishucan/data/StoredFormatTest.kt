@@ -28,10 +28,11 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.serialization.builtins.ListSerializer
 
 /**
- * 固定已发布版本写在本机的格式：每份样本都是旧版本可能留在用户设备上的内容，新版本必须原样读回。
+ * 固定当前版本写在本机的格式：每份样本都必须原样读回。
  *
- * 样本里的值都不是默认值，字段或枚举改名、类型改变都会让读回的结果对不上。新增字段时把它加进样本，
- * 已有的键和值不要改；测试失败说明改动会丢掉用户的数据，应当用 `@SerialName` 保留旧键，而不是改样本。
+ * 样本里的值都不是默认值，字段或枚举改名、类型改变都会让读回的结果对不上。新增字段时把它加进样本；
+ * 测试失败说明改动会丢掉用户的数据。确实要改已有的键或类型时，在 `data/migration` 里加一条迁移，
+ * 把旧样本移到迁移的测试里，再把这里的样本改成新格式。
  */
 class StoredFormatTest {
     @Test
@@ -133,32 +134,20 @@ class StoredFormatTest {
     @Test
     fun decode_timetableExportSettingsSample_returnsSavedSettings() {
         val json = """
-            {"targetCalendarId":9,"customCalendarName":"My Schedule",
-             "customCalendarColor":"Green","reminder":"Minutes30","onlyPinned":false}
-        """
-
-        val decoded = StoreJson.decodeFromString(TimetableExportSettings.serializer(), json)
-
-        val expected = TimetableExportSettings(
-            targetCalendarId = "9",
-            customCalendarName = "My Schedule",
-            customCalendarColor = SeedColor.Green,
-            reminder = TimetableExportReminder.Minutes30,
-            onlyPinned = false,
-        )
-        assertEquals(expected, decoded)
-    }
-
-    @Test
-    fun decode_timetableExportSettingsWithStringCalendarId_returnsSavedSettings() {
-        val json = """
             {"targetCalendarId":"A1B2C3D4-UUID","customCalendarName":"My Schedule",
              "customCalendarColor":"Green","reminder":"Minutes30","onlyPinned":false}
         """
 
         val decoded = StoreJson.decodeFromString(TimetableExportSettings.serializer(), json)
 
-        assertEquals("A1B2C3D4-UUID", decoded.targetCalendarId)
+        val expected = TimetableExportSettings(
+            targetCalendarId = "A1B2C3D4-UUID",
+            customCalendarName = "My Schedule",
+            customCalendarColor = SeedColor.Green,
+            reminder = TimetableExportReminder.Minutes30,
+            onlyPinned = false,
+        )
+        assertEquals(expected, decoded)
     }
 
     @Test

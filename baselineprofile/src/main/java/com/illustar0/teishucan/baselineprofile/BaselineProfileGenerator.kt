@@ -5,10 +5,8 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * 为 TeishuCan 采集 Baseline Profile。
- *
- * 运行 `./gradlew :app:generateBaselineProfile`，需要连接 API 33+ 或已 root 的设备；
- * 结果会写回 app 模块的 `generated/baselineProfiles` 源集，随 release 构建一起打包。
+ * 运行 `./gradlew :androidApp:generateBaselineProfile` 采集（需连接 API 33+ 或已 root 的设备）；
+ * 结果写回 `:androidApp` 模块的 `src/release/generated/baselineProfiles/`，随 release 构建一起打包。
  */
 class BaselineProfileGenerator {
     @get:Rule

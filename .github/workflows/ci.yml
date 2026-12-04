@@ -79,6 +79,10 @@ jobs:
       # 免签名构建真机 Release 包以验证 Kotlin 框架、Firebase 与 Swift 宿主的完整链接；
       # 版本号由 Xcode 的 Stamp Bundle Version 阶段写入产物，main 分支构建结果供下一步直接打成 IPA。
       - name: Build iosApp
+        env:
+          # 只有 main 上会打成 IPA 分发的构建才算官方构建，诊断上报才会按用户开关生效。
+          # Xcode 的 Run Script 阶段继承该变量，传给其中调用的 Gradle。
+          TEISHUCAN_OFFICIAL_BUILD: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         run: >-
           xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Release
           -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/DerivedData"

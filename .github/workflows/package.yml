@@ -65,6 +65,8 @@ jobs:
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          # 标记为官方构建，诊断上报才会按用户开关生效。
+          TEISHUCAN_OFFICIAL_BUILD: true
         run: ./gradlew :androidApp:assembleRelease
 
       - name: Collect APKs

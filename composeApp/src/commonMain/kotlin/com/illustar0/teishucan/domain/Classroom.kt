@@ -274,8 +274,8 @@ fun groupClassroomsByBuilding(items: List<ClassroomItem>): List<ClassroomBuildin
     }
 
 /**
- * 各时段在 [units] 中的连续下标区间，供 `PeriodStrip` 按实际节次数绘制。
- * 即使教务返回的 [ScheduleUnit.index] 跳号，画出的格数也与 `units.size` 一致。
+ * 按时段切分 [units] 的连续下标区间（从 `0` 开始）。
+ * 即使教务返回的 [ScheduleUnit.index] 跳号，各段长度之和仍等于有效节次数。
  */
 internal fun unitPositionRanges(units: List<ScheduleUnit>): List<IntRange> {
     val effective = units.ifEmpty { DefaultScheduleUnits }

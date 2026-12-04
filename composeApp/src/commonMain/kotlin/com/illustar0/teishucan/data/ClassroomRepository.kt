@@ -113,7 +113,7 @@ class ClassroomRepository(
 
     val snapshot: StateFlow<ClassroomCacheSnapshot> = cache.value
 
-    /** 内存筛选缓存变更版本号，供 ViewModel 在邻页命中服务端筛选缓存时刷新投影。 */
+    /** 每次写入或清空内存筛选缓存时递增，供观察者感知 [LruCache] 内容变化。 */
     internal val remoteCacheVersion: StateFlow<Long> = remoteCacheVersionFlow
 
     init {

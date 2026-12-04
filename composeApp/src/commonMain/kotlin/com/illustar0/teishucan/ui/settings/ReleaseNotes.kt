@@ -85,7 +85,7 @@ internal fun markdownToAnnotatedString(
     return ReleaseNotesRenderer(source, linkStyles, linkInteractionListener).render(tree)
 }
 
-/** 与 Android `Html.fromHtml` 给 `<h1>` 至 `<h6>` 的相对字号一致，切换实现后观感不变。 */
+/** 一至六级标题相对正文的字号倍率，沿用 Android `Html.fromHtml` 中 `<h1>`–`<h6>` 的比例。 */
 private val HeadingFontScales = mapOf(
     MarkdownElementTypes.ATX_1 to 1.5f,
     MarkdownElementTypes.SETEXT_1 to 1.5f,

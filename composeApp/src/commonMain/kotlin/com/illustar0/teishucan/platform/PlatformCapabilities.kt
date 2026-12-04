@@ -1,10 +1,6 @@
 package com.illustar0.teishucan.platform
 
-/**
- * 宿主平台与系统版本决定的可选能力：设置页据此隐藏不适用项，功能据此优雅降级，共享 UI 层零平台分支。
- *
- * 从上游移植的特效组件保持原样，直接调用 Miuix 的 `isRuntimeShaderSupported`，与 [isShaderEffectSupported] 同义。
- */
+/** 当前平台与系统版本支持的可选能力，供界面隐藏不适用选项或按能力降级，无需在共享 UI 层按平台分支。 */
 internal expect object PlatformCapabilities {
     /** 模糊、液态玻璃与动态背景都靠运行时着色器绘制。 */
     val isShaderEffectSupported: Boolean

@@ -18,10 +18,9 @@ enum class ClassReminderAccess {
 }
 
 /**
- * 平台专属的上课提醒调度与通知投递引擎。
+ * 平台侧的上课提醒调度接口。
  *
- * 接缝设在「交付未来课程排期」而非「设定唤醒闹钟」：Android 可按阶段切换时刻设定唤醒闹钟与实时动态，
- * iOS 则向 `UNUserNotificationCenter` 滚动预注册近期课程的本地通知。
+ * 调用方直接传入完整课程排期与提醒偏好，由各平台自行安排提醒触发时机与通知呈现方式。
  */
 interface ClassReminderEngine {
     val isSupported: Boolean

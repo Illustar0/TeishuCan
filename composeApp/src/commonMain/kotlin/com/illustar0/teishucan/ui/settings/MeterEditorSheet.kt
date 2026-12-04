@@ -112,6 +112,8 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 private const val MeterListHeightFraction = 0.5f
 private const val PaymentPasswordLength = 6
 
+private val SearchCancelHorizontalPadding = 8.dp
+
 private val PaymentPasswordInput = InputTransformation.byValue { _, proposed ->
     proposed.filter(Char::isDigit).take(PaymentPasswordLength)
 }
@@ -496,7 +498,14 @@ private fun MeterLocationPicker(
             modifier = Modifier.padding(bottom = 12.dp),
             insideMargin = DpSize.Zero,
             expanded = isSearchExpanded,
-            outsideEndAction = { SearchCancelButton(onClick = collapseSearch) },
+            // 输入框外没有边距，由“取消”自己隔开胶囊。
+            outsideEndAction = {
+                SearchCancelButton(
+                    onClick = collapseSearch,
+                    startPadding = SearchCancelHorizontalPadding,
+                    endPadding = SearchCancelHorizontalPadding,
+                )
+            },
             content = {},
         )
         // 固定高度，层级加载和切换时弹层不会跳动。

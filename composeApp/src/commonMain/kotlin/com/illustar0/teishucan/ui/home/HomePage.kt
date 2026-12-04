@@ -16,12 +16,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.semantics
@@ -84,15 +84,18 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.ArrowRight
-import top.yukonga.miuix.kmp.icon.extended.Community
-import top.yukonga.miuix.kmp.icon.extended.Contacts
-import top.yukonga.miuix.kmp.icon.extended.ContactsBook
-import top.yukonga.miuix.kmp.icon.extended.ContactsCircle
-import top.yukonga.miuix.kmp.icon.extended.Favorites
-import top.yukonga.miuix.kmp.icon.extended.Info
-import top.yukonga.miuix.kmp.icon.extended.Months
+import top.yukonga.miuix.kmp.icon.symbol.Community
+import top.yukonga.miuix.kmp.icon.symbol.Contacts
+import top.yukonga.miuix.kmp.icon.symbol.ContactsBook
+import top.yukonga.miuix.kmp.icon.symbol.ContactsCircle
+import top.yukonga.miuix.kmp.icon.symbol.Favorites
+import top.yukonga.miuix.kmp.icon.symbol.Info
+import top.yukonga.miuix.kmp.icon.symbol.Months
+import top.yukonga.miuix.kmp.icon.symbol.Next
 import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -106,8 +109,8 @@ private val LeadIconEndOverhang = 50.dp
 private val LeadIconBottomOverhang = 38.dp
 private val LeadIconTextGap = 8.dp
 
-/** Miuix 图标在 24 dp 画布四周各留 2 dp 空白，图形不会画进这一圈。 */
-private val LeadIconGlyphInset = LeadIconSize * (2f / 24f)
+/** 引导卡片用到的 Miuix 符号图标在 24 dp 画布左右各留 3 dp 空白，图形不会画进这一段。 */
+private val LeadIconGlyphInset = LeadIconSize * (3f / 24f)
 
 /** 让文字和节次条避开图标图形留在卡片内的部分，再留出 [LeadIconTextGap]。 */
 private val LeadIconClearance = LeadIconSize - LeadIconEndOverhang - LeadIconGlyphInset + LeadIconTextGap
@@ -122,6 +125,9 @@ private val NextClassPlaceGap = 36.dp
 
 private const val StatColumnCount = 2
 private val StatArrowSize = DpSize(width = 10.dp, height = 16.dp)
+
+/** Next 符号的箭头只占符号框的一部分；与 ArrowPreference 一样，占位保持 [StatArrowSize]，按这个更大的框绘制。 */
+private val StatArrowSymbolSize = DpSize(width = 12.dp, height = 32.dp)
 
 data class HomeState(
     val upcomingClass: UpcomingClass = UpcomingClass.NotFetched,
@@ -251,7 +257,7 @@ private fun HomeScaffold(
 
 @Composable
 private fun LeadCard(
-    icon: ImageVector,
+    icon: VariableSymbol,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -275,7 +281,7 @@ private fun LeadCard(
                 contentAlignment = Alignment.BottomEnd,
             ) {
                 Icon(
-                    imageVector = icon,
+                    painter = rememberSymbolPainter(icon),
                     contentDescription = null,
                     modifier = Modifier.size(LeadIconSize),
                     tint = MiuixTheme.colorScheme.primary.copy(alpha = LeadIconAlpha),
@@ -294,7 +300,7 @@ private fun LeadCard(
 
 @Composable
 private fun LoginPromptCard(onClick: () -> Unit) {
-    LeadCard(icon = MiuixIcons.ContactsCircle, onClick = onClick) {
+    LeadCard(icon = MiuixIcons.Symbol.ContactsCircle, onClick = onClick) {
         LeadTitle(stringResource(Res.string.home_login_title))
         Spacer(modifier = Modifier.height(2.dp))
         LeadDescription(
@@ -306,7 +312,7 @@ private fun LoginPromptCard(onClick: () -> Unit) {
 
 @Composable
 private fun NextClassCard(upcomingClass: UpcomingClass) {
-    LeadCard(icon = MiuixIcons.Months) {
+    LeadCard(icon = MiuixIcons.Symbol.Months) {
         when (upcomingClass) {
             UpcomingClass.NotFetched -> NoNextClass(stringResource(Res.string.home_not_fetched))
             UpcomingClass.None -> NoNextClass(stringResource(Res.string.home_next_class_none))
@@ -503,11 +509,13 @@ private fun StatCard(
                 )
                 if (stat.hasArrow) {
                     Icon(
-                        imageVector = MiuixIcons.Basic.ArrowRight,
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Next, weight = SymbolWeights.Light),
                         contentDescription = null,
                         modifier = Modifier
                             .padding(start = 4.dp)
-                            .size(StatArrowSize),
+                            .size(StatArrowSize)
+                            .wrapContentSize(unbounded = true)
+                            .size(StatArrowSymbolSize),
                         tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
                     )
                 }
@@ -542,17 +550,17 @@ private fun ProfileCard(profile: StudentProfile?) {
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             ProfileRow(
-                icon = MiuixIcons.Contacts,
+                icon = MiuixIcons.Symbol.Contacts,
                 title = stringResource(Res.string.home_profile_name),
                 content = profile?.name,
             )
             ProfileRow(
-                icon = MiuixIcons.Community,
+                icon = MiuixIcons.Symbol.Community,
                 title = stringResource(Res.string.home_profile_faculty),
                 content = profile?.faculty,
             )
             ProfileRow(
-                icon = MiuixIcons.ContactsBook,
+                icon = MiuixIcons.Symbol.ContactsBook,
                 title = stringResource(Res.string.home_profile_identity),
                 content = profile?.identityType,
                 bottomPadding = 0.dp,
@@ -563,7 +571,7 @@ private fun ProfileCard(profile: StudentProfile?) {
 
 @Composable
 private fun ProfileRow(
-    icon: ImageVector,
+    icon: VariableSymbol,
     title: String,
     content: String?,
     bottomPadding: Dp = 24.dp,
@@ -576,7 +584,7 @@ private fun ProfileRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            imageVector = icon,
+            painter = rememberSymbolPainter(icon),
             contentDescription = null,
             modifier = Modifier
                 .padding(end = 12.dp)
@@ -612,13 +620,13 @@ private fun LinksCard() {
             .padding(start = CardSpacing, end = CardSpacing, top = CardSpacing),
     ) {
         LinkRow(
-            icon = MiuixIcons.Favorites,
+            icon = MiuixIcons.Symbol.Favorites,
             title = stringResource(Res.string.home_support_title),
             summary = stringResource(Res.string.home_support_summary),
             onClick = { uriHandler.openUri(supportUrl) },
         )
         LinkRow(
-            icon = MiuixIcons.Info,
+            icon = MiuixIcons.Symbol.Info,
             title = stringResource(Res.string.home_learn_title),
             summary = stringResource(Res.string.home_learn_summary),
             onClick = { uriHandler.openUri(learnUrl) },
@@ -628,7 +636,7 @@ private fun LinksCard() {
 
 @Composable
 private fun LinkRow(
-    icon: ImageVector,
+    icon: VariableSymbol,
     title: String,
     summary: String,
     onClick: () -> Unit,
@@ -638,7 +646,7 @@ private fun LinkRow(
         summary = summary,
         startAction = {
             Icon(
-                imageVector = icon,
+                painter = rememberSymbolPainter(icon),
                 contentDescription = null,
                 modifier = Modifier.padding(end = 6.dp),
                 tint = MiuixTheme.colorScheme.onBackground,

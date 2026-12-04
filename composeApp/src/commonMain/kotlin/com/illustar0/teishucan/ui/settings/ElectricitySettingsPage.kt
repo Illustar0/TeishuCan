@@ -44,9 +44,10 @@ import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Add
-import top.yukonga.miuix.kmp.icon.extended.Back
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
@@ -79,7 +80,7 @@ fun ElectricitySettingsPage(
                     navigationIcon = {
                         IconButton(onClick = onBack) {
                             Icon(
-                                imageVector = MiuixIcons.Back,
+                                painter = rememberSymbolPainter(MiuixIcons.Symbol.Back),
                                 contentDescription = stringResource(Res.string.navigate_back),
                                 tint = MiuixTheme.colorScheme.onBackground,
                             )
@@ -88,7 +89,7 @@ fun ElectricitySettingsPage(
                     actions = {
                         IconButton(onClick = { onOpenEditor(null) }) {
                             Icon(
-                                imageVector = MiuixIcons.Add,
+                                painter = rememberSymbolPainter(MiuixIcons.Symbol.Add),
                                 contentDescription = stringResource(Res.string.electricity_meter_add),
                                 tint = MiuixTheme.colorScheme.onBackground,
                             )

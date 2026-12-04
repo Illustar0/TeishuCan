@@ -77,9 +77,10 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ChevronBackward
-import top.yukonga.miuix.kmp.icon.extended.ChevronForward
-import top.yukonga.miuix.kmp.icon.extended.Close
+import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
+import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
+import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -176,7 +177,7 @@ private fun ClassroomDateToolbar(
         ) {
             IconButton(onClick = onPreviousDay, enabled = canGoPrevious) {
                 Icon(
-                    imageVector = MiuixIcons.ChevronBackward,
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronBackward),
                     contentDescription = stringResource(Res.string.classrooms_previous_day),
                     tint = if (canGoPrevious) activeIconColor else disabledIconColor,
                 )
@@ -209,7 +210,7 @@ private fun ClassroomDateToolbar(
             }
             IconButton(onClick = onNextDay, enabled = canGoNext) {
                 Icon(
-                    imageVector = MiuixIcons.ChevronForward,
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward),
                     contentDescription = stringResource(Res.string.classrooms_next_day),
                     tint = if (canGoNext) activeIconColor else disabledIconColor,
                 )
@@ -368,7 +369,7 @@ private fun FloatingRemovableFilterChip(
             maxLines = 1,
         )
         Icon(
-            imageVector = MiuixIcons.Close,
+            painter = rememberSymbolPainter(MiuixIcons.Symbol.Close1),
             contentDescription = null,
             modifier = Modifier.size(RemoveChipIconSize),
             tint = contentColor,

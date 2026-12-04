@@ -89,9 +89,9 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Back
+import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
@@ -186,14 +186,14 @@ internal fun TimetableExportSheet(
         startAction = {
             if (isMainPage) {
                 SheetActionButton(
-                    icon = MiuixIcons.Close,
+                    icon = MiuixIcons.Symbol.Close1,
                     contentDescription = stringResource(Res.string.electricity_meter_close),
                     enabled = !exportState.isBusy,
                     onClick = callbacks.onDismissRequest,
                 )
             } else {
                 SheetActionButton(
-                    icon = MiuixIcons.Back,
+                    icon = MiuixIcons.Symbol.Back,
                     contentDescription = stringResource(Res.string.navigate_back),
                     onClick = backToMainPage,
                 )
@@ -202,7 +202,7 @@ internal fun TimetableExportSheet(
         endAction = {
             if (!isMainPage) {
                 SheetActionButton(
-                    icon = MiuixIcons.Ok,
+                    icon = MiuixIcons.Symbol.Ok,
                     contentDescription = stringResource(Res.string.electricity_meter_save),
                     enabled = draft.canSaveCustomCalendar,
                     onClick = {

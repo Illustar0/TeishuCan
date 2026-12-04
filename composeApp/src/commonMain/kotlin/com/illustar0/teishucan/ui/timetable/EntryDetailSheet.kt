@@ -75,14 +75,15 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Contacts
-import top.yukonga.miuix.kmp.icon.extended.Location
-import top.yukonga.miuix.kmp.icon.extended.Pin
-import top.yukonga.miuix.kmp.icon.extended.Recent
+import top.yukonga.miuix.kmp.icon.symbol.Contacts
+import top.yukonga.miuix.kmp.icon.symbol.Location
+import top.yukonga.miuix.kmp.icon.symbol.Pin
+import top.yukonga.miuix.kmp.icon.symbol.Recent
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.squircle.addSquircleRect
 import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
 import top.yukonga.miuix.kmp.squircle.squircleBackground
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private val FrontBadgeCornerRadius = 6.dp
@@ -454,7 +455,7 @@ private fun PinAction(entry: TimetableEntry, isFront: Boolean, onClick: () -> Un
         },
     ) {
         Icon(
-            imageVector = MiuixIcons.Pin,
+            painter = rememberSymbolPainter(MiuixIcons.Symbol.Pin),
             contentDescription = if (isFront) {
                 stringResource(Res.string.timetable_pass_front_on, entry.title)
             } else {
@@ -469,7 +470,7 @@ private fun PinAction(entry: TimetableEntry, isFront: Boolean, onClick: () -> Un
 private fun EntryDetailRows(entry: TimetableEntry, units: List<ScheduleUnit>) {
     if (entry.location != null) {
         CopyableDetailRow(
-            icon = MiuixIcons.Location,
+            icon = MiuixIcons.Symbol.Location,
             label = stringResource(Res.string.timetable_detail_location),
             title = entry.location,
         )
@@ -479,7 +480,7 @@ private fun EntryDetailRows(entry: TimetableEntry, units: List<ScheduleUnit>) {
     val endTime = formatter.format(entry.endTime)
     val position = entryPositionText(entry, units)
     DetailRow(
-        icon = MiuixIcons.Recent,
+        icon = MiuixIcons.Symbol.Recent,
         label = stringResource(Res.string.timetable_detail_time),
         title = stringResource(Res.string.timetable_time_range, startTime, endTime),
         summary = position,
@@ -487,7 +488,7 @@ private fun EntryDetailRows(entry: TimetableEntry, units: List<ScheduleUnit>) {
     )
     if (entry.teacher.isNotBlank()) {
         DetailRow(
-            icon = MiuixIcons.Contacts,
+            icon = MiuixIcons.Symbol.Contacts,
             label = stringResource(Res.string.timetable_detail_teacher),
             title = entry.teacher,
         )

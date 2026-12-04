@@ -74,9 +74,10 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.icon.extended.Filter
-import top.yukonga.miuix.kmp.icon.extended.Refresh
+import top.yukonga.miuix.kmp.icon.symbol.Back
+import top.yukonga.miuix.kmp.icon.symbol.Filter
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.MiuixPopupHost
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -139,7 +140,7 @@ fun AvailableClassroomsPage(
                     navigationIcon = {
                         IconButton(onClick = onBack) {
                             Icon(
-                                imageVector = MiuixIcons.Back,
+                                painter = rememberSymbolPainter(MiuixIcons.Symbol.Back),
                                 contentDescription = stringResource(Res.string.navigate_back),
                                 tint = MiuixTheme.colorScheme.onBackground,
                             )
@@ -151,7 +152,7 @@ fun AvailableClassroomsPage(
                             enabled = !state.isRefreshing,
                         ) {
                             Icon(
-                                imageVector = MiuixIcons.Refresh,
+                                painter = rememberSymbolPainter(MiuixIcons.Symbol.Refresh),
                                 contentDescription = stringResource(Res.string.classrooms_refresh),
                                 tint = if (state.isRefreshing) {
                                     MiuixTheme.colorScheme.disabledOnSecondaryVariant
@@ -174,7 +175,7 @@ fun AvailableClassroomsPage(
                                 },
                             ) {
                                 Icon(
-                                    imageVector = MiuixIcons.Filter,
+                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Filter),
                                     contentDescription = stringResource(Res.string.classrooms_filter_button),
                                     tint = if (activeFilterCount > 0) {
                                         MiuixTheme.colorScheme.primary

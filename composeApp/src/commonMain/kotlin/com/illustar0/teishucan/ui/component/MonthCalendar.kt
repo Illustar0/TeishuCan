@@ -56,11 +56,12 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ChevronBackward
-import top.yukonga.miuix.kmp.icon.extended.ChevronForward
+import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
+import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleSurface
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.springAnimateToPage
@@ -112,7 +113,7 @@ fun MonthCalendar(
                 enabled = canGoPrevious,
             ) {
                 Icon(
-                    imageVector = MiuixIcons.ChevronBackward,
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronBackward),
                     contentDescription = stringResource(Res.string.calendar_previous_month),
                     tint = if (canGoPrevious) titleColor else MiuixTheme.colorScheme.disabledOnSecondaryVariant,
                 )
@@ -140,7 +141,7 @@ fun MonthCalendar(
                 enabled = canGoNext,
             ) {
                 Icon(
-                    imageVector = MiuixIcons.ChevronForward,
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward),
                     contentDescription = stringResource(Res.string.calendar_next_month),
                     tint = if (canGoNext) titleColor else MiuixTheme.colorScheme.disabledOnSecondaryVariant,
                 )

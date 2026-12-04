@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.dp
 import com.illustar0.teishucan.domain.CampusService
 import com.illustar0.teishucan.resources.Res
@@ -62,18 +62,19 @@ import com.illustar0.teishucan.resources.services_library
 import com.illustar0.teishucan.resources.services_student_affairs
 import com.illustar0.teishucan.ui.theme.CardSpacing
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import org.jetbrains.compose.resources.vectorResource
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ContactsBook
-import top.yukonga.miuix.kmp.icon.extended.Email
-import top.yukonga.miuix.kmp.icon.extended.ListView
-import top.yukonga.miuix.kmp.icon.extended.Months
-import top.yukonga.miuix.kmp.icon.extended.Years
+import top.yukonga.miuix.kmp.icon.symbol.ContactsBook
+import top.yukonga.miuix.kmp.icon.symbol.Email
+import top.yukonga.miuix.kmp.icon.symbol.ListView
+import top.yukonga.miuix.kmp.icon.symbol.Months
+import top.yukonga.miuix.kmp.icon.symbol.Years
 import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 enum class NativeService {
@@ -251,34 +252,34 @@ internal fun ServiceEntryRow(
 }
 
 @Composable
-private fun ServiceIcon(imageVector: ImageVector) {
+private fun ServiceIcon(painter: Painter) {
     Icon(
-        imageVector = imageVector,
+        painter = painter,
         contentDescription = null,
         modifier = Modifier.padding(end = 6.dp),
         tint = MiuixTheme.colorScheme.onBackground,
     )
 }
 
-private val ServiceEntry.icon: ImageVector
+private val ServiceEntry.icon: Painter
     @Composable get() = when (this) {
-        ServiceEntry.UndergradEas -> vectorResource(Res.drawable.ic_lucide_graduation_cap)
-        ServiceEntry.Library -> vectorResource(Res.drawable.ic_lucide_library_big)
-        ServiceEntry.LibraryReservation -> vectorResource(Res.drawable.ic_lucide_armchair)
-        ServiceEntry.CampusCard -> vectorResource(Res.drawable.ic_lucide_id_card)
-        ServiceEntry.Mail -> MiuixIcons.Email
-        ServiceEntry.Leave -> vectorResource(Res.drawable.ic_lucide_calendar_off)
-        ServiceEntry.PresidentMailbox -> vectorResource(Res.drawable.ic_lucide_inbox)
-        ServiceEntry.StudentStatus -> MiuixIcons.ContactsBook
-        ServiceEntry.ProgramCompletion -> vectorResource(Res.drawable.ic_lucide_clipboard_check)
-        ServiceEntry.AcademicWarnings -> vectorResource(Res.drawable.ic_lucide_triangle_alert)
-        ServiceEntry.Exams -> vectorResource(Res.drawable.ic_lucide_file_pen_line)
-        ServiceEntry.Grades -> vectorResource(Res.drawable.ic_lucide_award)
-        ServiceEntry.Timetable -> MiuixIcons.Months
-        ServiceEntry.CourseOfferings -> MiuixIcons.ListView
-        ServiceEntry.SchoolCalendar -> MiuixIcons.Years
-        ServiceEntry.AvailableClassrooms -> vectorResource(Res.drawable.ic_lucide_door_open)
-        ServiceEntry.ClassroomTimetable -> vectorResource(Res.drawable.ic_lucide_calendar_clock)
+        ServiceEntry.UndergradEas -> painterResource(Res.drawable.ic_lucide_graduation_cap)
+        ServiceEntry.Library -> painterResource(Res.drawable.ic_lucide_library_big)
+        ServiceEntry.LibraryReservation -> painterResource(Res.drawable.ic_lucide_armchair)
+        ServiceEntry.CampusCard -> painterResource(Res.drawable.ic_lucide_id_card)
+        ServiceEntry.Mail -> rememberSymbolPainter(MiuixIcons.Symbol.Email)
+        ServiceEntry.Leave -> painterResource(Res.drawable.ic_lucide_calendar_off)
+        ServiceEntry.PresidentMailbox -> painterResource(Res.drawable.ic_lucide_inbox)
+        ServiceEntry.StudentStatus -> rememberSymbolPainter(MiuixIcons.Symbol.ContactsBook)
+        ServiceEntry.ProgramCompletion -> painterResource(Res.drawable.ic_lucide_clipboard_check)
+        ServiceEntry.AcademicWarnings -> painterResource(Res.drawable.ic_lucide_triangle_alert)
+        ServiceEntry.Exams -> painterResource(Res.drawable.ic_lucide_file_pen_line)
+        ServiceEntry.Grades -> painterResource(Res.drawable.ic_lucide_award)
+        ServiceEntry.Timetable -> rememberSymbolPainter(MiuixIcons.Symbol.Months)
+        ServiceEntry.CourseOfferings -> rememberSymbolPainter(MiuixIcons.Symbol.ListView)
+        ServiceEntry.SchoolCalendar -> rememberSymbolPainter(MiuixIcons.Symbol.Years)
+        ServiceEntry.AvailableClassrooms -> painterResource(Res.drawable.ic_lucide_door_open)
+        ServiceEntry.ClassroomTimetable -> painterResource(Res.drawable.ic_lucide_calendar_clock)
     }
 
 private val QueryWhitespace = Regex("\\s+")

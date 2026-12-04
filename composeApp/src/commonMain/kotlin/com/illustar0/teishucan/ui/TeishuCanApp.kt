@@ -84,10 +84,10 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.rememberNavigationRailState
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.GridView
-import top.yukonga.miuix.kmp.icon.extended.Home
-import top.yukonga.miuix.kmp.icon.extended.Months
-import top.yukonga.miuix.kmp.icon.extended.Settings
+import top.yukonga.miuix.kmp.icon.symbol.GridView
+import top.yukonga.miuix.kmp.icon.symbol.HomeScreen
+import top.yukonga.miuix.kmp.icon.symbol.Months
+import top.yukonga.miuix.kmp.icon.symbol.Settings
 import top.yukonga.miuix.kmp.nav.core.NavCornerClipMode
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
@@ -95,6 +95,7 @@ import top.yukonga.miuix.kmp.nav.core.NavKey
 import top.yukonga.miuix.kmp.nav.core.rememberNavController
 import top.yukonga.miuix.kmp.nav.core.rememberNavSystemCornerRadius
 import top.yukonga.miuix.kmp.nav.gesture.PredictiveBackHandler
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PagerGestureNestedScrollConnection
 import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
@@ -154,10 +155,10 @@ internal enum class AppDestination(
     val icon: ImageVector,
     val requiresSignIn: Boolean,
 ) {
-    Home(Res.string.destination_home, MiuixIcons.Home, requiresSignIn = false),
-    Timetable(Res.string.destination_timetable, MiuixIcons.Months, requiresSignIn = true),
-    Services(Res.string.destination_services, MiuixIcons.GridView, requiresSignIn = true),
-    Settings(Res.string.destination_settings, MiuixIcons.Settings, requiresSignIn = false),
+    Home(Res.string.destination_home, MiuixIcons.Symbol.HomeScreen.toImageVector(), requiresSignIn = false),
+    Timetable(Res.string.destination_timetable, MiuixIcons.Symbol.Months.toImageVector(), requiresSignIn = true),
+    Services(Res.string.destination_services, MiuixIcons.Symbol.GridView.toImageVector(), requiresSignIn = true),
+    Settings(Res.string.destination_settings, MiuixIcons.Symbol.Settings.toImageVector(), requiresSignIn = false),
 }
 
 internal fun StartDestination.toAppDestination(isSignedOut: Boolean): AppDestination {

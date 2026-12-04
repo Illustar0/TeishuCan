@@ -71,7 +71,7 @@ import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Location
+import top.yukonga.miuix.kmp.icon.symbol.Location
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.squircle.squircleClip
@@ -116,7 +116,7 @@ internal fun ClassroomDetailSheet(
         ) {
             Card(colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)) {
                 CopyableDetailRow(
-                    icon = MiuixIcons.Location,
+                    icon = MiuixIcons.Symbol.Location,
                     label = stringResource(Res.string.classrooms_detail_location),
                     title = locationText,
                     summary = displayed.displayCode.takeIf(String::isNotEmpty),

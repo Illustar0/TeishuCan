@@ -22,7 +22,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalClipboard
@@ -58,9 +57,11 @@ import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Copy
-import top.yukonga.miuix.kmp.icon.extended.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Copy
+import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -147,14 +148,14 @@ fun LoadingButton(
 
 @Composable
 fun SheetActionButton(
-    icon: ImageVector,
+    icon: VariableSymbol,
     contentDescription: String,
     onClick: () -> Unit,
     enabled: Boolean = true,
 ) {
     IconButton(onClick = onClick, enabled = enabled) {
         Icon(
-            imageVector = icon,
+            painter = rememberSymbolPainter(icon),
             contentDescription = contentDescription,
             tint = if (enabled) {
                 MiuixTheme.colorScheme.onBackground
@@ -225,7 +226,7 @@ fun DestructiveConfirmDialog(
  */
 @Composable
 fun DetailRow(
-    icon: ImageVector,
+    icon: VariableSymbol,
     label: String,
     title: String,
     summary: String? = null,
@@ -245,7 +246,7 @@ fun DetailRow(
         summary = summary,
         startAction = {
             Icon(
-                imageVector = icon,
+                painter = rememberSymbolPainter(icon),
                 contentDescription = label,
                 modifier = Modifier.padding(end = DetailRowIconEndPadding),
                 tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
@@ -285,7 +286,7 @@ fun LabeledDetailRow(label: String, value: String) {
 /** 地点和教室名常要拿去导航或发给同学，所以单独给一个复制按钮，复制后短暂显示对勾。 */
 @Composable
 fun CopyableDetailRow(
-    icon: ImageVector,
+    icon: VariableSymbol,
     label: String,
     title: String,
     summary: String? = null,
@@ -325,7 +326,7 @@ fun CopyableDetailRow(
         ) {
             Crossfade(targetState = isCopied, label = "DetailCopyIcon") { copied ->
                 Icon(
-                    imageVector = if (copied) MiuixIcons.Ok else MiuixIcons.Copy,
+                    painter = rememberSymbolPainter(if (copied) MiuixIcons.Symbol.Ok else MiuixIcons.Symbol.Copy),
                     contentDescription = stringResource(Res.string.timetable_detail_copy),
                     tint = if (copied) {
                         MiuixTheme.colorScheme.primary

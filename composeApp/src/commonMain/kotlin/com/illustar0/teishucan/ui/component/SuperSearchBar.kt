@@ -76,7 +76,8 @@ import top.yukonga.miuix.kmp.basic.SearchBarDefaults
 import top.yukonga.miuix.kmp.basic.SearchClearButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.Search
+import top.yukonga.miuix.kmp.icon.symbol.Search
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private const val ExpandDurationMillis = 300
@@ -380,7 +381,7 @@ private fun ExpandedSearchField(
 @Composable
 private fun SearchLeadingIcon() {
     Icon(
-        imageVector = MiuixIcons.Basic.Search,
+        painter = rememberSymbolPainter(MiuixIcons.Symbol.Search),
         contentDescription = null,
         modifier = Modifier
             .padding(start = IconOuterPadding, end = IconInnerPadding)

@@ -32,7 +32,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -103,12 +102,14 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ChevronBackward
-import top.yukonga.miuix.kmp.icon.extended.ChevronForward
-import top.yukonga.miuix.kmp.icon.extended.Filter
-import top.yukonga.miuix.kmp.icon.extended.Reset
-import top.yukonga.miuix.kmp.icon.extended.Share
+import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
+import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
+import top.yukonga.miuix.kmp.icon.symbol.Filter
+import top.yukonga.miuix.kmp.icon.symbol.Reset
+import top.yukonga.miuix.kmp.icon.symbol.Share
 import top.yukonga.miuix.kmp.menu.OverlayIconDropdownMenu
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
@@ -207,7 +208,7 @@ fun TimetablePage(
                         if (readyTerm != null) {
                             IconButton(onClick = exportCallbacks.onOpenSheet) {
                                 Icon(
-                                    imageVector = MiuixIcons.Share,
+                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Share),
                                     contentDescription = stringResource(Res.string.timetable_export_title),
                                     tint = MiuixTheme.colorScheme.onBackground,
                                 )
@@ -306,7 +307,7 @@ fun TimetablePage(
                         },
                     ) {
                         Icon(
-                            imageVector = MiuixIcons.Reset,
+                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Reset),
                             contentDescription = stringResource(Res.string.timetable_back_to_current_week),
                             tint = MiuixTheme.colorScheme.onPrimary,
                         )
@@ -426,7 +427,7 @@ private fun TermMenu(
         ),
     ) {
         Icon(
-            imageVector = MiuixIcons.Filter,
+            painter = rememberSymbolPainter(MiuixIcons.Symbol.Filter),
             contentDescription = stringResource(Res.string.timetable_term),
             tint = MiuixTheme.colorScheme.onBackground,
         )
@@ -474,7 +475,7 @@ private fun WeekSwitcher(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             WeekStepButton(
-                icon = MiuixIcons.ChevronBackward,
+                icon = MiuixIcons.Symbol.ChevronBackward,
                 contentDescription = stringResource(Res.string.timetable_previous_week),
                 targetWeek = weeks.getOrNull(selectedIndex - 1),
                 onWeekSelect = onWeekSelect,
@@ -503,7 +504,7 @@ private fun WeekSwitcher(
                 )
             }
             WeekStepButton(
-                icon = MiuixIcons.ChevronForward,
+                icon = MiuixIcons.Symbol.ChevronForward,
                 contentDescription = stringResource(Res.string.timetable_next_week),
                 targetWeek = weeks.getOrNull(selectedIndex + 1),
                 onWeekSelect = onWeekSelect,
@@ -514,7 +515,7 @@ private fun WeekSwitcher(
 
 @Composable
 private fun WeekStepButton(
-    icon: ImageVector,
+    icon: VariableSymbol,
     contentDescription: String,
     targetWeek: TimetableWeek?,
     onWeekSelect: (TimetableWeek) -> Unit,
@@ -524,7 +525,7 @@ private fun WeekStepButton(
         enabled = targetWeek != null,
     ) {
         Icon(
-            imageVector = icon,
+            painter = rememberSymbolPainter(icon),
             contentDescription = contentDescription,
             tint = if (targetWeek != null) {
                 MiuixTheme.colorScheme.onSurfaceContainer

@@ -37,7 +37,9 @@ import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.Check
+import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private const val SwatchesPerRow = 4
@@ -85,7 +87,7 @@ fun SeedColorPicker(
                 ) {
                     if (color == selectedColor) {
                         Icon(
-                            imageVector = MiuixIcons.Basic.Check,
+                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Ok, weight = SymbolWeights.Max),
                             contentDescription = null,
                             tint = if (color.color.luminance() > DarkCheckmarkMinLuminance) {
                                 Color.Black

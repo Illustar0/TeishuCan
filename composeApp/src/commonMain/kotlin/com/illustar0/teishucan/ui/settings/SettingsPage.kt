@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -54,6 +55,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -166,13 +168,15 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.ArrowRight
-import top.yukonga.miuix.kmp.icon.extended.ContactsCircle
+import top.yukonga.miuix.kmp.icon.symbol.ContactsCircle
+import top.yukonga.miuix.kmp.icon.symbol.Next
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -188,6 +192,9 @@ private val SectionTopPadding = 12.dp
 private val SheetBottomPadding = 12.dp
 private val ArrowWidth = 10.dp
 private val ArrowHeight = 16.dp
+
+/** Next 符号的箭头只占符号框的一部分；与 ArrowPreference 一样，占位保持 [ArrowWidth] × [ArrowHeight]，按这个更大的框绘制。 */
+private val ArrowSymbolSize = DpSize(width = 12.dp, height = 32.dp)
 private const val IdeographTwoCharMin = 3
 private const val IdeographTwoCharMax = 4
 private const val AvatarMaxChars = 2
@@ -510,7 +517,7 @@ private fun AccountAvatar(signedIn: SignedInAccountSummary?) {
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = MiuixIcons.ContactsCircle,
+                painter = rememberSymbolPainter(MiuixIcons.Symbol.ContactsCircle),
                 contentDescription = null,
                 tint = MiuixTheme.colorScheme.onPrimary,
             )
@@ -563,10 +570,12 @@ private fun IdentityTag(text: String) {
 private fun TrailingChevron() {
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Image(
-        imageVector = MiuixIcons.Basic.ArrowRight,
+        painter = rememberSymbolPainter(MiuixIcons.Symbol.Next, weight = SymbolWeights.Light),
         contentDescription = null,
         modifier = Modifier
             .size(width = ArrowWidth, height = ArrowHeight)
+            .wrapContentSize(unbounded = true)
+            .size(ArrowSymbolSize)
             .then(if (isRtl) Modifier.graphicsLayer { scaleX = -1f } else Modifier),
         colorFilter = ColorFilter.tint(MiuixTheme.colorScheme.onSurfaceVariantActions),
     )

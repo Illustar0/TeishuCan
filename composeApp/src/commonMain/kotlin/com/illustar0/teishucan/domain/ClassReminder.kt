@@ -8,7 +8,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import kotlinx.serialization.Serializable
 
-/** 上课前多久开始以实时动态提醒的默认时长。 */
+/** 上课提醒的默认提前时长。 */
 val ClassReminderLead: Duration = 30.minutes
 
 /** 上课前多久进入在路上、即将上课的阶段：这时学生多半已经出发去教室。 */
@@ -41,13 +41,13 @@ data class ClassOccurrence(val entry: TimetableEntry, val startsAt: Instant, val
 
 /** 一次课的提醒所处的阶段，按时间先后排列。 */
 enum class ClassReminderStage {
-    /** 上课前 30 到 15 分钟：实时动态开始，提醒快要上课了。 */
+    /** 上课前提前时长（大于 [ClassImminentLead] 时）至上课前 15 分钟：准备出发。 */
     Upcoming,
 
-    /** 上课前 15 分钟内：在路上、即将上课，实时动态继续显示。 */
+    /** 上课前 15 分钟内：即将上课。 */
     Imminent,
 
-    /** 已经上课：实时动态结束，转为一条普通通知，下课时消失。 */
+    /** 上课后至下课前：正在上课。 */
     Started,
 }
 

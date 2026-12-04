@@ -88,7 +88,7 @@ class ClassReminders(
         log.i { "Dismissed class reminder for ${id.tag}" }
     }
 
-    /** 在应用进程的生命周期内，每当开关、课表或置顶选择变化就对齐一次。进程启动时调用一次。 */
+    /** 进程启动时调用一次，在提醒设置、已划掉记录、课表或冲突置顶变化时自动重新对齐通知。 */
     fun syncOnChanges() {
         if (!engine.isSupported) return
         scope.launch { inputs.collect { sync(it) } }

@@ -26,7 +26,7 @@ import kotlinx.datetime.toInstant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CampusTimeTicksTest {
-    /** 从 [start] 起随虚拟时间前进的时钟，测试不必真的等待；[setBack] 模拟用户或校时把墙上时钟往回调。 */
+    /** 从 [start] 起随 [scheduler] 推进的虚拟时钟；[setBack] 模拟系统时间回拨。 */
     private class VirtualClock(start: LocalDateTime, private val scheduler: TestCoroutineScheduler) : Clock {
         private var origin = start.toInstant(CampusZone)
 

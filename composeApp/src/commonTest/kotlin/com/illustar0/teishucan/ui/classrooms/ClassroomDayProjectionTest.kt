@@ -146,7 +146,7 @@ class ClassroomDayProjectionTest {
         assertFalse(loadingPages.getValue(today).isRefreshing)
         assertNull(loadingPages.getValue(today).loadProgress)
 
-        // 滑回今天时，明天仍在后台加载中的进度也会被独立投影出来，方便拖拽时直接预览。
+        // 选中今天时仍同步投影相邻日期的后台加载进度，供横滑拖拽时直接预览。
         val backOnTodayPages = projectClassroomDayPages(
             loadingContext.copy(selectedDate = today),
         ) { date, _ -> cache[date] }

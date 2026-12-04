@@ -196,7 +196,7 @@ class TimetableLayoutTest {
             conflictChoices = listOf(ConflictChoice(setOf(c1.classId, c2.classId, c3.classId), c2.classId)),
         )
 
-        // 从底到顶：排在置顶之后越靠前的课离前卡越近。每层画的都是自己那门课，换层时才能从原来的位置过渡。
+        // 从底到顶排列：除置顶课外，原列表越靠前的课越贴近前卡；每层各自绑定对应课程，以便换层时从原位置过渡。
         assertEquals(listOf(c3, c1, c2), cards.map { it.entry })
         assertEquals(listOf(false, false, true), cards.map { it.showsContent })
     }

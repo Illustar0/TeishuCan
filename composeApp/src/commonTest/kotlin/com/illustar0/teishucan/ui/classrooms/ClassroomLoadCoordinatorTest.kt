@@ -37,7 +37,7 @@ class ClassroomLoadCoordinatorTest {
             loadDay = { date, _, _, onProgress ->
                 callCounts[date] = (callCounts[date] ?: 0) + 1
                 if (date == dayA) {
-                    // 模拟命中本地新鲜缓存：直接返回，不触发 onProgress。
+                    // 模拟命中本地有效缓存：直接返回且不触发 onProgress，不占用联网并发配额。
                     snapshot(dayA)
                 } else {
                     onProgress(ClassroomLoadProgress(loadedPages = 2, totalPages = 5))

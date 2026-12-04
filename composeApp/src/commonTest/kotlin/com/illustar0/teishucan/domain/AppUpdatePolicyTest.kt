@@ -21,7 +21,7 @@ class AppUpdatePolicyTest {
     }
 
     @Test
-    fun selectAssetForAbis_respectsAbiPriorityAndUniversalFallback() {
+    fun selectPackage_followsSuffixPriorityWithinTheRequestedVersion() {
         val assets = listOf(
             UpdateAsset(
                 abi = "armeabi-v7a",
@@ -38,13 +38,20 @@ class AppUpdatePolicyTest {
                 name = "TeishuCan-0.2.0-universal.apk",
                 url = "https://example.com/univ.apk",
             ),
+            UpdateAsset(
+                abi = "x86_64",
+                name = "TeishuCan-0.1.0-x86_64.apk",
+                url = "https://example.com/old-x86_64.apk",
+            ),
         )
 
-        assertEquals("arm64-v8a", selectAssetForAbis(assets, listOf("arm64-v8a", "armeabi-v7a"))?.abi)
-        assertEquals("armeabi-v7a", selectAssetForAbis(assets, listOf("x86_64", "armeabi-v7a"))?.abi)
-        assertEquals("universal", selectAssetForAbis(assets, listOf("riscv64"))?.abi)
-        assertNull(selectAssetForAbis(assets.filterNot { it.abi == "universal" }, listOf("x86_64")))
-        assertNull(selectAssetForAbis(emptyList(), listOf("arm64-v8a")))
+        fun pick(vararg suffixes: String) = selectPackage(assets, "0.2.0", suffixes.toList())?.name
+
+        assertEquals("TeishuCan-0.2.0-arm64-v8a.apk", pick("arm64-v8a.apk", "armeabi-v7a.apk"))
+        assertEquals("TeishuCan-0.2.0-armeabi-v7a.apk", pick("x86_64.apk", "armeabi-v7a.apk"))
+        assertEquals("TeishuCan-0.2.0-universal.apk", pick("riscv64.apk", "universal.apk"))
+        assertNull(pick("x86_64.apk"))
+        assertNull(pick())
     }
 
     @Test

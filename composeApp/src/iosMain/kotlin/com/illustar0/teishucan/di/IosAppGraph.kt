@@ -1,5 +1,6 @@
 package com.illustar0.teishucan.di
 
+import com.illustar0.teishucan.platform.UpdateDelivery
 import com.illustar0.teishucan.reminder.ClassReminderNotificationDelegate
 import com.illustar0.teishucan.resources.Res
 import dev.zacsweers.metro.AppScope
@@ -24,6 +25,10 @@ interface IosAppGraph : SharedAppGraph {
             configureSession { timeoutIntervalForRequest = HttpIdleTimeoutSeconds }
         }
     }
+
+    /** iOS 不允许应用安装自己下载的安装包，发现新版本时只能引导用户去 Release 页面。 */
+    @Provides
+    fun provideUpdateDelivery(): UpdateDelivery = UpdateDelivery.ReleasePage
 
     /** 构建时由 aboutlibraries 插件导出，作为 iosMain 的 Compose 资源打进框架。 */
     @Provides

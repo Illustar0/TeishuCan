@@ -9,8 +9,9 @@ import okio.Path
 
 const val UpdateManifestUrl = "https://github.com/Illustar0/TeishuCan/releases/latest/download/latest.json"
 const val Proxy7edBaseUrl = "https://gh.sevencdn.com/"
-const val UniversalAbi = "universal"
 
+/** 发布文件名的开头，与 CI 打包脚本一致；完整格式为 `TeishuCan-<版本号>-<后缀>`。 */
+private const val PackageNamePrefix = "TeishuCan"
 private const val HttpsPrefix = "https://"
 private val Sha256HexPattern = Regex("^[0-9a-fA-F]{64}$")
 
@@ -93,16 +94,10 @@ internal fun parseSemVerOrNull(raw: String): Version? {
     }
 }
 
-/**
- * 按 Android 设备支持的 [supportedAbis] 优先级从 [assets] 中选出最匹配的 APK；
- * [supportedAbis] 为空（如非 Android 平台不支持直接安装 APK）时返回 `null`，绝不误选 Android `universal` 包。
- */
-fun selectAssetForAbis(assets: List<UpdateAsset>, supportedAbis: Iterable<String>): UpdateAsset? {
-    val abiList = supportedAbis.toList()
-    if (assets.isEmpty() || abiList.isEmpty()) return null
-    val byAbi = assets.associateBy { it.abi.lowercase() }
-    return abiList.firstNotNullOfOrNull { abi -> byAbi[abi.lowercase()] }
-        ?: byAbi[UniversalAbi]
+/** 按 [packageSuffixes] 的先后顺序，从 [assets] 中选出 [version] 版本第一个本机能安装的安装包，都没有时返回 `null`。 */
+fun selectPackage(assets: List<UpdateAsset>, version: String, packageSuffixes: List<String>): UpdateAsset? {
+    val byName = assets.associateBy { it.name }
+    return packageSuffixes.firstNotNullOfOrNull { suffix -> byName["$PackageNamePrefix-$version-$suffix"] }
 }
 
 /** 校验链接是否为不含凭据与空白字符的合法 HTTPS URL。 */

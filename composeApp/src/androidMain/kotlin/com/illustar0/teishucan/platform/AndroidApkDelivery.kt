@@ -14,6 +14,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metro.binding
 import java.io.File
 import okio.Path
 
@@ -21,18 +22,20 @@ private val log = Logger.withTag("TeishuCan.Update")
 
 private const val ApkMimeType = "application/vnd.android.package-archive"
 private const val FileProviderAuthoritySuffix = ".fileprovider"
+private const val UniversalAbi = "universal"
 
 @SingleIn(AppScope::class)
-@ContributesBinding(AppScope::class)
+@ContributesBinding(AppScope::class, binding = binding<UpdateDelivery>())
 @Inject
-class AndroidUpdateInstaller(private val context: Context) : UpdateInstaller {
-    override val supportedAbis: List<String> = Build.SUPPORTED_ABIS.toList()
+class AndroidApkDelivery(private val context: Context) : UpdateDelivery.SelfInstall {
+    /** 先按设备偏好选单一 ABI 的 APK，都没有时退回包含全部 ABI 的通用包。 */
+    override val packageSuffixes: List<String> = (Build.SUPPORTED_ABIS.toList() + UniversalAbi).map { "$it.apk" }
 
-    override fun verifyArchive(archive: Path) {
-        verifyUpdateApkArchive(context, archive.toFile())
+    override fun verify(file: Path) {
+        verifyUpdateApkArchive(context, file.toFile())
     }
 
-    override fun install(archive: Path): UpdateInstallResult = installUpdateApk(context, archive.toFile())
+    override fun install(file: Path): UpdateInstallResult = installUpdateApk(context, file.toFile())
 }
 
 /**

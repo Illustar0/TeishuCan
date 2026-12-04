@@ -15,7 +15,6 @@ import com.illustar0.teishucan.platform.DocumentExporter
 import com.illustar0.teishucan.platform.InvalidUpdateApkException
 import com.illustar0.teishucan.platform.UpdateInstallException
 import com.illustar0.teishucan.platform.UpdateInstallResult
-import com.illustar0.teishucan.platform.UpdateInstaller
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -60,7 +59,6 @@ data class AboutUpdateUiState(
 class AboutViewModel(
     private val updates: AppUpdateRepository,
     private val logs: AppLogRepository,
-    private val installer: UpdateInstaller,
     private val documentExporter: DocumentExporter,
 ) : ViewModel() {
     private val isDialogVisible = MutableStateFlow(false)
@@ -83,12 +81,12 @@ class AboutViewModel(
             isDialogVisible = dialogVisible && release != null,
             download = download,
             isExportingLogs = exportingLogs,
-            isSelfInstallSupported = installer.isSelfInstallSupported,
+            isSelfInstallSupported = updates.isSelfInstallSupported,
         )
     }.stateIn(
         viewModelScope,
         SharingStarted.Eagerly,
-        AboutUpdateUiState(isSelfInstallSupported = installer.isSelfInstallSupported),
+        AboutUpdateUiState(isSelfInstallSupported = updates.isSelfInstallSupported),
     )
 
     fun onUpdateClick() {
@@ -123,9 +121,9 @@ class AboutViewModel(
         updates.startDownload(release)
     }
 
-    fun installUpdate(apk: Path) {
+    fun installUpdate(file: Path) {
         try {
-            when (installer.install(apk)) {
+            when (updates.install(file)) {
                 UpdateInstallResult.PermissionRequired -> {
                     noticeChannel.trySend(AboutNotice.InstallPermissionRequired)
                 }
@@ -133,10 +131,10 @@ class AboutViewModel(
                 UpdateInstallResult.InstallerOpened -> Unit
             }
         } catch (cause: InvalidUpdateApkException) {
-            log.w(cause) { "Rejected invalid update APK ${apk.name}: $cause" }
+            log.w(cause) { "Rejected invalid update package ${file.name}: $cause" }
             viewModelScope.launch { failure.capture { throw cause } }
         } catch (cause: Exception) {
-            log.e(cause) { "Could not open system installer for ${apk.name}: $cause" }
+            log.e(cause) { "Could not open system installer for ${file.name}: $cause" }
             viewModelScope.launch { failure.capture { throw UpdateInstallException(cause) } }
         }
     }

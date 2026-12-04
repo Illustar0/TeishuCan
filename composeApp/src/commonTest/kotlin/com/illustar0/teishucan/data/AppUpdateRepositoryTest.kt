@@ -6,6 +6,8 @@ import com.illustar0.teishucan.domain.GithubUpdateChannel
 import com.illustar0.teishucan.domain.UpdateAsset
 import com.illustar0.teishucan.domain.UpdateManifest
 import com.illustar0.teishucan.domain.UpdateManifestUrl
+import com.illustar0.teishucan.platform.UpdateDelivery
+import com.illustar0.teishucan.platform.UpdateInstallResult
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -55,6 +57,14 @@ class AppUpdateRepositoryTest {
         sink(path).buffer().use { it.writeUtf8(text) }
     }
 
+    private class FakeApkDelivery : UpdateDelivery.SelfInstall {
+        override val packageSuffixes = listOf("arm64-v8a.apk", "armeabi-v7a.apk", "universal.apk")
+
+        override fun verify(file: Path) = Unit
+
+        override fun install(file: Path) = UpdateInstallResult.InstallerOpened
+    }
+
     private fun FileSystem.readBytes(path: Path): ByteArray = source(path).buffer().use { it.readByteArray() }
 
     private fun createRepository(
@@ -64,7 +74,7 @@ class AppUpdateRepositoryTest {
         preferencesFlow: Flow<AppPreferences> = MutableStateFlow(preferences),
         installedVersion: () -> String = { "0.1.0" },
         installedVersionCode: () -> Int = { 1000 },
-        supportedAbis: List<String> = listOf("arm64-v8a", "armeabi-v7a"),
+        delivery: UpdateDelivery = FakeApkDelivery(),
         clock: Clock = MutableClock(Instant.parse("2026-12-02T00:00:00Z")),
         updatesDir: Path = "/cache/updates".toPath(),
         scope: CoroutineScope,
@@ -81,7 +91,7 @@ class AppUpdateRepositoryTest {
             cacheStore = cacheStore,
             updatesDir = updatesDir,
             fileSystem = fileSystem,
-            supportedAbis = { supportedAbis },
+            delivery = delivery,
             installedVersion = installedVersion,
             installedVersionCode = installedVersionCode,
             clock = clock,
@@ -91,7 +101,7 @@ class AppUpdateRepositoryTest {
     }
 
     @Test
-    fun checkForUpdate_newerManifestViaProxy_selectsMatchingAbiAsset() = runTest {
+    fun checkForUpdate_newerManifestViaProxy_selectsPreferredPackage() = runTest {
         var requestedUrl = ""
         val downloadBase = "https://github.com/Illustar0/TeishuCan/releases/download/v0.2.0"
         val manifest = UpdateManifest(
@@ -138,8 +148,38 @@ class AppUpdateRepositoryTest {
         assertNotNull(release)
         assertEquals("0.2.0", release.version)
         assertEquals("v0.2.0", release.displayTag)
-        assertEquals("arm64-v8a", release.asset?.abi)
+        assertEquals("TeishuCan-0.2.0-arm64-v8a.apk", release.asset?.name)
         assertTrue(repo.isUpdateAvailable.first { it })
+    }
+
+    @Test
+    fun checkForUpdate_releasePageDelivery_offersReleaseWithoutPackage() = runTest {
+        val manifest = UpdateManifest(
+            version = "0.2.0",
+            versionCode = 1042,
+            tag = "v0.2.0",
+            assets = listOf(
+                UpdateAsset(
+                    abi = "universal",
+                    name = "TeishuCan-0.2.0-universal.apk",
+                    url = "https://example.com/TeishuCan-0.2.0-universal.apk",
+                ),
+            ),
+        )
+        val engine = MockEngine {
+            respond(
+                content = Json.encodeToString(manifest),
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val repo = createRepository(engine = engine, delivery = UpdateDelivery.ReleasePage, scope = backgroundScope)
+
+        val release = repo.checkForUpdate()
+
+        assertFalse(repo.isSelfInstallSupported)
+        assertEquals("0.2.0", release?.version)
+        assertNull(release?.asset)
     }
 
     @Test
@@ -196,7 +236,19 @@ class AppUpdateRepositoryTest {
     fun checkIfStale_throttlesWithinIntervalAndCleansInstalledApkAfterUpgrade() = runTest {
         val fs = FakeFileSystem()
         var requestCount = 0
-        val manifest = UpdateManifest(version = "0.2.0", versionCode = 1042, tag = "v0.2.0")
+        val packageName = "TeishuCan-0.2.0-arm64-v8a.apk"
+        val manifest = UpdateManifest(
+            version = "0.2.0",
+            versionCode = 1042,
+            tag = "v0.2.0",
+            assets = listOf(
+                UpdateAsset(
+                    abi = "arm64-v8a",
+                    name = packageName,
+                    url = "https://github.com/Illustar0/TeishuCan/releases/download/v0.2.0/$packageName",
+                ),
+            ),
+        )
         val engine = MockEngine {
             requestCount++
             respond(
@@ -208,8 +260,8 @@ class AppUpdateRepositoryTest {
         val clock = MutableClock(Instant.parse("2026-12-02T08:00:00Z"))
         var installed = "0.1.0"
         val updatesDir = "/cache/updates".toPath()
-        fs.writeUtf8(updatesDir / "TeishuCan-0.2.0.apk", "installed-apk")
-        fs.writeUtf8(updatesDir / "TeishuCan-0.2.0.apk.part", "stale-part")
+        fs.writeUtf8(updatesDir / packageName, "installed-apk")
+        fs.writeUtf8(updatesDir / "$packageName.part", "stale-part")
 
         val repo = createRepository(
             engine = engine,
@@ -223,8 +275,8 @@ class AppUpdateRepositoryTest {
         repo.checkIfStale()
         assertEquals(1, requestCount)
         assertTrue(repo.isUpdateAvailable.first { it })
-        assertFalse(fs.exists(updatesDir / "TeishuCan-0.2.0.apk.part"))
-        assertTrue(fs.exists(updatesDir / "TeishuCan-0.2.0.apk"))
+        assertFalse(fs.exists(updatesDir / "$packageName.part"))
+        assertTrue(fs.exists(updatesDir / packageName))
 
         clock.now += 2.hours
         repo.checkIfStale()
@@ -234,7 +286,7 @@ class AppUpdateRepositoryTest {
         repo.checkIfStale()
         assertEquals(1, requestCount)
         assertNull(repo.availableRelease.first { it == null })
-        assertFalse(fs.exists(updatesDir / "TeishuCan-0.2.0.apk"))
+        assertFalse(fs.exists(updatesDir / packageName))
 
         clock.now += 25.hours
         repo.checkIfStale()
@@ -275,14 +327,14 @@ class AppUpdateRepositoryTest {
         assertNotNull(repo.checkForUpdate())
         assertEquals(1, requestCount)
         assertTrue(repo.isUpdateAvailable.first { it })
-        fs.writeUtf8(updatesDir / "TeishuCan-0.2.0.apk", "installed-apk")
+        fs.writeUtf8(updatesDir / "TeishuCan-0.2.0-arm64-v8a.apk", "installed-apk")
 
         installed = "0.2.0"
         clock.now += 25.hours
         repo.checkIfStale()
         assertEquals(1, requestCount)
         assertNull(repo.availableRelease.first { it == null })
-        assertFalse(fs.exists(updatesDir / "TeishuCan-0.2.0.apk"))
+        assertFalse(fs.exists(updatesDir / "TeishuCan-0.2.0-arm64-v8a.apk"))
     }
 
     @Test
@@ -357,7 +409,7 @@ class AppUpdateRepositoryTest {
     }
 
     @Test
-    fun downloadApk_validSha256_streamsAndReusesCachedFile() = runTest {
+    fun downloadPackage_validSha256_streamsAndReusesCachedFile() = runTest {
         val fs = FakeFileSystem()
         val payload = "fake-apk-binary-content".encodeToByteArray()
         val expectedSha = payload.toByteString().sha256().hex()
@@ -389,8 +441,8 @@ class AppUpdateRepositoryTest {
         )
         val progress = mutableListOf<Float?>()
 
-        val downloaded = repo.downloadApk(release, GithubUpdateChannel.Official, "") { progress += it }
-        val reused = repo.downloadApk(release, GithubUpdateChannel.Official, "") {}
+        val downloaded = repo.downloadPackage(release, GithubUpdateChannel.Official, "") { progress += it }
+        val reused = repo.downloadPackage(release, GithubUpdateChannel.Official, "") {}
 
         assertEquals(1, requestCount)
         assertEquals(downloaded, reused)
@@ -400,7 +452,7 @@ class AppUpdateRepositoryTest {
     }
 
     @Test
-    fun downloadApk_checksumMismatch_deletesPartialFileAndThrows() = runTest {
+    fun downloadPackage_checksumMismatch_deletesPartialFileAndThrows() = runTest {
         val fs = FakeFileSystem()
         val updatesDir = "/cache/updates".toPath()
         val payload = "tampered-apk".encodeToByteArray()
@@ -427,7 +479,7 @@ class AppUpdateRepositoryTest {
         )
 
         try {
-            repo.downloadApk(release, GithubUpdateChannel.Official, "") {}
+            repo.downloadPackage(release, GithubUpdateChannel.Official, "") {}
             fail("Expected UpdateChecksumMismatchException")
         } catch (_: UpdateChecksumMismatchException) {
             val remaining = fs.listOrNull(updatesDir).orEmpty()
@@ -436,7 +488,7 @@ class AppUpdateRepositoryTest {
     }
 
     @Test
-    fun downloadApk_blankSha256_rejectsUnverifiedPayload() = runTest {
+    fun downloadPackage_blankSha256_rejectsUnverifiedPayload() = runTest {
         val fs = FakeFileSystem()
         val updatesDir = "/cache/updates".toPath()
         val payload = "unverified-apk".encodeToByteArray()
@@ -463,7 +515,7 @@ class AppUpdateRepositoryTest {
         )
 
         try {
-            repo.downloadApk(release, GithubUpdateChannel.Official, "") {}
+            repo.downloadPackage(release, GithubUpdateChannel.Official, "") {}
             fail("Expected UpdateChecksumMismatchException")
         } catch (_: UpdateChecksumMismatchException) {
             val remaining = fs.listOrNull(updatesDir).orEmpty()

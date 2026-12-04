@@ -299,7 +299,6 @@ class ClassroomRepositoryLogicTest {
 
         assertEquals(cacheSnapshot, decoded)
         assertTrue(matchesClassroomQuery("主校区 南核心 101", decodedItem))
-        // 第 1、2 节占用，其余 8 节空闲。
         assertEquals(8, decodedItem.freePeriodCount())
         assertFalse(decodedItem.isFreeAtPeriodNumber(1))
         assertFalse(decodedItem.isFreeAtPeriodNumber(2))

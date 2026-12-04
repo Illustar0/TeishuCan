@@ -104,7 +104,6 @@ class ClassroomFilterTest {
             isToday = true,
         )
 
-        // 自然排序下 201 排在 1002 前面；只选 10 号楼时不含南校区 20 号楼。
         assertEquals(listOf("南核心201", "南核心1002"), morningFree.map(ClassroomItem::name))
     }
 
@@ -112,7 +111,6 @@ class ClassroomFilterTest {
     fun filterClassrooms_nowModeUsesExactHalfOpenMomentAndFallsBackOffToday() {
         val all = listOf(morningOccupied, afternoonOccupied, allDayFree)
 
-        // 08:00 刚开始占用；09:50 结束占用，立刻恢复空闲。
         assertFalse(morningOccupied.matchesAvailability(ClassroomTimeFilter.Now, LocalTime(8, 0), isToday = true))
         assertTrue(morningOccupied.matchesAvailability(ClassroomTimeFilter.Now, LocalTime(9, 50), isToday = true))
         assertTrue(
@@ -127,7 +125,6 @@ class ClassroomFilterTest {
         )
         assertEquals(listOf("南核心201", "南核心1002"), freeAtNine.map(ClassroomItem::name))
 
-        // 查非今天时 Now 回退为全天无占用。
         assertFalse(morningOccupied.matchesAvailability(ClassroomTimeFilter.Now, LocalTime(12, 0), isToday = false))
         assertTrue(allDayFree.matchesAvailability(ClassroomTimeFilter.Now, LocalTime(12, 0), isToday = false))
     }

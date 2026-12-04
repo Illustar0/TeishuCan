@@ -14,7 +14,6 @@ class ClassroomDatePagerTest {
         assertEquals(TotalClassroomPagerDays - 1, ClassroomPagerEndDate.toClassroomPageIndex())
         assertEquals(ClassroomPagerEndDate, classroomDateAtPage(TotalClassroomPagerDays - 1))
 
-        // 超出边界时安全夹紧到首尾页。
         assertEquals(0, LocalDate(1969, 12, 31).toClassroomPageIndex())
         assertEquals(TotalClassroomPagerDays - 1, LocalDate(2170, 1, 1).toClassroomPageIndex())
         assertEquals(ClassroomPagerBaseDate, classroomDateAtPage(-10))

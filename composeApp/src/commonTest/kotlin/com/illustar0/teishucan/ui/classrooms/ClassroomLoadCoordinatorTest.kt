@@ -47,7 +47,6 @@ class ClassroomLoadCoordinatorTest {
             onActiveFailure = {},
         )
 
-        // 先在 A（缓存命中），滑到 B 开始联网加载。
         coordinator.enqueue(this, dayA, filter, force = false)
         runCurrent()
 
@@ -61,7 +60,6 @@ class ClassroomLoadCoordinatorTest {
             coordinator.loads.value[keyB],
         )
 
-        // 没加载完就滑回 A：B 不被打断，状态仍在 Loading。
         activeDate = dayA
         coordinator.enqueue(this, dayA, filter, force = false)
         runCurrent()
@@ -70,13 +68,11 @@ class ClassroomLoadCoordinatorTest {
             coordinator.loads.value[keyB],
         )
 
-        // 再次滑回 B：复用在飞请求，不会发起第二次拉取。
         activeDate = dayB
         coordinator.enqueue(this, dayB, filter, force = false)
         runCurrent()
         assertEquals(1, callCounts[dayB])
 
-        // B 完成后状态切到 Ready。
         val loadedB = snapshot(dayB)
         bGate.complete(loadedB)
         runCurrent()
@@ -156,7 +152,6 @@ class ClassroomLoadCoordinatorTest {
             onActiveFailure = {},
         )
 
-        // 连续发起 B、C（占满 2 个联网配额）。
         activeDate = dayB
         coordinator.enqueue(this, dayB, filter, force = false)
         runCurrent()
@@ -164,13 +159,11 @@ class ClassroomLoadCoordinatorTest {
         coordinator.enqueue(this, dayC, filter, force = false)
         runCurrent()
 
-        // 滑回命中缓存的 A：不触发联网，不会把 B 或 C 挤掉。
         activeDate = dayA
         coordinator.enqueue(this, dayA, filter, force = false)
         runCurrent()
         assertTrue(cancelledDays.isEmpty())
 
-        // 再滑到未缓存的 D：超过 2 个配额，淘汰最老的 B，保留 C 和 D。
         activeDate = dayD
         coordinator.enqueue(this, dayD, filter, force = false)
         runCurrent()
@@ -205,7 +198,6 @@ class ClassroomLoadCoordinatorTest {
             onActiveFailure = { reportedFailures += it },
         )
 
-        // 在 B 启动后滑回 A，随后 B 在后台失败：静默清除状态且不弹错。
         coordinator.enqueue(this, dayB, filter, force = false)
         runCurrent()
         activeDate = dayA
@@ -215,7 +207,6 @@ class ClassroomLoadCoordinatorTest {
         assertNull(coordinator.loads.value[classroomRequestKey(dayB, filter)])
         assertTrue(reportedFailures.isEmpty())
 
-        // 停留在 C 时失败：进入 Failed 并通知前台报错。
         activeDate = dayC
         coordinator.enqueue(this, dayC, filter, force = false)
         runCurrent()

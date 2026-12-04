@@ -68,7 +68,6 @@ class RefreshSourceTest {
         assertFalse(cardTracker.isRefreshing.value)
         assertFalse(mailTracker.isRefreshing.value)
 
-        // 1 分钟后回到前台：校园卡仍然新鲜不再重刷，只有失败未更新 fetchedAt 的邮箱会重试。
         val later = t0 + 1.minutes
         card.refreshIfStale(backgroundScope, later)
         mail.refreshIfStale(backgroundScope, later)
@@ -119,7 +118,6 @@ class RefreshSourceTest {
         assertFalse(cardTracker.isRefreshing.value)
         assertTrue(mailTracker.isRefreshing.value)
 
-        // 邮箱仍在阻塞时，校园卡因外部充值被标记过期并回到前台：校园卡应立即刷新，邮箱不重复发起。
         cardFetchedAt = null
         card.refreshIfStale(backgroundScope, t0 + 1.minutes)
         mail.refreshIfStale(backgroundScope, t0 + 1.minutes)

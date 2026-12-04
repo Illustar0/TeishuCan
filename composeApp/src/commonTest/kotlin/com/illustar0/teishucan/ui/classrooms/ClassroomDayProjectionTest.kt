@@ -97,7 +97,6 @@ class ClassroomDayProjectionTest {
             dayPages = pages,
         )
 
-        // 今天 10:30 时两间教室都空闲。
         val todayPage = state.pageFor(today)
         assertEquals(ClassroomBrowserStatus.Ready, todayPage.status)
         assertEquals(ClassroomTimeFilter.Now, todayPage.effectiveFilter.timeFilter)
@@ -109,7 +108,6 @@ class ClassroomDayProjectionTest {
         assertEquals(ClassroomTimeFilter.Periods(), tomorrowPage.effectiveFilter.timeFilter)
         assertEquals(listOf("南核心102"), tomorrowPage.filteredRooms.map(ClassroomItem::name))
 
-        // 昨天没缓存，不在投影表里，由 pageFor 兜底为加载态。
         assertFalse(yesterday in pages)
         val yesterdayPage = state.pageFor(yesterday)
         assertEquals(ClassroomBrowserStatus.Loading, yesterdayPage.status)
@@ -144,7 +142,6 @@ class ClassroomDayProjectionTest {
         assertEquals(ClassroomBrowserStatus.Loading, loadingPages.getValue(tomorrow).status)
         assertTrue(loadingPages.getValue(tomorrow).isRefreshing)
         assertEquals(loadingProgress, loadingPages.getValue(tomorrow).loadProgress)
-        // 相邻已缓存的今天保持 Ready，不受明天加载中影响。
         assertEquals(ClassroomBrowserStatus.Ready, loadingPages.getValue(today).status)
         assertFalse(loadingPages.getValue(today).isRefreshing)
         assertNull(loadingPages.getValue(today).loadProgress)

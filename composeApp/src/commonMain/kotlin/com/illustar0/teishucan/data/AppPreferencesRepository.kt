@@ -47,6 +47,11 @@ class DiagnosticsController(
 ) {
     fun syncOnChanges() {
         if (!backend.isSupported) return
+        // Firebase 会跨启动保留运行时设置的开关，必须显式关闭才能覆盖先前运行留下的开启状态。
+        if (backend.isDebugBuild) {
+            applyCollectionEnabled(false)
+            return
+        }
         scope.launch {
             preferences.preferences
                 .map { it.isDiagnosticsEnabled }

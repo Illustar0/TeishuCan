@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application>
-        <!-- 关闭 Firebase 初始化阶段的自动收集；运行时仍受 DiagnosticsController 的诊断开关控制。 -->
+        <!-- 调试构建不上报：这里关闭 Firebase 的默认自动收集，DiagnosticsController 运行时也会强制关闭。 -->
         <meta-data
             android:name="firebase_crashlytics_collection_enabled"
             android:value="false" />

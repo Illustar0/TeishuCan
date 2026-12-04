@@ -204,7 +204,7 @@ internal fun intermediateWeekPageForJump(currentPage: Int, targetPage: Int): Int
     else -> null
 }
 
-/** 本学期包含本周 [currentWeek]，且当前所看 [selectedWeek] 不是本周时，显示「回到本周」按钮。 */
+/** 本学期包含本周（[currentWeek] 非空）且当前浏览的 [selectedWeek] 不是本周时，显示“回到本周”按钮。 */
 internal fun shouldShowBackToCurrentWeek(
     selectedWeek: TimetableWeek?,
     currentWeek: TimetableWeek?,

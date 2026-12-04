@@ -90,7 +90,7 @@ class EventKitCalendarGateway(
         when (EKEventStore.authorizationStatusForEntityType(EKEntityType.EKEntityTypeEvent)) {
             EKAuthorizationStatusFullAccess, EKAuthorizationStatusAuthorized -> CalendarAccessState.Granted
             EKAuthorizationStatusNotDetermined -> CalendarAccessState.Promptable
-            // 拒绝、受家长控制限制，或只授予了「仅添加」：都只能由用户去设置里改成完全访问。
+            // 拒绝、受家长控制限制，或只授予了“仅添加”：都只能由用户去设置里改成完全访问。
             else -> CalendarAccessState.DeniedInSettings
         }
 
@@ -242,7 +242,7 @@ class EventKitCalendarGateway(
 private fun storedCustomCalendarId(): String? =
     NSUserDefaults.standardUserDefaults.stringForKey(CustomCalendarIdKey)
 
-/** iOS 17 起读写日历要申请「完全访问」，旧系统只有笼统的日历权限。 */
+/** iOS 17 起读写日历要申请“完全访问”，旧系统只有笼统的日历权限。 */
 private fun isFullAccessApiAvailable(): Boolean = NSProcessInfo.processInfo.isOperatingSystemAtLeastVersion(
     cValue<NSOperatingSystemVersion> {
         majorVersion = FullAccessApiMajorVersion

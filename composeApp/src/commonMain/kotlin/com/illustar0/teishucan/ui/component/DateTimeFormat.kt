@@ -32,7 +32,7 @@ interface LocalizedFormatter {
 fun rememberLocalizedFormatter(skeleton: String): LocalizedFormatter =
     rememberPlatformLocalizedFormatter(skeleton)
 
-/** [day] 在当前语言下以 [style] 写出的名称，如「星期一」或「周一」。 */
+/** 返回 [day] 在当前语言下的 [style] 格式名称，如“星期一”或“周一”。 */
 @Composable
 @ReadOnlyComposable
 fun localizedDayName(day: DayOfWeek, style: DayNameStyle): String =

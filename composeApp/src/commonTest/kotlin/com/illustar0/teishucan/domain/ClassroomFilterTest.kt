@@ -180,7 +180,7 @@ class ClassroomFilterTest {
 
     @Test
     fun compareNatural_sortsChineseByPinyinAndNumbersByValue() {
-        // UTF-16 码位里「南」(U+5357) 小于「博」(U+535A)，按汉语拼音排时「博」(bo) 应排在「南」(nan) 前面。
+        // UTF-16 码位中“南”（U+5357）小于“博”（U+535A），按汉语拼音排序时“博”（bo）应排在“南”（nan）之前。
         assertTrue(compareNatural("博雅楼", "南核心教学楼") < 0)
         assertTrue(compareNatural("南核心201", "南核心1002") < 0)
         assertTrue(compareNatural("A2", "a10") < 0)

@@ -242,7 +242,7 @@ private data class ConflictFocus(
     }
 }
 
-/** 冲突详情里不属于任何一门课的两项：「同时段的其他课程」标题，以及整个冲突区（只用它的高度）。 */
+/** 冲突详情布局中不属于单门课程的两项：“同时段的其他课程”小标题，以及整个冲突区域的总高度占位。 */
 internal enum class ConflictLayoutKey { OthersTitle, Whole }
 
 /** 一块的位置 [y]、高度 [height] 与上下两边的圆角，单位都是像素。 */
@@ -414,7 +414,7 @@ private fun DetailCard(content: @Composable () -> Unit) {
     }
 }
 
-/** 样式与 BasicComponent 的标题相同。置顶的课在标题后加「置顶」标签，只换了置顶时标签淡入。 */
+/** 样式与 [BasicComponent] 标题一致；置顶课程在标题后显示“置顶”标签，未触发块变形而仅切换置顶时标签淡入。 */
 @Composable
 private fun CourseTitle(entry: TimetableEntry, isFront: Boolean) {
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -506,7 +506,7 @@ private fun otherEntrySummary(entry: TimetableEntry, units: List<ScheduleUnit>):
     return entry.location?.let { stringResource(Res.string.timetable_conflict_other_summary, it, periods) } ?: periods
 }
 
-/** 星期与节次，如「星期一第 5–6 节」或「星期二第 +1–+2 节」。 */
+/** 格式化课程所在的星期与节次，如“星期一第 5–6 节”或“星期二第 +1–+2 节”。 */
 @Composable
 private fun entryPositionText(entry: TimetableEntry, units: List<ScheduleUnit>): String {
     val dayName = localizedDayName(entry.day, DayNameStyle.Full)

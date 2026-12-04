@@ -106,7 +106,7 @@ private val LeadIconEndOverhang = 50.dp
 private val LeadIconBottomOverhang = 38.dp
 private val LeadIconTextGap = 8.dp
 
-/** Miuix 图标在 24dp 画布四周各留 2dp 空白，图形不会画进这一圈。 */
+/** Miuix 图标在 24 dp 画布四周各留 2 dp 空白，图形不会画进这一圈。 */
 private val LeadIconGlyphInset = LeadIconSize * (2f / 24f)
 
 /** 让文字和节次条避开图标图形留在卡片内的部分，再留出 [LeadIconTextGap]。 */

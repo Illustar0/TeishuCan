@@ -102,7 +102,7 @@ class ClassroomDayProjectionTest {
         assertEquals(ClassroomTimeFilter.Now, todayPage.effectiveFilter.timeFilter)
         assertEquals(listOf("南核心101", "南核心102"), todayPage.filteredRooms.map(ClassroomItem::name))
 
-        // 明天非今天，「此刻空闲」降级为全天无占用，只剩全天无课的 102。
+        // 非当天页面将“此刻空闲”降级为全天无占用，排除上午有课的 101。
         val tomorrowPage = state.pageFor(tomorrow)
         assertEquals(ClassroomBrowserStatus.Ready, tomorrowPage.status)
         assertEquals(ClassroomTimeFilter.Periods(), tomorrowPage.effectiveFilter.timeFilter)

@@ -18,7 +18,7 @@ import platform.Foundation.NSUserDefaults
 import platform.UIKit.UIImage
 import platform.UIKit.UIImagePNGRepresentation
 
-/** 系统「设置 › 本应用 › 语言」与应用内切换写的是同一个键，二者始终一致。 */
+/** 系统“设置 › 本应用 › 语言”与应用内切换写的是同一个键，二者始终一致。 */
 private const val AppleLanguagesKey = "AppleLanguages"
 
 /** 主屏幕图标的圆角比例，近似 iOS 的连续圆角遮罩。 */

@@ -97,7 +97,7 @@ class TimetableLayoutTest {
         assertEquals(0, cards[1].depthFromFront)
         assertEquals(listOf(courseA, courseB), cards[1].stack.entries)
 
-        // 背卡贴左上 (102, 122)，前卡向右下步进 8px (110, 130)，两张共享缩减尺寸 88x108。
+        // 背卡贴左上（102, 122），前卡向右下步进 8 px 至（110, 130），两张共享缩减尺寸 88 × 108。
         assertEquals(TimetableCardRect(x = 102, y = 122, width = 88, height = 108), rects[0])
         assertEquals(TimetableCardRect(x = 110, y = 130, width = 88, height = 108), rects[1])
     }
@@ -122,7 +122,7 @@ class TimetableLayoutTest {
         assertEquals(listOf(2, 1, 0), cards.map { it.depthFromFront })
         assertEquals(listOf(false, false, true), cards.map { it.showsContent })
 
-        // 三张卡片共享同一尺寸 (80x100)，依次向右下步进 8px，确保每一张都在左上边缘露出。
+        // 三张卡片共享同一尺寸（80 × 100），依次向右下步进 8 px，确保每一张都在左上边缘露出。
         assertEquals(TimetableCardRect(x = 302, y = 242, width = 80, height = 100), rects[0])
         assertEquals(TimetableCardRect(x = 310, y = 250, width = 80, height = 100), rects[1])
         assertEquals(TimetableCardRect(x = 318, y = 258, width = 80, height = 100), rects[2])
@@ -217,7 +217,7 @@ class TimetableLayoutTest {
         assertEquals(listOf("形势与政策", "大学物理实验"), cards.map { it.entry.title })
         assertEquals(listOf(0, 1), cards.map { it.stepIndex })
         assertEquals(listOf(1, 0), cards.map { it.depthFromFront })
-        // 默认叠在最上层的仍是短课；没有置顶时，详情据此给它标上「置顶」。
+        // 未手动置顶时默认叠在最上层的仍是短课，详情弹层据此高亮其“置顶”状态。
         assertTrue(cards.all { it.stack.defaultFront == shortElective })
     }
 
@@ -291,7 +291,7 @@ class TimetableLayoutTest {
             cascadeIndentPx = 12,
         )
 
-        // 单列可用宽 40px，25% 上限 = 10px，每层步进 5px，前卡仍保留 30px 宽度。
+        // 单列可用宽 40 px，25% 上限为 10 px，每层步进 5 px，前卡仍保留 30 px 宽度。
         assertEquals(TimetableCardRect(x = 2, y = 2, width = 30, height = 106), rects[0])
         assertEquals(TimetableCardRect(x = 7, y = 7, width = 30, height = 106), rects[1])
         assertEquals(TimetableCardRect(x = 12, y = 12, width = 30, height = 106), rects[2])

@@ -90,7 +90,7 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 private const val MaxSeatDigits = 4
 private val SeatCountInput = positiveIntInput(maxDigits = MaxSeatDigits)
 
-/** 教室筛选弹层：编辑期间先改草稿，点底部「应用」或「重置」时才真正提交。 */
+/** 教室筛选弹层：编辑期间修改内部草稿，点击底部“应用”或“重置”时才真正提交。 */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ClassroomFilterSheet(

@@ -163,7 +163,7 @@ data class ClassroomFilter(
             !onlyAvailable,
         ).count { it }
 
-    /** 非今天浏览时把「此刻空闲」降级为全天无占用，保留用户原始筛选意图。 */
+    /** 查看非今天日期时把“此刻空闲”降级为全天无占用，同时保留用户原始筛选条件。 */
     fun effectiveFor(isToday: Boolean): ClassroomFilter =
         if (!isToday && timeFilter == ClassroomTimeFilter.Now) {
             copy(timeFilter = ClassroomTimeFilter.Periods())

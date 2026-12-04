@@ -43,8 +43,8 @@ import kotlin.time.TimeSource
 private val log = Logger.withTag("TeishuCan.Zzu")
 
 /**
- * 记录 [operation] 的开始与耗时，[operation] 是一个名词短语，例如 “CAS login”。
- * 只有 Started 没有 Finished，就是卡住或失败在这一步。
+ * 记录 [operation] 的开始与耗时，[operation] 为英文名词短语（如 `"CAS login"`）。
+ * 日志中只有 `Started` 没有 `Finished`，即表示卡住或失败在该步。
  */
 internal suspend fun <T> logged(operation: String, block: suspend () -> T): T {
     val startedAt = TimeSource.Monotonic.markNow()

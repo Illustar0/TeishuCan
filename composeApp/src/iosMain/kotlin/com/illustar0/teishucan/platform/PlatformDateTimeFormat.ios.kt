@@ -58,7 +58,7 @@ internal actual fun rememberPlatformClassTimeFormatter(): LocalizedFormatter =
 internal fun platformClassTimeFormatter(): LocalizedFormatter =
     FoundationLocalizedFormatter(classTimeSkeleton(), composeNSLocale())
 
-/** 系统「24 小时制」开关体现在 `currentLocale` 的 `j` 模板里：12 小时制时展开的格式带上下午标记 `a`。 */
+/** 系统“24 小时制”开关体现在 `currentLocale` 的 `j` 模板里：12 小时制时展开的格式带上下午标记 `a`。 */
 private fun classTimeSkeleton(): String {
     val hourFormat = NSDateFormatter.dateFormatFromTemplate("j", 0u, NSLocale.currentLocale).orEmpty()
     return if ('a' in hourFormat) "hm" else "Hm"

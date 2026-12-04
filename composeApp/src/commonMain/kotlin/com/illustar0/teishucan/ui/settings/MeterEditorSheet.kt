@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +35,7 @@ import androidx.compose.ui.semantics.password
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.sensitiveContent
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.illustar0.teishucan.domain.ElectricityMeter
 import com.illustar0.teishucan.domain.MeterLocation
@@ -66,10 +68,15 @@ import com.illustar0.teishucan.resources.meter_level_floor
 import com.illustar0.teishucan.resources.meter_level_room
 import com.illustar0.teishucan.resources.meter_options_empty
 import com.illustar0.teishucan.resources.meter_options_failed
+import com.illustar0.teishucan.resources.meter_options_no_match
 import com.illustar0.teishucan.resources.meter_options_retry
+import com.illustar0.teishucan.resources.meter_options_search
 import com.illustar0.teishucan.resources.navigate_back
 import com.illustar0.teishucan.ui.component.LoadingButton
 import com.illustar0.teishucan.ui.component.RechargeAmountInput
+import com.illustar0.teishucan.ui.component.SearchCancelButton
+import com.illustar0.teishucan.ui.component.SearchClearAction
+import com.illustar0.teishucan.ui.component.SearchLeadingIcon
 import com.illustar0.teishucan.ui.component.SheetActionButton
 import com.illustar0.teishucan.ui.component.SheetPageBackHandler
 import com.illustar0.teishucan.ui.component.formatYuan
@@ -86,6 +93,8 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
+import top.yukonga.miuix.kmp.basic.InputField
+import top.yukonga.miuix.kmp.basic.SearchBar
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
@@ -449,13 +458,46 @@ private fun MeterLocationPicker(
     state: MeterEditorState,
     onLoadOptions: (List<MeterOption>) -> Unit,
 ) {
+    val focusManager = LocalFocusManager.current
+    // 搜索只过滤当前层级，换到别的层级时清空并收起。
+    var query by remember(state.levelPath) { mutableStateOf("") }
+    var isSearchExpanded by remember(state.levelPath) { mutableStateOf(false) }
+    val collapseSearch = {
+        focusManager.clearFocus()
+        query = ""
+        isSearchExpanded = false
+    }
+
     Column {
         // 当前层级排在路径末尾，点击它之前的选项会回到那一级。
         val trail = state.levelPath.map { it.name } + stringResource(MeterLevelTitles[state.levelPath.size])
         BreadcrumbBar(
             items = trail.map(::BreadcrumbItem),
-            onItemClick = { index -> state.levelPath = state.levelPath.take(index) },
+            onItemClick = { index ->
+                focusManager.clearFocus()
+                state.levelPath = state.levelPath.take(index)
+            },
             insideMargin = PaddingValues(vertical = 8.dp),
+        )
+        SearchBar(
+            inputField = {
+                InputField(
+                    query = query,
+                    onQueryChange = { query = it },
+                    onSearch = { focusManager.clearFocus() },
+                    expanded = isSearchExpanded,
+                    onExpandedChange = { isSearchExpanded = it },
+                    label = stringResource(Res.string.meter_options_search),
+                    leadingIcon = { SearchLeadingIcon() },
+                    trailingIcon = { SearchClearAction(isVisible = query.isNotEmpty(), onClear = { query = "" }) },
+                )
+            },
+            onExpandedChange = { isExpanded -> if (!isExpanded) collapseSearch() },
+            modifier = Modifier.padding(bottom = 12.dp),
+            insideMargin = DpSize.Zero,
+            expanded = isSearchExpanded,
+            outsideEndAction = { SearchCancelButton(onClick = collapseSearch) },
+            content = {},
         )
         // 固定高度，层级加载和切换时弹层不会跳动。
         val listHeight = LocalWindowInfo.current.containerDpSize.height * MeterListHeightFraction
@@ -469,8 +511,10 @@ private fun MeterLocationPicker(
             LaunchedEffect(levelPath, onLoadOptions) { onLoadOptions(levelPath) }
             MeterLevel(
                 state = state.levelOptions[levelPath] ?: MeterOptionsState.Loading,
+                query = query,
                 onRetry = { onLoadOptions(levelPath) },
                 onOptionSelect = { option ->
+                    focusManager.clearFocus()
                     val selectedPath = levelPath + option
                     if (selectedPath.size < MeterLevelTitles.size) {
                         state.levelPath = selectedPath
@@ -487,9 +531,11 @@ private fun MeterLocationPicker(
     }
 }
 
+/** 一级选项的加载、失败与列表；列表只保留名称包含 [query] 的选项。 */
 @Composable
 private fun MeterLevel(
     state: MeterOptionsState,
+    query: String,
     onRetry: () -> Unit,
     onOptionSelect: (MeterOption) -> Unit,
 ) {
@@ -510,10 +556,19 @@ private fun MeterLevel(
                 }
             }
 
-            is MeterOptionsState.Loaded -> if (current.options.isEmpty()) {
-                CenteredBox { MeterLevelMessage(stringResource(Res.string.meter_options_empty)) }
-            } else {
-                MeterOptionList(options = current.options, onOptionSelect = onOptionSelect)
+            is MeterOptionsState.Loaded -> {
+                val matchingOptions = current.options.filter { it.name.contains(query.trim(), ignoreCase = true) }
+                when {
+                    current.options.isEmpty() -> CenteredBox {
+                        MeterLevelMessage(stringResource(Res.string.meter_options_empty))
+                    }
+
+                    matchingOptions.isEmpty() -> CenteredBox {
+                        MeterLevelMessage(stringResource(Res.string.meter_options_no_match))
+                    }
+
+                    else -> MeterOptionList(options = matchingOptions, onOptionSelect = onOptionSelect)
+                }
             }
         }
     }

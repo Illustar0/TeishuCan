@@ -284,6 +284,8 @@
     <string name="meter_level_floor">楼层</string>
     <string name="meter_level_room">房间</string>
     <string name="meter_options_empty">没有可选项</string>
+    <string name="meter_options_search">搜索</string>
+    <string name="meter_options_no_match">没有匹配的选项</string>
     <string name="meter_options_failed">加载失败</string>
     <string name="meter_options_retry">重试</string>
 

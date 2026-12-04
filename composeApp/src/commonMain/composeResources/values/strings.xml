@@ -290,6 +290,8 @@
     <string name="meter_level_floor">Floor</string>
     <string name="meter_level_room">Room</string>
     <string name="meter_options_empty">No options available</string>
+    <string name="meter_options_search">Search</string>
+    <string name="meter_options_no_match">No matching options</string>
     <string name="meter_options_failed">Could not load options</string>
     <string name="meter_options_retry">Retry</string>
 

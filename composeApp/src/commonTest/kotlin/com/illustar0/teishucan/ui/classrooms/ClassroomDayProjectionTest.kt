@@ -14,9 +14,6 @@ import com.illustar0.teishucan.domain.ClassroomOccupation
 import com.illustar0.teishucan.domain.ClassroomTimeFilter
 import com.illustar0.teishucan.domain.DefaultScheduleUnits
 import com.illustar0.teishucan.domain.searchClassroomsByBuilding
-import com.illustar0.teishucan.resources.Res
-import com.illustar0.teishucan.resources.classrooms_building_menu_edit
-import com.illustar0.teishucan.resources.classrooms_building_menu_reset
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -284,16 +281,5 @@ class ClassroomDayProjectionTest {
         assertEquals(ClassroomBrowserStatus.Ready, switchedCampusPage.status)
         assertFalse(switchedCampusPage.isAllBuildingsHidden)
         assertEquals(listOf("南区2_301"), switchedCampusPage.filteredRooms.map(ClassroomItem::name))
-    }
-
-    @Test
-    fun filterMoreMenu_exposesEditAndResetActionsInOrder() {
-        assertEquals(
-            listOf(
-                Res.string.classrooms_building_menu_edit,
-                Res.string.classrooms_building_menu_reset,
-            ),
-            classroomFilterMenuOptionResources(),
-        )
     }
 }

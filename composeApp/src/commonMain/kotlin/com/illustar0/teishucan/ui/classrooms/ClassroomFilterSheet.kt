@@ -1,16 +1,21 @@
 package com.illustar0.teishucan.ui.classrooms
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
@@ -28,11 +33,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.illustar0.teishucan.domain.ClassroomBuildingEditorDraft
 import com.illustar0.teishucan.domain.ClassroomBuildingLayout
@@ -45,21 +53,21 @@ import com.illustar0.teishucan.domain.groupScheduleUnitsByDayPart
 import com.illustar0.teishucan.domain.resolveBuildingsForCampus
 import com.illustar0.teishucan.domain.withCampus
 import com.illustar0.teishucan.resources.Res
+import com.illustar0.teishucan.resources.classrooms_building_edit_order
 import com.illustar0.teishucan.resources.classrooms_building_editor_title
-import com.illustar0.teishucan.resources.classrooms_building_menu_edit
-import com.illustar0.teishucan.resources.classrooms_building_menu_reset
+import com.illustar0.teishucan.resources.classrooms_building_reset
 import com.illustar0.teishucan.resources.classrooms_building_reset_confirm_action
 import com.illustar0.teishucan.resources.classrooms_building_reset_confirm_summary
 import com.illustar0.teishucan.resources.classrooms_building_reset_confirm_title
-import com.illustar0.teishucan.resources.classrooms_empty_all_buildings_hidden
+import com.illustar0.teishucan.resources.classrooms_building_reset_selection
 import com.illustar0.teishucan.resources.classrooms_filter_all
 import com.illustar0.teishucan.resources.classrooms_filter_apply
 import com.illustar0.teishucan.resources.classrooms_filter_building
+import com.illustar0.teishucan.resources.classrooms_filter_buildings_all_hidden
 import com.illustar0.teishucan.resources.classrooms_filter_campus
 import com.illustar0.teishucan.resources.classrooms_filter_floor
 import com.illustar0.teishucan.resources.classrooms_filter_max_seats
 import com.illustar0.teishucan.resources.classrooms_filter_min_seats
-import com.illustar0.teishucan.resources.classrooms_filter_more_actions
 import com.illustar0.teishucan.resources.classrooms_filter_only_available
 import com.illustar0.teishucan.resources.classrooms_filter_only_available_summary
 import com.illustar0.teishucan.resources.classrooms_filter_periods
@@ -73,13 +81,13 @@ import com.illustar0.teishucan.resources.classrooms_period_short
 import com.illustar0.teishucan.resources.classrooms_status_all_day_free
 import com.illustar0.teishucan.resources.classrooms_time_custom_periods
 import com.illustar0.teishucan.resources.classrooms_time_now
-import com.illustar0.teishucan.resources.dialog_cancel
 import com.illustar0.teishucan.resources.electricity_meter_close
-import com.illustar0.teishucan.resources.ic_more_horizontal
+import com.illustar0.teishucan.resources.ic_lucide_arrow_up_down
+import com.illustar0.teishucan.resources.navigate_back
 import com.illustar0.teishucan.ui.component.DestructiveConfirmDialog
 import com.illustar0.teishucan.ui.component.SheetActionButton
+import com.illustar0.teishucan.ui.component.pageSlide
 import com.illustar0.teishucan.ui.component.positiveIntInput
-import com.illustar0.teishucan.ui.component.rememberShownContent
 import com.illustar0.teishucan.ui.component.sheetContentMaxHeight
 import com.illustar0.teishucan.ui.theme.ActionButtonSpacing
 import com.illustar0.teishucan.ui.theme.CardSpacing
@@ -89,8 +97,6 @@ import org.jetbrains.compose.resources.vectorResource
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.DropdownEntry
-import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.TabRowDefaults
@@ -102,7 +108,6 @@ import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.menu.OverlayIconDropdownMenu
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.squircle.squircleClip
@@ -114,15 +119,11 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 private const val MaxSeatDigits = 4
 private val SeatCountInput = positiveIntInput(maxDigits = MaxSeatDigits)
 
-private enum class ClassroomFilterMenuAction(val labelRes: StringResource) {
-    EditBuildings(Res.string.classrooms_building_menu_edit),
-    ResetBuildings(Res.string.classrooms_building_menu_reset),
-}
-
-internal fun classroomFilterMenuOptionResources(): List<StringResource> =
-    ClassroomFilterMenuAction.entries.map(ClassroomFilterMenuAction::labelRes)
-
-/** 教室筛选弹层：编辑期间修改内部草稿，点击底部“应用”或“重置”时才真正提交；右上角“⋯”管理教学楼选区。 */
+/**
+ * 教室筛选弹层：编辑期间修改内部草稿，点击底部“应用”或“重置”时才真正提交。
+ *
+ * 教学楼编辑页在同一个弹层内推入。编辑页没有保存按钮，返回筛选页或关闭弹层时写入改动。
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ClassroomFilterSheet(
@@ -167,64 +168,77 @@ internal fun ClassroomFilterSheet(
         )
     }
 
-    val cancelBuildingEdit: () -> Unit = {
-        editorDraft = null
-        isDraggingBuilding = false
-    }
+    val isEditingBuildings = editorDraft != null
 
-    val saveBuildingEdit: () -> Unit = {
+    val commitBuildingEdit: () -> Unit = {
         val activeEditor = editorDraft
         if (activeEditor != null) {
             draft = draft.copy(buildingIds = draft.buildingIds - activeEditor.hiddenDuringEditIds)
             onCommitBuildingEdit(draft.campusId, activeEditor)
         }
+    }
+
+    val closeBuildingEditor: () -> Unit = {
+        commitBuildingEdit()
         editorDraft = null
         isDraggingBuilding = false
     }
 
     OverlayBottomSheet(
         show = show,
-        title = stringResource(Res.string.classrooms_filter_title),
+        title = stringResource(
+            if (isEditingBuildings) Res.string.classrooms_building_editor_title else Res.string.classrooms_filter_title,
+        ),
         startAction = {
-            SheetActionButton(
-                icon = MiuixIcons.Close,
-                contentDescription = stringResource(Res.string.electricity_meter_close),
-                onClick = onDismissRequest,
-            )
+            if (isEditingBuildings) {
+                SheetActionButton(
+                    icon = MiuixIcons.Back,
+                    contentDescription = stringResource(Res.string.navigate_back),
+                    onClick = closeBuildingEditor,
+                )
+            } else {
+                SheetActionButton(
+                    icon = MiuixIcons.Close,
+                    contentDescription = stringResource(Res.string.electricity_meter_close),
+                    onClick = onDismissRequest,
+                )
+            }
         },
-        endAction = {
-            ClassroomFilterMoreMenu(
-                onEditBuildings = {
-                    editorDraft = ClassroomBuildingEditorDraft.create(catalog, draft.campusId, buildingLayout)
-                },
-                onResetBuildings = {
-                    isResetConfirmVisible = true
-                },
-            )
+        onDismissRequest = {
+            // 停在编辑页上直接关闭弹层时，改动也要写入；编辑页留到离场动画结束再清掉。
+            commitBuildingEdit()
+            onDismissRequest()
         },
-        onDismissRequest = onDismissRequest,
         onDismissFinished = {
             draft = currentFilter
             editorDraft = null
             isDraggingBuilding = false
             isResetConfirmVisible = false
         },
+        enableNestedScroll = !isDraggingBuilding,
     ) {
-        Column(
+        val filterListState = rememberLazyListState()
+        AnimatedContent(
+            targetState = editorDraft,
             modifier = Modifier
-                .sheetContentMaxHeight()
                 .fillMaxWidth()
+                .sheetContentMaxHeight()
                 .navigationBarsPadding()
                 .padding(bottom = ClassroomBrowserDefaults.SheetBottomSpacing),
-        ) {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f, fill = false)
-                    .scrollEndHaptic()
-                    .overScrollVertical(),
-                overscrollEffect = null,
-            ) {
+            contentKey = { it != null },
+            transitionSpec = { pageSlide(isForward = targetState != null) },
+        ) { shownEditor ->
+            if (shownEditor == null) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f, fill = false)
+                            .scrollEndHaptic()
+                            .overScrollVertical(),
+                        state = filterListState,
+                        overscrollEffect = null,
+                    ) {
                         item(key = "only-available") {
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
@@ -289,10 +303,38 @@ internal fun ClassroomFilterSheet(
 
                         if (resolvedBuildings.visible.isNotEmpty() || resolvedBuildings.hidden.isNotEmpty()) {
                             item(key = "buildings") {
-                                FilterSectionCard(titleRes = Res.string.classrooms_filter_building) {
+                                FilterSectionCard(
+                                    titleRes = Res.string.classrooms_filter_building,
+                                    titleActions = {
+                                        if (buildingLayout != ClassroomBuildingLayout()) {
+                                            SectionTitleAction(
+                                                text = stringResource(Res.string.classrooms_building_reset),
+                                                onClickLabel = stringResource(
+                                                    Res.string.classrooms_building_reset_selection,
+                                                ),
+                                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                                fontWeight = FontWeight.Medium,
+                                                onClick = { isResetConfirmVisible = true },
+                                            )
+                                        }
+                                        SectionTitleAction(
+                                            text = stringResource(Res.string.classrooms_building_edit_order),
+                                            color = MiuixTheme.colorScheme.primary,
+                                            fontWeight = FontWeight.SemiBold,
+                                            leadingIcon = vectorResource(Res.drawable.ic_lucide_arrow_up_down),
+                                            onClick = {
+                                                editorDraft = ClassroomBuildingEditorDraft.create(
+                                                    catalog,
+                                                    draft.campusId,
+                                                    buildingLayout,
+                                                )
+                                            },
+                                        )
+                                    },
+                                ) {
                                     if (resolvedBuildings.visible.isEmpty()) {
                                         Text(
-                                            text = stringResource(Res.string.classrooms_empty_all_buildings_hidden),
+                                            text = stringResource(Res.string.classrooms_filter_buildings_all_hidden),
                                             style = MiuixTheme.textStyles.footnote1,
                                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                         )
@@ -424,52 +466,18 @@ internal fun ClassroomFilterSheet(
                             colors = ButtonDefaults.textButtonColorsPrimary(),
                         )
                     }
-        }
-    }
-
-    val shownEditor = rememberShownContent(editorDraft)
-    val displayedEditor = shownEditor.value
-    if (displayedEditor != null) {
-        OverlayBottomSheet(
-            show = show && editorDraft != null,
-            title = stringResource(Res.string.classrooms_building_editor_title),
-            startAction = {
-                SheetActionButton(
-                    icon = MiuixIcons.Back,
-                    contentDescription = stringResource(Res.string.dialog_cancel),
-                    onClick = cancelBuildingEdit,
+                }
+            } else {
+                ClassroomBuildingEditorContent(
+                    draft = shownEditor,
+                    catalog = catalog,
+                    campusId = draft.campusId,
+                    onMoveVisible = { from, to -> editorDraft = editorDraft?.moveVisible(from, to) },
+                    onHideBuilding = { buildingId -> editorDraft = editorDraft?.hide(buildingId) },
+                    onRestoreBuilding = { buildingId -> editorDraft = editorDraft?.restore(buildingId) },
+                    onDraggingChange = { dragging -> isDraggingBuilding = dragging },
                 )
-            },
-            onDismissRequest = cancelBuildingEdit,
-            onDismissFinished = {
-                isDraggingBuilding = false
-                shownEditor.release()
-            },
-            enableNestedScroll = !isDraggingBuilding,
-        ) {
-            ClassroomBuildingEditorContent(
-                draft = displayedEditor,
-                catalog = catalog,
-                campusId = draft.campusId,
-                onMoveVisible = { from, to ->
-                    editorDraft = editorDraft?.moveVisible(from, to)
-                },
-                onHideBuilding = { buildingId ->
-                    editorDraft = editorDraft?.hide(buildingId)
-                },
-                onRestoreBuilding = { buildingId ->
-                    editorDraft = editorDraft?.restore(buildingId)
-                },
-                onDraggingChange = { dragging ->
-                    isDraggingBuilding = dragging
-                },
-                onCancel = cancelBuildingEdit,
-                onSave = saveBuildingEdit,
-                modifier = Modifier
-                    .sheetContentMaxHeight()
-                    .navigationBarsPadding()
-                    .padding(bottom = ClassroomBrowserDefaults.SheetBottomSpacing),
-            )
+            }
         }
     }
 
@@ -487,43 +495,32 @@ internal fun ClassroomFilterSheet(
 }
 
 @Composable
-private fun ClassroomFilterMoreMenu(
-    onEditBuildings: () -> Unit,
-    onResetBuildings: () -> Unit,
-) {
-    val actions = remember { ClassroomFilterMenuAction.entries }
-    OverlayIconDropdownMenu(
-        entry = DropdownEntry(
-            items = actions.map { action ->
-                DropdownItem(
-                    text = stringResource(action.labelRes),
-                    onClick = when (action) {
-                        ClassroomFilterMenuAction.EditBuildings -> onEditBuildings
-                        ClassroomFilterMenuAction.ResetBuildings -> onResetBuildings
-                    },
-                )
-            },
-        ),
-    ) {
-        Icon(
-            imageVector = vectorResource(Res.drawable.ic_more_horizontal),
-            contentDescription = stringResource(Res.string.classrooms_filter_more_actions),
-            tint = MiuixTheme.colorScheme.onBackground,
-        )
-    }
-}
-
-@Composable
 private fun FilterSectionCard(
     titleRes: StringResource,
+    titleActions: @Composable RowScope.() -> Unit = {},
     content: @Composable () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        SmallTitle(
-            text = stringResource(titleRes),
-            modifier = Modifier.padding(top = ClassroomBrowserDefaults.SheetSectionSpacing),
-            insideMargin = ClassroomBrowserDefaults.SheetTitleMargin,
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = ClassroomBrowserDefaults.SheetSectionSpacing),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SmallTitle(
+                text = stringResource(titleRes),
+                modifier = Modifier.weight(1f),
+                insideMargin = ClassroomBrowserDefaults.SheetTitleMargin,
+            )
+            Row(
+                // 扣掉按钮自身的水平内边距，文字右缘到边缘的距离才和左侧标题一致。
+                modifier = Modifier.padding(
+                    end = ClassroomBrowserDefaults.RowHorizontalPadding - SectionTitleActionPadding.width,
+                ),
+                verticalAlignment = Alignment.CenterVertically,
+                content = titleActions,
+            )
+        }
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer),
@@ -531,6 +528,45 @@ private fun FilterSectionCard(
         ) {
             content()
         }
+    }
+}
+
+private val SectionTitleActionPadding = DpSize(width = 6.dp, height = 8.dp)
+private val SectionTitleActionIconSize = 14.dp
+private val SectionTitleActionIconSpacing = 4.dp
+
+@Composable
+private fun SectionTitleAction(
+    text: String,
+    color: Color,
+    fontWeight: FontWeight,
+    onClick: () -> Unit,
+    leadingIcon: ImageVector? = null,
+    onClickLabel: String? = null,
+) {
+    Row(
+        modifier = Modifier
+            .squircleClip(ClassroomBrowserDefaults.ChipCornerRadius)
+            .clickable(onClickLabel = onClickLabel, role = Role.Button, onClick = onClick)
+            .padding(horizontal = SectionTitleActionPadding.width, vertical = SectionTitleActionPadding.height),
+        horizontalArrangement = Arrangement.spacedBy(SectionTitleActionIconSpacing),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (leadingIcon != null) {
+            Icon(
+                imageVector = leadingIcon,
+                contentDescription = null,
+                modifier = Modifier.size(SectionTitleActionIconSize),
+                tint = color,
+            )
+        }
+        Text(
+            text = text,
+            style = MiuixTheme.textStyles.footnote1,
+            fontWeight = fontWeight,
+            color = color,
+            maxLines = 1,
+        )
     }
 }
 

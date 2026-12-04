@@ -50,24 +50,19 @@ import com.illustar0.teishucan.resources.classrooms_building_editor_hidden_secti
 import com.illustar0.teishucan.resources.classrooms_building_editor_hide
 import com.illustar0.teishucan.resources.classrooms_building_editor_hint
 import com.illustar0.teishucan.resources.classrooms_building_editor_restore
-import com.illustar0.teishucan.resources.classrooms_building_editor_save
 import com.illustar0.teishucan.resources.classrooms_building_editor_visible_empty
 import com.illustar0.teishucan.resources.classrooms_building_editor_visible_section
-import com.illustar0.teishucan.resources.dialog_cancel
 import com.illustar0.teishucan.resources.ic_lucide_grip_vertical
 import com.illustar0.teishucan.resources.ic_lucide_minus
 import com.illustar0.teishucan.resources.ic_lucide_plus
-import com.illustar0.teishucan.ui.theme.ActionButtonSpacing
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -90,8 +85,7 @@ private val EditorEmptyPadding = 16.dp
 /**
  * 教学楼选区编辑内容（类手机控制中心交互）：
  * - 上方「已显示」支持按住右侧手柄拖动排序（含长列表边缘自动滚动）及点按左侧按钮移入已隐藏；
- * - 下方「已隐藏」支持点按恢复显示；
- * - 底部提供「取消」和「保存」按钮。
+ * - 下方「已隐藏」支持点按恢复显示。
  */
 @Composable
 internal fun ClassroomBuildingEditorContent(
@@ -102,8 +96,6 @@ internal fun ClassroomBuildingEditorContent(
     onHideBuilding: (Long) -> Unit,
     onRestoreBuilding: (Long) -> Unit,
     onDraggingChange: (Boolean) -> Unit,
-    onCancel: () -> Unit,
-    onSave: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val buildingsById = remember(catalog) {
@@ -326,25 +318,6 @@ internal fun ClassroomBuildingEditorContent(
                     }
                 }
             }
-        }
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = ClassroomBrowserDefaults.SheetSectionSpacing),
-            horizontalArrangement = Arrangement.spacedBy(ActionButtonSpacing),
-        ) {
-            TextButton(
-                text = stringResource(Res.string.dialog_cancel),
-                onClick = onCancel,
-                modifier = Modifier.weight(1f),
-            )
-            TextButton(
-                text = stringResource(Res.string.classrooms_building_editor_save),
-                onClick = onSave,
-                modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.textButtonColorsPrimary(),
-            )
         }
     }
 }

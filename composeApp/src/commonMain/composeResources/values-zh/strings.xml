@@ -177,9 +177,10 @@
     <string name="classrooms_teachers_more">等 %1$d 位老师</string>
     <string name="classrooms_teachers_collapse">收起</string>
     <string name="classrooms_filter_title">筛选条件</string>
-    <string name="classrooms_filter_more_actions">更多操作</string>
-    <string name="classrooms_building_menu_edit">编辑教学楼选区</string>
-    <string name="classrooms_building_menu_reset">重置教学楼选区</string>
+    <string name="classrooms_filter_buildings_all_hidden">当前校区的教学楼已全部隐藏，点击右上方「编辑排序」恢复显示</string>
+    <string name="classrooms_building_edit_order">编辑排序</string>
+    <string name="classrooms_building_reset">重置</string>
+    <string name="classrooms_building_reset_selection">重置教学楼选区</string>
     <string name="classrooms_building_editor_title">编辑教学楼选区</string>
     <string name="classrooms_building_editor_hint">按住右侧手柄拖动排序，点按左侧按钮隐藏或恢复教学楼</string>
     <string name="classrooms_building_editor_visible_section">已显示</string>
@@ -190,7 +191,6 @@
     <string name="classrooms_building_editor_hide">隐藏</string>
     <string name="classrooms_building_editor_restore">恢复显示</string>
     <string name="classrooms_building_editor_drag_handle">拖动排序</string>
-    <string name="classrooms_building_editor_save">保存</string>
     <string name="classrooms_building_reset_confirm_title">重置教学楼选区？</string>
     <string name="classrooms_building_reset_confirm_summary">将恢复教务目录的默认顺序，显示全部教学楼，并清除当前勾选的楼栋。其他筛选条件将保留。</string>
     <string name="classrooms_building_reset_confirm_action">确认重置</string>

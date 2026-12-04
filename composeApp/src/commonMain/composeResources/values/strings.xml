@@ -182,9 +182,10 @@
     <string name="classrooms_teachers_more">and %1$d in total</string>
     <string name="classrooms_teachers_collapse">Collapse</string>
     <string name="classrooms_filter_title">Filters</string>
-    <string name="classrooms_filter_more_actions">More options</string>
-    <string name="classrooms_building_menu_edit">Edit Building Selection</string>
-    <string name="classrooms_building_menu_reset">Reset Building Selection</string>
+    <string name="classrooms_filter_buildings_all_hidden">All buildings in this campus are hidden. Tap "Edit Order" above to show them again.</string>
+    <string name="classrooms_building_edit_order">Edit Order</string>
+    <string name="classrooms_building_reset">Reset</string>
+    <string name="classrooms_building_reset_selection">Reset Building Selection</string>
     <string name="classrooms_building_editor_title">Edit Building Selection</string>
     <string name="classrooms_building_editor_hint">Drag the handle to reorder, or tap the button to hide or show buildings</string>
     <string name="classrooms_building_editor_visible_section">Shown</string>
@@ -195,7 +196,6 @@
     <string name="classrooms_building_editor_hide">Hide</string>
     <string name="classrooms_building_editor_restore">Show</string>
     <string name="classrooms_building_editor_drag_handle">Drag to reorder</string>
-    <string name="classrooms_building_editor_save">Save</string>
     <string name="classrooms_building_reset_confirm_title">Reset building selection?</string>
     <string name="classrooms_building_reset_confirm_summary">This will restore the default catalog order, show all buildings, and clear selected buildings. Other filters will be kept.</string>
     <string name="classrooms_building_reset_confirm_action">Confirm Reset</string>

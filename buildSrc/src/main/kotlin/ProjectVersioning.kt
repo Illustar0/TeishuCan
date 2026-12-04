@@ -18,7 +18,7 @@ private val VersionOrder = compareBy<List<Int>>({ it[0] }, { it[1] }, { it[2] })
  */
 fun Project.computeProjectVersion(): ProjectVersion {
     val commitCount = runGit("rev-list", "--count", "HEAD").toInt()
-    // 还没有 tag 时 --always 只输出 hash，当作根提交上有个 v0.0.0，补全成与有 tag 时一致的格式。
+    // 尚无匹配的 v* tag 时，--always 仅输出提交哈希（及可选 -dirty），补齐为 v0.0.0-<提交数>-g<hash> 以统一解析。
     val description = runGit("describe", "--tags", "--long", "--dirty", "--always", "--match", "v[0-9]*")
         .let { if (it.startsWith("v")) it else "v0.0.0-$commitCount-g$it" }
     val bumpedTag = runGitCliff("--bumped-version")
@@ -69,7 +69,7 @@ private fun semVerFromGitDescription(description: String, bumpedTag: String): St
     if (distance == "0") {
         return if (isDirty) "$major.$minor.$patch+$buildMetadata" else "$major.$minor.$patch"
     }
-    // tag 之后只有不符合约定式提交的记录时，git-cliff 会原样返回该 tag。
+    // 若 tag 后无触发递增的提交（如仅含被跳过的 chore 或非约定式提交），git-cliff 会原样返回当前 tag，此处保底递增补丁号。
     val next = maxOf(versionOf(bumpedTag), listOf(major, minor, patch + 1), VersionOrder)
     return "${next.joinToString(".")}-dev.$distance+$buildMetadata"
 }

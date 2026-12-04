@@ -211,7 +211,6 @@ class ClassroomDayProjectionTest {
 
     @Test
     fun cachedProjection_allHiddenAndLoadingWithoutCatalog_respectVisibilityRules() {
-        // 目录尚未加载时，不触发「全部隐藏」提示。
         val loadingWithoutCatalog = projectClassroomDayPages(
             DayProjectionContext(
                 selectedDate = today,
@@ -227,7 +226,6 @@ class ClassroomDayProjectionTest {
         assertEquals(ClassroomBrowserStatus.Loading, loadingWithoutCatalog.status)
         assertFalse(loadingWithoutCatalog.isAllBuildingsHidden)
 
-        // 当前校区（主校区）全部隐藏：即使命中缓存，普通列表与搜索均为空，且标记 isAllBuildingsHidden。
         val allHiddenPage = projectClassroomDayPages(
             DayProjectionContext(
                 selectedDate = today,
@@ -249,7 +247,6 @@ class ClassroomDayProjectionTest {
 
     @Test
     fun cachedProjection_restoreSingleBuildingAndSwitchCampus_updatesListAndSearch() {
-        // 恢复主校区中的 10 号楼：缓存结果立即生效，仅出现 10 号楼且满足当前时刻（09:00 空闲）的教室。
         val restoredOnePage = projectClassroomDayPages(
             DayProjectionContext(
                 selectedDate = today,
@@ -272,7 +269,6 @@ class ClassroomDayProjectionTest {
                 .map(ClassroomItem::name),
         )
 
-        // 再次隐藏 10 号楼并切换到仍有可见楼栋的南校区：能正常查询南校区教室。
         val switchedCampusPage = projectClassroomDayPages(
             DayProjectionContext(
                 selectedDate = today,

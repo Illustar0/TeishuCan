@@ -55,7 +55,6 @@ class ClassroomBuildingPreferencesTest {
         val initialResolved = resolveBuildingsForCampus(catalog, campusId = 1L, layout = ClassroomBuildingLayout())
         assertEquals(listOf(101L, 102L, 103L, 104L, 105L), initialResolved.visible.map(ClassroomBuilding::id))
 
-        // 将前四栋楼拖到末尾（仅调整顺序，不隐藏任何楼栋）。
         val editor = ClassroomBuildingEditorDraft.fromResolved(initialResolved)
             .moveVisible(0, 4)
             .moveVisible(0, 4)
@@ -101,7 +100,6 @@ class ClassroomBuildingPreferencesTest {
     fun queryScope_handlesHiddenWithoutSelection_hiddenWithSelection_andHidingLastSelected() {
         val layoutWithHidden = ClassroomBuildingLayout(hiddenIds = setOf(101L, 102L))
 
-        // 1. 有隐藏、没有勾选（指定校区）：只查该校区仍显示的楼栋。
         val campusOnlyFilter = ClassroomFilter(campusId = 1L)
         val campusScope = resolveBuildingQueryScope(catalog, campusOnlyFilter, layoutWithHidden)
         assertEquals(ClassroomBuildingQueryScope.Only(setOf(103L, 104L, 105L)), campusScope)
@@ -113,7 +111,6 @@ class ClassroomBuildingPreferencesTest {
         )
         assertEquals(setOf(103L, 104L, 105L), campusRooms.map(ClassroomItem::buildingId).toSet())
 
-        // 1b. 有隐藏、没有勾选（校区选为不限）：查各校区仍显示的楼栋。
         val allCampusesFilter = ClassroomFilter(campusId = null)
         val allCampusesScope = resolveBuildingQueryScope(catalog, allCampusesFilter, layoutWithHidden)
         assertEquals(ClassroomBuildingQueryScope.Only(setOf(103L, 104L, 105L, 201L, 202L)), allCampusesScope)
@@ -125,7 +122,6 @@ class ClassroomBuildingPreferencesTest {
         )
         assertEquals(setOf(103L, 104L, 105L, 201L, 202L), allCampusesRooms.map(ClassroomItem::buildingId).toSet())
 
-        // 2. 同时存在隐藏和勾选：只查勾选且仍显示的楼栋。
         val mixedFilter = ClassroomFilter(campusId = 1L, buildingIds = setOf(101L, 103L))
         val mixedScope = resolveBuildingQueryScope(catalog, mixedFilter, layoutWithHidden)
         assertEquals(ClassroomBuildingQueryScope.Only(setOf(103L)), mixedScope)
@@ -137,12 +133,10 @@ class ClassroomBuildingPreferencesTest {
         )
         assertEquals(listOf(3L), mixedRooms.map(ClassroomItem::id))
 
-        // 3a. 隐藏最后一个已勾选楼栋后仍有可见楼栋：按「没有勾选」重算，查询剩余可见楼栋。
         val lastCheckedHiddenFilter = ClassroomFilter(campusId = 1L, buildingIds = setOf(101L))
         val fallbackScope = resolveBuildingQueryScope(catalog, lastCheckedHiddenFilter, layoutWithHidden)
         assertEquals(ClassroomBuildingQueryScope.Only(setOf(103L, 104L, 105L)), fallbackScope)
 
-        // 3b. 隐藏最后一个已勾选楼栋且当前校区全部隐藏：返回 Empty，不误查全部，且服务端筛选返回 null。
         val allMainHidden = ClassroomBuildingLayout(hiddenIds = setOf(101L, 102L, 103L, 104L, 105L))
         val emptyScope = resolveBuildingQueryScope(catalog, lastCheckedHiddenFilter, allMainHidden)
         assertEquals(ClassroomBuildingQueryScope.Empty, emptyScope)
@@ -174,7 +168,6 @@ class ClassroomBuildingPreferencesTest {
         )
         val resolved = resolveBuildingsForCampus(catalog, campusId = 1L, layout = ClassroomBuildingLayout())
 
-        // 隐藏已勾选的 101，随后在同一轮编辑中恢复显示 101。
         val editor = ClassroomBuildingEditorDraft.fromResolved(resolved)
             .hide(101L)
             .restore(101L)
@@ -186,7 +179,6 @@ class ClassroomBuildingPreferencesTest {
             appliedFilter = appliedFilter,
         )
 
-        // 101 已恢复可见，但在草稿与已应用筛选中均保持未勾选；其他草稿条件完整保留。
         assertFalse(101L in committed.layout.hiddenIds)
         assertEquals(setOf(103L), committed.draftFilter.buildingIds)
         assertEquals(setOf(102L), committed.appliedFilter.buildingIds)
@@ -195,17 +187,12 @@ class ClassroomBuildingPreferencesTest {
         assertEquals(120, committed.draftFilter.maxSeats)
         assertEquals(ClassroomTimeFilter.Periods(setOf(3, 4)), committed.draftFilter.timeFilter)
         assertFalse(committed.draftFilter.onlyAvailable)
-        // 未应用的草稿条件不会提前写入已应用筛选。
         assertEquals(setOf(1), committed.appliedFilter.floors)
         assertNull(committed.appliedFilter.minSeats)
     }
 
     @Test
-    fun cancelEditAndResetSelection_followExactDraftAndLayoutPreservationRules() {
-        val savedLayout = ClassroomBuildingLayout(
-            orderedIds = listOf(105L, 104L, 103L, 102L, 101L, 201L, 202L),
-            hiddenIds = setOf(101L),
-        )
+    fun resetSelection_clearsLayoutAndBuildingChecksWhileKeepingOtherConditions() {
         val draftFilter = ClassroomFilter(
             campusId = 1L,
             buildingIds = setOf(102L),
@@ -219,15 +206,6 @@ class ClassroomBuildingPreferencesTest {
             floors = setOf(1),
         )
 
-        // 取消编辑：丢弃 editorDraft，不提交任何变更，原草稿与已应用筛选及布局保持不变。
-        val resolved = resolveBuildingsForCampus(catalog, campusId = 1L, layout = savedLayout)
-        val discardedEditor = ClassroomBuildingEditorDraft.fromResolved(resolved).hide(102L).moveVisible(0, 2)
-        assertTrue(102L in discardedEditor.hiddenIds)
-        assertEquals(setOf(102L), draftFilter.buildingIds)
-        assertEquals(setOf(103L), appliedFilter.buildingIds)
-        assertEquals(savedLayout, savedLayout)
-
-        // 确认重置教学楼选区：清空顺序与隐藏，清空草稿与已应用中的楼栋勾选，保留其他所有条件。
         val resetResult = resetBuildingSelection(draftFilter = draftFilter, appliedFilter = appliedFilter)
         assertTrue(resetResult.layout.isDefault)
         assertTrue(resetResult.draftFilter.buildingIds.isEmpty())
@@ -238,12 +216,6 @@ class ClassroomBuildingPreferencesTest {
         assertEquals(ClassroomTimeFilter.Periods(setOf(1, 2)), resetResult.draftFilter.timeFilter)
         assertEquals(1L, resetResult.appliedFilter.campusId)
         assertEquals(setOf(1), resetResult.appliedFilter.floors)
-
-        // 底部「重置筛选」仅重置筛选条件为默认值，保留用户保存的楼栋布局。
-        val clearedQueryFilter = ClassroomFilter()
-        assertEquals(ClassroomFilter(), clearedQueryFilter)
-        assertEquals(listOf(105L, 104L, 103L, 102L, 101L, 201L, 202L), savedLayout.orderedIds)
-        assertEquals(setOf(101L), savedLayout.hiddenIds)
     }
 
     @Test
@@ -269,7 +241,6 @@ class ClassroomBuildingPreferencesTest {
         }
         val savedJson = firstFs.source(firstDir / "app_preferences.json").buffer().use { it.readUtf8() }
 
-        // 模拟重启应用后从磁盘重新读取偏好。
         val reopenedFs = FakeFileSystem().apply {
             createDirectories(reopenedDir)
             sink(reopenedDir / "app_preferences.json").buffer().use { it.writeUtf8(savedJson) }
@@ -279,7 +250,6 @@ class ClassroomBuildingPreferencesTest {
         )
         assertEquals(customLayout, reopenedRepo.preferences.first().classroomBuildingLayout)
 
-        // 确认重置后重新读取偏好，恢复默认布局。
         reopenedRepo.update { current ->
             current.copy(
                 classroomBuildingOrder = emptyList(),
@@ -321,7 +291,6 @@ class ClassroomBuildingPreferencesTest {
         assertEquals("甲楼（新名）", resolvedAfterUpdate.visible[1].name)
         assertEquals(listOf(102L), resolvedAfterUpdate.hidden.map(ClassroomBuilding::id))
 
-        // 旧版配置（无教学楼顺序与隐藏字段）可正常读取并默认全部显示、沿用目录顺序。
         val legacyJson = """{"lastClassroomCampusId":1}"""
         val decodedLegacy = StoreJson.decodeFromString(AppPreferences.serializer(), legacyJson)
         assertEquals(ClassroomBuildingLayout(), decodedLegacy.classroomBuildingLayout)

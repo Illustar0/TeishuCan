@@ -2,6 +2,10 @@ package com.illustar0.teishucan.ui.classrooms
 
 import com.illustar0.teishucan.data.classroomRequestKey
 import com.illustar0.teishucan.domain.ClassroomActivityKind
+import com.illustar0.teishucan.domain.ClassroomBuilding
+import com.illustar0.teishucan.domain.ClassroomBuildingLayout
+import com.illustar0.teishucan.domain.ClassroomCampus
+import com.illustar0.teishucan.domain.ClassroomCatalogData
 import com.illustar0.teishucan.domain.ClassroomDaySnapshot
 import com.illustar0.teishucan.domain.ClassroomFilter
 import com.illustar0.teishucan.domain.ClassroomItem
@@ -9,6 +13,7 @@ import com.illustar0.teishucan.domain.ClassroomLoadProgress
 import com.illustar0.teishucan.domain.ClassroomOccupation
 import com.illustar0.teishucan.domain.ClassroomTimeFilter
 import com.illustar0.teishucan.domain.DefaultScheduleUnits
+import com.illustar0.teishucan.domain.searchClassroomsByBuilding
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -161,5 +166,120 @@ class ClassroomDayProjectionTest {
 
         assertEquals(ClassroomBrowserStatus.Failed, failedPages.getValue(tomorrow).status)
         assertEquals(ClassroomBrowserStatus.Ready, failedPages.getValue(today).status)
+    }
+
+    private val projectionCatalog = ClassroomCatalogData(
+        campuses = listOf(
+            ClassroomCampus(id = 1L, name = "主校区"),
+            ClassroomCampus(id = 2L, name = "南校区"),
+        ),
+        buildings = listOf(
+            ClassroomBuilding(id = 10L, name = "南核心教学楼", campusId = 1L),
+            ClassroomBuilding(id = 11L, name = "北核心教学楼", campusId = 1L),
+            ClassroomBuilding(id = 20L, name = "南区2号楼", campusId = 2L),
+        ),
+    )
+
+    private val cachedMultiBuildingSnapshot by lazy {
+        val northFreeRoom = ClassroomItem(
+            id = 3,
+            code = "B1-201",
+            name = "北核心201",
+            buildingId = 11,
+            buildingName = "北核心教学楼",
+            campusId = 1,
+            campusName = "主校区",
+        )
+        val southCampusRoom = ClassroomItem(
+            id = 4,
+            code = "S2-301",
+            name = "南区2_301",
+            buildingId = 20,
+            buildingName = "南区2号楼",
+            campusId = 2,
+            campusName = "南校区",
+        )
+        ClassroomDaySnapshot(
+            date = today,
+            fetchedAt = fetchedAt,
+            items = listOf(morningBusyRoom, allDayFreeRoom, northFreeRoom, southCampusRoom),
+        )
+    }
+
+    @Test
+    fun cachedProjection_allHiddenAndLoadingWithoutCatalog_respectVisibilityRules() {
+        val loadingWithoutCatalog = projectClassroomDayPages(
+            DayProjectionContext(
+                selectedDate = today,
+                today = today,
+                currentTime = LocalTime(9, 0),
+                rawFilter = ClassroomFilter(campusId = 1L),
+                units = DefaultScheduleUnits,
+                activeLoads = emptyMap(),
+                catalog = null,
+                buildingLayout = ClassroomBuildingLayout(hiddenIds = setOf(10L, 11L)),
+            ),
+        ) { _, _ -> null }.getValue(today)
+        assertEquals(ClassroomBrowserStatus.Loading, loadingWithoutCatalog.status)
+        assertFalse(loadingWithoutCatalog.isAllBuildingsHidden)
+
+        val allHiddenPage = projectClassroomDayPages(
+            DayProjectionContext(
+                selectedDate = today,
+                today = today,
+                currentTime = LocalTime(9, 0),
+                rawFilter = ClassroomFilter(campusId = 1L, timeFilter = ClassroomTimeFilter.Now),
+                units = DefaultScheduleUnits,
+                activeLoads = emptyMap(),
+                catalog = projectionCatalog,
+                buildingLayout = ClassroomBuildingLayout(hiddenIds = setOf(10L, 11L)),
+            ),
+        ) { _, _ -> cachedMultiBuildingSnapshot }.getValue(today)
+        assertEquals(ClassroomBrowserStatus.Empty, allHiddenPage.status)
+        assertTrue(allHiddenPage.isAllBuildingsHidden)
+        assertTrue(allHiddenPage.filteredRooms.isEmpty())
+        assertTrue(allHiddenPage.groups.isEmpty())
+        assertTrue(searchClassroomsByBuilding(allHiddenPage.filteredRooms, "核心").isEmpty())
+    }
+
+    @Test
+    fun cachedProjection_restoreSingleBuildingAndSwitchCampus_updatesListAndSearch() {
+        val restoredOnePage = projectClassroomDayPages(
+            DayProjectionContext(
+                selectedDate = today,
+                today = today,
+                currentTime = LocalTime(9, 0),
+                rawFilter = ClassroomFilter(campusId = 1L, timeFilter = ClassroomTimeFilter.Now),
+                units = DefaultScheduleUnits,
+                activeLoads = emptyMap(),
+                catalog = projectionCatalog,
+                buildingLayout = ClassroomBuildingLayout(hiddenIds = setOf(11L)),
+            ),
+        ) { _, _ -> cachedMultiBuildingSnapshot }.getValue(today)
+        assertEquals(ClassroomBrowserStatus.Ready, restoredOnePage.status)
+        assertFalse(restoredOnePage.isAllBuildingsHidden)
+        assertEquals(listOf("南核心102"), restoredOnePage.filteredRooms.map(ClassroomItem::name))
+        assertEquals(
+            listOf("南核心102"),
+            searchClassroomsByBuilding(restoredOnePage.filteredRooms, "核心")
+                .flatMap { it.rooms }
+                .map(ClassroomItem::name),
+        )
+
+        val switchedCampusPage = projectClassroomDayPages(
+            DayProjectionContext(
+                selectedDate = today,
+                today = today,
+                currentTime = LocalTime(9, 0),
+                rawFilter = ClassroomFilter(campusId = 2L, timeFilter = ClassroomTimeFilter.Now),
+                units = DefaultScheduleUnits,
+                activeLoads = emptyMap(),
+                catalog = projectionCatalog,
+                buildingLayout = ClassroomBuildingLayout(hiddenIds = setOf(10L, 11L)),
+            ),
+        ) { _, _ -> cachedMultiBuildingSnapshot }.getValue(today)
+        assertEquals(ClassroomBrowserStatus.Ready, switchedCampusPage.status)
+        assertFalse(switchedCampusPage.isAllBuildingsHidden)
+        assertEquals(listOf("南区2_301"), switchedCampusPage.filteredRooms.map(ClassroomItem::name))
     }
 }

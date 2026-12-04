@@ -28,8 +28,21 @@ data class AppPreferences(
     val isDiagnosticsEnabled: Boolean = true,
     val isFileLoggingEnabled: Boolean = false,
     val lastClassroomCampusId: Long? = null,
+    val classroomBuildingOrder: List<Long> = emptyList(),
+    val hiddenClassroomBuildingIds: Set<Long> = emptySet(),
     val isAutoUpdateCheckEnabled: Boolean = true,
     val isUpdateBadgeEnabled: Boolean = true,
     val githubUpdateChannel: GithubUpdateChannel = GithubUpdateChannel.Official,
     val customGithubProxyUrl: String = "",
+)
+
+val AppPreferences.classroomBuildingLayout: ClassroomBuildingLayout
+    get() = ClassroomBuildingLayout(
+        orderedIds = classroomBuildingOrder,
+        hiddenIds = hiddenClassroomBuildingIds,
+    )
+
+fun AppPreferences.withClassroomBuildingLayout(layout: ClassroomBuildingLayout): AppPreferences = copy(
+    classroomBuildingOrder = layout.orderedIds,
+    hiddenClassroomBuildingIds = layout.hiddenIds,
 )

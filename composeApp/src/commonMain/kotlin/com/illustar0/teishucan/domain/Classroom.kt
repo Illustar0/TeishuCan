@@ -233,23 +233,55 @@ fun sortClassrooms(items: List<ClassroomItem>): List<ClassroomItem> {
         .map(SortedClassroomEntry::item)
 }
 
-/** 按校区、教学楼与空闲条件筛选 [items]；输入已排好序时传 [isPreSorted] 跳过重复排序。 */
+/** 判断教室是否空闲时要用的当前时间和作息表。 */
+data class ClassroomAvailabilityContext(
+    val currentTime: LocalTime,
+    val isToday: Boolean,
+    val units: List<ScheduleUnit> = DefaultScheduleUnits,
+)
+
+/** 筛选教室时允许出现的楼栋，以及楼栋的显示顺序。 */
+data class ClassroomBuildingProjection(
+    val scope: ClassroomBuildingQueryScope = ClassroomBuildingQueryScope.Unrestricted,
+    val orderedIds: List<Long> = emptyList(),
+) {
+    companion object {
+        fun fromFilter(filter: ClassroomFilter): ClassroomBuildingProjection = ClassroomBuildingProjection(
+            scope = if (filter.buildingIds.isEmpty()) {
+                ClassroomBuildingQueryScope.Unrestricted
+            } else {
+                ClassroomBuildingQueryScope.Only(filter.buildingIds)
+            },
+        )
+    }
+}
+
+/**
+ * 按校区、楼栋和空闲条件筛选 [items]，结果按用户设定的楼栋顺序排列；
+ * 输入已排好序时传 [isPreSorted] 跳过重复排序。
+ */
 fun filterClassrooms(
     items: List<ClassroomItem>,
     filter: ClassroomFilter,
-    currentTime: LocalTime,
-    isToday: Boolean,
-    units: List<ScheduleUnit> = DefaultScheduleUnits,
+    availability: ClassroomAvailabilityContext,
+    buildingProjection: ClassroomBuildingProjection = ClassroomBuildingProjection.fromFilter(filter),
     isPreSorted: Boolean = false,
 ): List<ClassroomItem> {
+    if (buildingProjection.scope == ClassroomBuildingQueryScope.Empty) return emptyList()
     val matched = items.filter { item ->
         val matchesLocation = (filter.campusId == null || item.campusId == filter.campusId) &&
-            (filter.buildingIds.isEmpty() || item.buildingId in filter.buildingIds)
+            buildingProjection.scope.matches(item.buildingId)
         val matchesAvailability = !filter.onlyAvailable ||
-            item.matchesAvailability(filter.timeFilter, currentTime, isToday, units)
+            item.matchesAvailability(
+                timeFilter = filter.timeFilter,
+                currentTime = availability.currentTime,
+                isToday = availability.isToday,
+                units = availability.units,
+            )
         matchesLocation && matchesAvailability
     }
-    return if (isPreSorted) matched else sortClassrooms(matched)
+    val naturallySorted = if (isPreSorted) matched else sortClassrooms(matched)
+    return naturallySorted.sortedByIdOrder(buildingProjection.orderedIds, ClassroomItem::buildingId)
 }
 
 fun searchClassroomsByBuilding(

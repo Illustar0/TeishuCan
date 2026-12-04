@@ -148,7 +148,7 @@ fun ServicesPage(
             ),
             overscrollEffect = null,
         ) {
-            items(ServiceGroups, key = { it.titleRes }) { group ->
+            items(ServiceGroups, key = { it.titleRes.key }) { group ->
                 ServiceGroupSection(
                     group = group,
                     openingService = openingService,

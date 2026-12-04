@@ -100,8 +100,7 @@ class ClassroomFilterTest {
                 timeFilter = ClassroomTimeFilter.Periods(setOf(1, 2)),
                 onlyAvailable = true,
             ),
-            currentTime = LocalTime(8, 30),
-            isToday = true,
+            availability = ClassroomAvailabilityContext(currentTime = LocalTime(8, 30), isToday = true),
         )
 
         assertEquals(listOf("南核心201", "南核心1002"), morningFree.map(ClassroomItem::name))
@@ -120,8 +119,7 @@ class ClassroomFilterTest {
         val freeAtNine = filterClassrooms(
             items = all,
             filter = ClassroomFilter(timeFilter = ClassroomTimeFilter.Now, onlyAvailable = true),
-            currentTime = LocalTime(9, 0),
-            isToday = true,
+            availability = ClassroomAvailabilityContext(currentTime = LocalTime(9, 0), isToday = true),
         )
         assertEquals(listOf("南核心201", "南核心1002"), freeAtNine.map(ClassroomItem::name))
 
@@ -166,8 +164,7 @@ class ClassroomFilterTest {
         val filtered = filterClassrooms(
             items = listOf(allDayFree, southCampusRoom, afternoonOccupied),
             filter = ClassroomFilter(onlyAvailable = false),
-            currentTime = LocalTime(10, 0),
-            isToday = true,
+            availability = ClassroomAvailabilityContext(currentTime = LocalTime(10, 0), isToday = true),
         )
 
         val groups = groupClassroomsByBuilding(filtered)
@@ -323,9 +320,11 @@ class ClassroomFilterTest {
                 timeFilter = ClassroomTimeFilter.Periods(setOf(3)),
                 onlyAvailable = true,
             ),
-            currentTime = LocalTime(10, 0),
-            isToday = true,
-            units = gappedUnits,
+            availability = ClassroomAvailabilityContext(
+                currentTime = LocalTime(10, 0),
+                isToday = true,
+                units = gappedUnits,
+            ),
         )
         assertEquals(listOf("南核心1002"), availableAtMorningExtra.map(ClassroomItem::name))
     }

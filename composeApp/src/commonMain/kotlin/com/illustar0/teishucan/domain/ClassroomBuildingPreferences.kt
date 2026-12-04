@@ -105,7 +105,7 @@ fun resolveBuildingQueryScope(
 /**
  * 把一轮编辑合并回全局布局，只改动 [campusId] 范围内的楼栋（null 表示全部校区）。
  *
- * 没有拖动排序时只更新隐藏状态，已保存的顺序原样保留。
+ * 没有拖动排序时只更新隐藏状态，已保存的顺序原样保留。目录里已经没有的楼栋会从顺序和隐藏列表中一并删除。
  */
 fun mergeEditedBuildingLayout(
     existingLayout: ClassroomBuildingLayout,
@@ -117,9 +117,16 @@ fun mergeEditedBuildingLayout(
     val scopedBuildings = catalog.buildingsInCampus(campusId)
     if (scopedBuildings.isEmpty()) return existingLayout
 
+    val catalogIdSet = allBuildings.mapTo(HashSet(allBuildings.size), ClassroomBuilding::id)
     val scopeIdSet = scopedBuildings.mapTo(HashSet(scopedBuildings.size), ClassroomBuilding::id)
-    val nextHiddenIds = (existingLayout.hiddenIds - scopeIdSet) + editorDraft.hiddenIds.intersect(scopeIdSet)
-    if (!editorDraft.hasReordered) return existingLayout.copy(hiddenIds = nextHiddenIds)
+    val keptHiddenIds = existingLayout.hiddenIds.filterTo(HashSet()) { it in catalogIdSet && it !in scopeIdSet }
+    val nextHiddenIds = keptHiddenIds + editorDraft.hiddenIds.intersect(scopeIdSet)
+    if (!editorDraft.hasReordered) {
+        return ClassroomBuildingLayout(
+            orderedIds = existingLayout.orderedIds.filter { it in catalogIdSet },
+            hiddenIds = nextHiddenIds,
+        )
+    }
 
     val editedIds = editorDraft.orderedIds.filter { it in scopeIdSet }
     val editedIdSet = editedIds.toHashSet()

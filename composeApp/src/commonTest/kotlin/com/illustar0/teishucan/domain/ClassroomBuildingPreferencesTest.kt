@@ -219,6 +219,25 @@ class ClassroomBuildingPreferencesTest {
     }
 
     @Test
+    fun save_dropsBuildingsMissingFromCatalog() {
+        val savedLayout = ClassroomBuildingLayout(
+            orderedIds = listOf(999L, 103L, 101L, 102L, 104L, 105L, 201L, 202L),
+            hiddenIds = setOf(998L, 201L),
+        )
+        val editor = ClassroomBuildingEditorDraft.create(catalog, campusId = 1L, layout = savedLayout).hide(102L)
+
+        val merged = mergeEditedBuildingLayout(savedLayout, catalog, 1L, editor)
+
+        assertEquals(
+            ClassroomBuildingLayout(
+                orderedIds = listOf(103L, 101L, 102L, 104L, 105L, 201L, 202L),
+                hiddenIds = setOf(201L, 102L),
+            ),
+            merged,
+        )
+    }
+
+    @Test
     fun restoreAfterDragging_returnsBuildingToItsSlot() {
         val layout = ClassroomBuildingLayout(hiddenIds = setOf(102L))
         val editor = ClassroomBuildingEditorDraft.create(catalog, campusId = 1L, layout = layout)

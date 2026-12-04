@@ -31,6 +31,9 @@ import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.platform.PlatformCapabilities
 import com.illustar0.teishucan.platform.plainTextClipEntry
@@ -160,6 +163,23 @@ fun SheetActionButton(
             },
         )
     }
+}
+
+/**
+ * [enabled] 时让返回手势执行 [onBack]，回到弹层的上一页，不关闭整个弹层。[onBack] 应与左上角返回按钮一致。
+ *
+ * Miuix 弹层自带的返回处理器只看弹层是否显示，手势一完成就关闭整个弹层。在弹层内容里调用本函数，
+ * 它组合得比弹层的处理器晚，启用时先拿到手势；停用时手势交还弹层，照常关闭。
+ * 要无条件调用，只用 [enabled] 控制开关：放进条件分支会改变组合顺序，手势可能换给别的处理器。
+ * [enabled] 要包含弹层的 show：离场动画期间内容仍在组合中，不停用就会截走本该交给底下页面的返回手势。
+ */
+@Composable
+fun SheetPageBackHandler(enabled: Boolean, onBack: () -> Unit) {
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = enabled,
+        onBackCompleted = onBack,
+    )
 }
 
 @Composable

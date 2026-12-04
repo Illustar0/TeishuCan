@@ -86,6 +86,7 @@ import com.illustar0.teishucan.resources.ic_lucide_arrow_up_down
 import com.illustar0.teishucan.resources.navigate_back
 import com.illustar0.teishucan.ui.component.DestructiveConfirmDialog
 import com.illustar0.teishucan.ui.component.SheetActionButton
+import com.illustar0.teishucan.ui.component.SheetPageBackHandler
 import com.illustar0.teishucan.ui.component.pageSlide
 import com.illustar0.teishucan.ui.component.positiveIntInput
 import com.illustar0.teishucan.ui.component.rememberShownContent
@@ -229,6 +230,7 @@ internal fun ClassroomFilterSheet(
         },
         enableNestedScroll = !isDraggingBuilding,
     ) {
+        SheetPageBackHandler(enabled = show && isEditingBuildings, onBack = closeBuildingEditor)
         val filterListState = rememberLazyListState()
         AnimatedContent(
             targetState = editorDraft,

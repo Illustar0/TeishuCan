@@ -205,7 +205,7 @@ class AppUpdateRepository internal constructor(
             throw cause
         } catch (_: Exception) {
             // 自动检查失败不打扰用户，保留上次已知结果并在下次进入前台时重试。
-            cleanupPartFiles()
+            deleteIdleCachedFiles { it.endsWith(PartFileSuffix) }
         }
     }
 
@@ -343,33 +343,29 @@ class AppUpdateRepository internal constructor(
         }
     }
 
-    private suspend fun cleanupObsoleteFiles(keepVersion: String?) = withContext(ioDispatcher) {
-        val isDownloading = downloadLock.withLock { downloadJob?.isActive == true }
-        if (isDownloading || fileSystem.metadataOrNull(updatesDir)?.isDirectory != true) return@withContext
+    /** 删掉下载残片和 [keepVersion] 以外的安装包；删掉了别的版本时，它的下载状态随之作废。 */
+    private suspend fun cleanupObsoleteFiles(keepVersion: String?) {
         val keepFileName = keepVersion?.let(::safeApkFileName)
-        fileSystem.listOrNull(updatesDir)?.forEach { path ->
-            val shouldDelete = path.name.endsWith(PartFileSuffix) ||
-                (path.name.endsWith(ApkFileSuffix) && path.name != keepFileName)
-            if (shouldDelete) {
-                fileSystem.delete(path, mustExist = false)
-                log.i { "Deleted obsolete cached update file ${path.name}" }
-                if (mutableDownload.value?.version != keepVersion) {
-                    mutableDownload.value = null
-                }
-            }
+        val hasDeleted = deleteIdleCachedFiles { name ->
+            name.endsWith(PartFileSuffix) || (name.endsWith(ApkFileSuffix) && name != keepFileName)
+        }
+        if (hasDeleted && mutableDownload.value?.version != keepVersion) {
+            mutableDownload.value = null
         }
     }
 
-    private suspend fun cleanupPartFiles() = withContext(ioDispatcher) {
-        val isDownloading = downloadLock.withLock { downloadJob?.isActive == true }
-        if (isDownloading || fileSystem.metadataOrNull(updatesDir)?.isDirectory != true) return@withContext
-        fileSystem.listOrNull(updatesDir)?.forEach { path ->
-            if (path.name.endsWith(PartFileSuffix)) {
+    /** 没有下载进行时，删掉更新缓存目录里名字满足 [shouldDelete] 的文件，返回是否删掉了文件。 */
+    private suspend fun deleteIdleCachedFiles(shouldDelete: (fileName: String) -> Boolean): Boolean =
+        withContext(ioDispatcher) {
+            val isDownloading = downloadLock.withLock { downloadJob?.isActive == true }
+            if (isDownloading || fileSystem.metadataOrNull(updatesDir)?.isDirectory != true) return@withContext false
+            val obsolete = fileSystem.listOrNull(updatesDir).orEmpty().filter { shouldDelete(it.name) }
+            obsolete.forEach { path ->
                 fileSystem.delete(path, mustExist = false)
                 log.i { "Deleted obsolete cached update file ${path.name}" }
             }
+            obsolete.isNotEmpty()
         }
-    }
 
     internal suspend fun downloadApk(
         release: AppRelease,

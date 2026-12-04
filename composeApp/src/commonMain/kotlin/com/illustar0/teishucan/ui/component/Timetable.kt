@@ -59,6 +59,9 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
+private const val PeriodTimeSkeleton = "Hm"
+private const val MaxRailFontScale = 1.25f
+
 /**
  * 周课表网格。
  *
@@ -67,9 +70,6 @@ import top.yukonga.miuix.kmp.utils.PressFeedbackType
  * 部分重叠或错位交叉的课程按节次阶梯错位叠放。用户在 [conflictChoices] 里置顶的课程放在最上层。
  * 表头显示这一周的日期，并在 [today] 落在这一周时突出显示。
  */
-private const val PeriodTimeSkeleton = "Hm"
-private const val MaxRailFontScale = 1.25f
-
 @Composable
 fun Timetable(
     week: TimetableWeek,

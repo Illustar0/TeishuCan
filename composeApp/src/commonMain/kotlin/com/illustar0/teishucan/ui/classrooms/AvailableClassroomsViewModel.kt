@@ -49,6 +49,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -59,6 +60,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -146,12 +148,34 @@ private data class QueryInput(
     val refreshNonce: Long = 0L,
 )
 
-private data class LoadTicket(
-    val key: ClassroomRequestKey,
+/** 一组查询条件对应的加载请求；[filter] 为 null 表示当前范围没有可查询的楼栋，不发请求。 */
+internal data class LoadRequest(
     val date: LocalDate,
-    val filter: ClassroomFilter,
+    val filter: ClassroomFilter?,
     val refreshNonce: Long,
 )
+
+internal data class LoadCommand(
+    val date: LocalDate,
+    val filter: ClassroomFilter,
+    val force: Boolean,
+)
+
+/**
+ * 把依次到来的加载请求转成要提交的加载任务。
+ *
+ * 每个请求都会消费它的 refreshNonce，没有可查询楼栋时也一样，只有比上次更新的 refreshNonce 才强制联网；
+ * 否则之后切换校区或恢复楼栋时，残留的刷新请求会被误当成手动刷新，绕过本地缓存。
+ */
+internal fun Flow<LoadRequest>.toLoadCommands(): Flow<LoadCommand> = flow {
+    var consumedRefreshNonce = 0L
+    distinctUntilChanged().collect { request ->
+        val isManualRefresh = request.refreshNonce > consumedRefreshNonce
+        consumedRefreshNonce = request.refreshNonce
+        val filter = request.filter ?: return@collect
+        emit(LoadCommand(date = request.date, filter = filter, force = isManualRefresh))
+    }
+}
 
 internal sealed interface ActiveLoad {
     val key: ClassroomRequestKey
@@ -392,7 +416,6 @@ class AvailableClassroomsViewModel(
 ) : ViewModel() {
     private val queryInputFlow = MutableStateFlow(QueryInput())
     private val searchQueryFlow = MutableStateFlow("")
-    private var consumedRefreshNonce = 0L
 
     private val buildingLayoutState: StateFlow<ClassroomBuildingLayout> = preferences.preferences
         .map { it.classroomBuildingLayout }
@@ -576,35 +599,24 @@ class AvailableClassroomsViewModel(
         ) { input, layout, catalog ->
             val sanitized = sanitizeRememberedCampus(input.filter, catalog)
             val buildingScope = resolveBuildingQueryScope(catalog, sanitized, layout)
-            val serverFilter = sanitized.forServerQuery(buildingScope)
-            val isManualRefresh = input.refreshNonce > consumedRefreshNonce
-            when {
-                serverFilter == null -> null
-                buildingScope == ClassroomBuildingQueryScope.Empty && !isManualRefresh -> null
-                else -> LoadTicket(
-                    key = classroomRequestKey(input.date, serverFilter),
-                    date = input.date,
-                    filter = serverFilter,
-                    refreshNonce = input.refreshNonce,
-                )
-            }
+            LoadRequest(
+                date = input.date,
+                filter = sanitized.forServerQuery(buildingScope),
+                refreshNonce = input.refreshNonce,
+            )
         }
-            .distinctUntilChanged()
-            .collect { ticket ->
-                if (ticket == null) return@collect
-                val force = ticket.refreshNonce > consumedRefreshNonce
-                consumedRefreshNonce = ticket.refreshNonce
+            .toLoadCommands()
+            .collect { command ->
                 loadCoordinator.enqueue(
                     scope = this,
-                    date = ticket.date,
-                    filter = ticket.filter,
-                    force = force,
+                    date = command.date,
+                    filter = command.filter,
+                    force = command.force,
                 )
             }
     }
 
     private fun forgetSignIn() {
-        consumedRefreshNonce = 0L
         queryInputFlow.value = QueryInput()
         searchQueryFlow.value = ""
         loadCoordinator.clear()
@@ -657,9 +669,8 @@ internal fun projectClassroomDayPages(
         val requestFilter = effectiveFilter.forServerQuery(buildingScope)
         val requestKey = requestFilter?.let { classroomRequestKey(date, it) }
         val matchingLoad = requestKey?.let { context.activeLoads[it] }
-        val daySnapshot = when {
-            buildingScope == ClassroomBuildingQueryScope.Empty || requestFilter == null -> null
-            else -> (matchingLoad as? ActiveLoad.Ready)?.snapshot ?: cachedDayLookup(date, requestFilter)
+        val daySnapshot = requestFilter?.let {
+            (matchingLoad as? ActiveLoad.Ready)?.snapshot ?: cachedDayLookup(date, it)
         }
         val hasDayData = daySnapshot != null || matchingLoad != null || isAllBuildingsHidden
         if (!isSelected && !hasDayData) continue

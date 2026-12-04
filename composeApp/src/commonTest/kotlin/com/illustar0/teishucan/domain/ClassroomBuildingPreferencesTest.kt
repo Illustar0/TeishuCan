@@ -140,6 +140,7 @@ class ClassroomBuildingPreferencesTest {
         val emptyScope = resolveBuildingQueryScope(catalog, lastCheckedHiddenFilter, allMainHidden)
         assertEquals(ClassroomBuildingQueryScope.Empty, emptyScope)
         assertNull(lastCheckedHiddenFilter.copy(floors = setOf(2)).forServerQuery(emptyScope))
+        assertNull(lastCheckedHiddenFilter.forServerQuery(emptyScope))
         val emptyRooms = filterClassrooms(
             items = rooms,
             filter = lastCheckedHiddenFilter,

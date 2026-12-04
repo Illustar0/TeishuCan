@@ -145,11 +145,14 @@ fun mergeEditedBuildingLayout(
 }
 
 /**
- * 为服务端属性筛选（教室类型、楼层、座位数）解析实际发往教务接口的筛选条件；
- * 返回 null 表示当前范围可查询楼栋为零，不应向接口发空楼栋查询。
+ * 解析实际发往教务接口的筛选条件：没有服务端属性筛选（教室类型、楼层、座位数）时查询当日全部教室。
+ *
+ * 返回 null 表示当前范围可查询楼栋为零，不发请求。
  */
 fun ClassroomFilter.forServerQuery(buildingScope: ClassroomBuildingQueryScope): ClassroomFilter? {
-    if (!hasServerAttributes) return ClassroomFilter()
+    if (!hasServerAttributes) {
+        return ClassroomFilter().takeUnless { buildingScope == ClassroomBuildingQueryScope.Empty }
+    }
     return when (buildingScope) {
         ClassroomBuildingQueryScope.Unrestricted,
         is ClassroomBuildingQueryScope.Exclude,

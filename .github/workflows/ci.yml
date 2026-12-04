@@ -76,16 +76,15 @@ jobs:
             ~/Library/Caches/org.swift.swiftpm/artifacts
           key: ${{ steps.swiftpm-cache.outputs.cache-primary-key }}
 
-      # 不签名构建真机版本：顺带验证 Kotlin 框架、SwiftPM 引入的 Firebase 与 Swift 宿主能一起链接。
-      # 版本号由 iosApp 的 Stamp Bundle Version 阶段在构建中写入，main 的构建直接打包成 IPA。
+      # 免签名构建真机 Release 包以验证 Kotlin 框架、Firebase 与 Swift 宿主的完整链接；
+      # 版本号由 Xcode 的 Stamp Bundle Version 阶段写入产物，main 分支构建结果供下一步直接打成 IPA。
       - name: Build iosApp
         run: >-
           xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Release
           -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/DerivedData"
           CODE_SIGNING_ALLOWED=NO build
 
-      # 与 APK 一样只上传 main 的构建。仓库没有 Apple 签名证书，IPA 不签名，由用户用侧载工具自行签名。
-      # 文件名沿用 APK 的 TeishuCan-<versionName> 格式。
+      # 仓库未配置 Apple 签名证书，构建未签名 IPA 供用户自签侧载。
       - name: Package IPA
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
@@ -94,7 +93,6 @@ jobs:
           cp -R "$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos/TeishuCan.app" "$RUNNER_TEMP/ipa/Payload/"
           (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/dist/TeishuCan-$version-unsigned.ipa" Payload)
 
-      # 不套 zip，下载到的直接就是 IPA。
       - uses: actions/upload-artifact@v7
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         with:

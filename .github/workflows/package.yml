@@ -81,8 +81,8 @@ jobs:
             exit 1
           fi
 
-      # 每个 APK 单独上传且不套 zip，用户只下载自己架构的那个，下载到的直接就是 APK。
-      # archive 为 false 时一次只能传一个文件，所以每个 ABI 一个步骤，列表要与 androidApp/build.gradle.kts 的 splits.abi 保持一致。
+      # archive: false 使产物免解压直接下载，但单步仅限上传单个文件；
+      # 故按 ABI 拆分上传步骤，列表须与 androidApp/build.gradle.kts 的 splits.abi 保持一致。
       - uses: actions/upload-artifact@v7
         with:
           path: dist/*-arm64-v8a.apk

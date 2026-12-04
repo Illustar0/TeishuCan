@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# 把 Gradle 产出的 release APK 复制到 $1，按 TeishuCan-<versionName>-<abi>.apk 命名，
-# 并把 versionName 写入 GitHub Actions 的 step 输出 version。
+# 校验 release APK 已签名，按 TeishuCan-<versionName>-<abi>.apk 复制到 $1，
+# 并将 version 与 version-code 写入 GitHub Actions 步骤输出。
 set -euo pipefail
 
 output_dir="$1"

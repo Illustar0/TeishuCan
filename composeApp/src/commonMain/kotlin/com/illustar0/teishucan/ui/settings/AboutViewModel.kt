@@ -10,8 +10,7 @@ import com.illustar0.teishucan.data.AppUpdateRepository
 import com.illustar0.teishucan.data.LogExportException
 import com.illustar0.teishucan.data.UpdateCheckException
 import com.illustar0.teishucan.data.UpdateRateLimitedException
-import com.illustar0.teishucan.domain.AppRelease
-import com.illustar0.teishucan.domain.UpdateDownload
+import com.illustar0.teishucan.domain.UpdateOffer
 import com.illustar0.teishucan.platform.DocumentExporter
 import com.illustar0.teishucan.platform.InvalidUpdateApkException
 import com.illustar0.teishucan.platform.UpdateInstallException
@@ -44,14 +43,13 @@ enum class AboutNotice {
 @Immutable
 data class AboutUpdateUiState(
     val isChecking: Boolean = false,
-    val availableRelease: AppRelease? = null,
+    val offer: UpdateOffer? = null,
     val isDialogVisible: Boolean = false,
-    val download: UpdateDownload? = null,
     val isExportingLogs: Boolean = false,
     val isSelfInstallSupported: Boolean = false,
 ) {
-    val dialogRelease: AppRelease?
-        get() = availableRelease.takeIf { isDialogVisible }
+    val dialogOffer: UpdateOffer?
+        get() = offer.takeIf { isDialogVisible }
 }
 
 @Inject
@@ -70,17 +68,14 @@ class AboutViewModel(
     val notices: Flow<AboutNotice> = noticeChannel.receiveAsFlow()
 
     val state: StateFlow<AboutUpdateUiState> = combine(
-        updates.isChecking,
-        updates.availableRelease,
+        updates.state,
         isDialogVisible,
-        updates.downloadState,
         isExportingLogs,
-    ) { checking, release, dialogVisible, download, exportingLogs ->
+    ) { update, dialogVisible, exportingLogs ->
         AboutUpdateUiState(
-            isChecking = checking,
-            availableRelease = release,
-            isDialogVisible = dialogVisible && release != null,
-            download = download,
+            isChecking = update.isChecking,
+            offer = update.offer,
+            isDialogVisible = dialogVisible && update.offer != null,
             isExportingLogs = exportingLogs,
             isSelfInstallSupported = updates.isSelfInstallSupported,
         )
@@ -91,7 +86,7 @@ class AboutViewModel(
     )
 
     fun onUpdateClick() {
-        if (updates.availableRelease.value != null) {
+        if (updates.state.value.offer != null) {
             isDialogVisible.value = true
             return
         }
@@ -99,7 +94,7 @@ class AboutViewModel(
     }
 
     fun checkManually() {
-        if (updates.isChecking.value) return
+        if (updates.state.value.isChecking) return
         log.i { "Started manual update check" }
         viewModelScope.launch {
             try {
@@ -119,8 +114,7 @@ class AboutViewModel(
     }
 
     fun startDownload() {
-        val release = updates.availableRelease.value ?: return
-        updates.startDownload(release)
+        updates.startDownload()
     }
 
     fun installUpdate(file: Path) {

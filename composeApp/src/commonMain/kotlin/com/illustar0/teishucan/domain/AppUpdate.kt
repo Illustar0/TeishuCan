@@ -45,18 +45,22 @@ data class AppRelease(
         get() = tag.ifBlank { "v$version" }
 }
 
+/** 更新功能的当前状态：是否正在检查，以及发现的新版本。 */
+data class UpdateState(
+    val isChecking: Boolean = false,
+    val offer: UpdateOffer? = null,
+)
+
+/** 比本机新的正式版和它的安装包下载进度；[download] 为 `null` 表示还没开始下载。 */
+data class UpdateOffer(
+    val release: AppRelease,
+    val download: UpdateDownload? = null,
+)
+
 sealed interface UpdateDownload {
-    val version: String
+    data class InProgress(val progress: Float? = null) : UpdateDownload
 
-    data class InProgress(
-        override val version: String,
-        val progress: Float? = null,
-    ) : UpdateDownload
-
-    data class Ready(
-        override val version: String,
-        val file: Path,
-    ) : UpdateDownload
+    data class Ready(val file: Path) : UpdateDownload
 }
 
 fun isValidSha256Hex(value: String): Boolean = Sha256HexPattern.matches(value)

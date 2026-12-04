@@ -13,6 +13,8 @@ import com.illustar0.teishucan.domain.GithubUpdateChannel
 import com.illustar0.teishucan.domain.LatestRelease
 import com.illustar0.teishucan.domain.UpdateAsset
 import com.illustar0.teishucan.domain.UpdateDownload
+import com.illustar0.teishucan.domain.UpdateOffer
+import com.illustar0.teishucan.domain.UpdateState
 import com.illustar0.teishucan.domain.isNewerSemVer
 import com.illustar0.teishucan.domain.isValidSha256Hex
 import com.illustar0.teishucan.domain.resolveGithubUrl
@@ -51,7 +53,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -154,19 +155,23 @@ class AppUpdateRepository internal constructor(
     /** GitHub API 限流时可以再次请求的时间。只保存在内存里：进程重启后最多多发一次请求，不值得为此改缓存格式。 */
     private val rateLimitedUntil = MutableStateFlow<Instant?>(null)
 
-    private val mutableDownload = MutableStateFlow<UpdateDownload?>(null)
-    val downloadState: StateFlow<UpdateDownload?> = mutableDownload.asStateFlow()
+    /** 正在下载或已下载完的安装包属于哪个版本；只有和当前新版本一致时才出现在 [state] 里。 */
+    private data class VersionedDownload(val version: String, val download: UpdateDownload)
 
-    val isChecking: StateFlow<Boolean> = checkTracker.isRefreshing
+    private val currentDownload = MutableStateFlow<VersionedDownload?>(null)
 
-    /** 当前可升级的目标正式版；已安装最新版本或尚未发现更新时为 `null`。 */
-    val availableRelease: StateFlow<AppRelease?> = cacheStore.data
-        .map { cache -> cache.release?.toEligibleReleaseOrNull() }
-        .stateIn(scope, SharingStarted.Eagerly, null)
-
-    val isUpdateAvailable: StateFlow<Boolean> = availableRelease
-        .map { it != null }
-        .stateIn(scope, SharingStarted.Eagerly, false)
+    /** 是否正在检查，以及当前可升级的正式版和它的下载进度；已是最新版本或尚未发现更新时没有新版本。 */
+    val state: StateFlow<UpdateState> = combine(
+        checkTracker.isRefreshing,
+        cacheStore.data.map { cache -> cache.release?.toEligibleReleaseOrNull() },
+        currentDownload,
+    ) { isChecking, release, download ->
+        val offer = release?.let { offered ->
+            val offeredDownload = download?.takeIf { it.version == offered.version }?.download
+            UpdateOffer(release = offered, download = offeredDownload)
+        }
+        UpdateState(isChecking = isChecking, offer = offer)
+    }.stateIn(scope, SharingStarted.Eagerly, UpdateState())
 
     /** 后台下载安装包等操作失败后等待界面提示的异常，跨页面进出保留。 */
     val failure = PendingFailure()
@@ -238,12 +243,13 @@ class AppUpdateRepository internal constructor(
         return deferred.await().getOrThrow()
     }
 
-    /** 启动应用内流式下载；若已有下载进行中则忽略重复触发。 */
-    fun startDownload(release: AppRelease) {
+    /** 在应用内流式下载当前新版本的安装包；没有新版本、没有可安装的安装包或已有下载进行中时忽略。 */
+    fun startDownload() {
+        val release = state.value.offer?.release ?: return
         if (release.asset == null) return
         downloadLock.withLock {
             if (downloadJob?.isActive == true) return
-            mutableDownload.value = UpdateDownload.InProgress(version = release.version)
+            currentDownload.value = VersionedDownload(release.version, UpdateDownload.InProgress())
             downloadJob = scope.launch {
                 var prefs = AppPreferences()
                 try {
@@ -253,21 +259,18 @@ class AppUpdateRepository internal constructor(
                         channel = prefs.githubUpdateChannel,
                         customProxyUrl = prefs.customGithubProxyUrl,
                     ) { fraction ->
-                        mutableDownload.value = UpdateDownload.InProgress(
-                            version = release.version,
-                            progress = fraction,
-                        )
+                        currentDownload.value = VersionedDownload(release.version, UpdateDownload.InProgress(fraction))
                     }
-                    mutableDownload.value = UpdateDownload.Ready(version = release.version, file = file)
+                    currentDownload.value = VersionedDownload(release.version, UpdateDownload.Ready(file))
                 } catch (cause: CancellationException) {
-                    mutableDownload.value = null
+                    currentDownload.value = null
                     throw cause
                 } catch (cause: Exception) {
                     log.w {
                         "Could not download update package for ${release.version} via ${prefs.githubUpdateChannel}: " +
                             cause.sanitizedSummary(prefs.customGithubProxyUrl)
                     }
-                    mutableDownload.value = null
+                    currentDownload.value = null
                     val reported = when (cause) {
                         is UpdateChecksumMismatchException,
                         is InvalidUpdateApkException,
@@ -349,8 +352,8 @@ class AppUpdateRepository internal constructor(
     private suspend fun cleanupObsoleteFiles(keep: AppRelease?) {
         val keepFileName = keep?.asset?.let(::cachedPackageFileName)
         val hasDeleted = deleteIdleCachedFiles { name -> name != keepFileName }
-        if (hasDeleted && mutableDownload.value?.version != keep?.version) {
-            mutableDownload.value = null
+        if (hasDeleted && currentDownload.value?.version != keep?.version) {
+            currentDownload.value = null
         }
     }
 

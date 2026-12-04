@@ -4,6 +4,8 @@ import com.illustar0.teishucan.domain.AppPreferences
 import com.illustar0.teishucan.domain.AppRelease
 import com.illustar0.teishucan.domain.GithubUpdateChannel
 import com.illustar0.teishucan.domain.UpdateAsset
+import com.illustar0.teishucan.domain.UpdateDownload
+import com.illustar0.teishucan.domain.UpdateOffer
 import com.illustar0.teishucan.platform.UpdateDelivery
 import com.illustar0.teishucan.platform.UpdateInstallResult
 import io.ktor.client.HttpClient
@@ -72,8 +74,13 @@ class AppUpdateRepositoryTest {
 
     private fun FileSystem.readBytes(path: Path): ByteArray = source(path).buffer().use { it.readByteArray() }
 
-    /** 按 GitHub `releases/latest` 的返回格式构造 [version] 正式版，[packageNames] 里的文件都带 SHA-256 校验值。 */
-    private fun githubReleaseJson(version: String, vararg packageNames: String): String = buildJsonObject {
+    /** 按 GitHub `releases/latest` 的返回格式构造 [version] 正式版，[packageNames] 里的文件都带 [sha256] 校验值和 [size]。 */
+    private fun githubReleaseJson(
+        version: String,
+        vararg packageNames: String,
+        sha256: String = "a".repeat(64),
+        size: Int = 100,
+    ): String = buildJsonObject {
         val releaseBase = "https://github.com/Illustar0/TeishuCan/releases"
         put("tag_name", "v$version")
         put("html_url", "$releaseBase/tag/v$version")
@@ -83,12 +90,16 @@ class AppUpdateRepositoryTest {
                 addJsonObject {
                     put("name", name)
                     put("browser_download_url", "$releaseBase/download/v$version/$name")
-                    put("size", 100)
-                    put("digest", "sha256:${"a".repeat(64)}")
+                    put("size", size)
+                    put("digest", "sha256:$sha256")
                 }
             }
         }
     }.toString()
+
+    /** 等到 [AppUpdateRepository.state] 里的新版本满足 [predicate]，返回此时的新版本。 */
+    private suspend fun AppUpdateRepository.awaitOffer(predicate: (UpdateOffer?) -> Boolean): UpdateOffer? =
+        state.first { predicate(it.offer) }.offer
 
     private fun MockRequestHandleScope.respondJson(json: String): HttpResponseData = respond(
         content = json,
@@ -150,7 +161,7 @@ class AppUpdateRepositoryTest {
         assertEquals("0.2.0", release.version)
         assertEquals("v0.2.0", release.displayTag)
         assertEquals("TeishuCan-0.2.0-arm64-v8a.apk", release.asset?.name)
-        assertTrue(repo.isUpdateAvailable.first { it })
+        assertEquals(release, repo.awaitOffer { it != null }?.release)
     }
 
     @Test
@@ -175,7 +186,7 @@ class AppUpdateRepositoryTest {
         )
 
         assertNull(repo.checkForUpdate())
-        assertFalse(repo.isUpdateAvailable.value)
+        assertNull(repo.state.value.offer)
     }
 
     @Test
@@ -191,7 +202,7 @@ class AppUpdateRepositoryTest {
         val repo = createRepository(engine = engine, scope = backgroundScope)
 
         assertNotNull(repo.checkForUpdate())
-        assertTrue(repo.isUpdateAvailable.first { it })
+        assertEquals("0.2.0", repo.awaitOffer { it != null }?.release?.version)
 
         shouldFail = true
         try {
@@ -200,7 +211,7 @@ class AppUpdateRepositoryTest {
         } catch (expected: IOException) {
             assertTrue(expected.message.orEmpty().contains("503"))
         }
-        assertEquals("0.2.0", repo.availableRelease.value?.version)
+        assertEquals("0.2.0", repo.state.value.offer?.release?.version)
     }
 
     @Test
@@ -261,7 +272,7 @@ class AppUpdateRepositoryTest {
 
         repo.checkIfStale()
         assertEquals(1, requestCount)
-        assertTrue(repo.isUpdateAvailable.first { it })
+        assertEquals("0.2.0", repo.awaitOffer { it != null }?.release?.version)
         assertFalse(fs.exists(updatesDir / "$packageName.part"))
         assertTrue(fs.exists(updatesDir / packageName))
 
@@ -272,7 +283,7 @@ class AppUpdateRepositoryTest {
         installed = "0.2.0"
         repo.checkIfStale()
         assertEquals(1, requestCount)
-        assertNull(repo.availableRelease.first { it == null })
+        assertNull(repo.awaitOffer { it == null })
         assertFalse(fs.exists(updatesDir / packageName))
 
         clock.now += 25.hours
@@ -304,18 +315,18 @@ class AppUpdateRepositoryTest {
 
         repo.checkIfStale()
         assertEquals(0, requestCount)
-        assertFalse(repo.isUpdateAvailable.value)
+        assertNull(repo.state.value.offer)
 
         assertNotNull(repo.checkForUpdate())
         assertEquals(1, requestCount)
-        assertTrue(repo.isUpdateAvailable.first { it })
+        assertEquals("0.2.0", repo.awaitOffer { it != null }?.release?.version)
         fs.writeUtf8(updatesDir / "TeishuCan-0.2.0-arm64-v8a.apk", "installed-apk")
 
         installed = "0.2.0"
         clock.now += 25.hours
         repo.checkIfStale()
         assertEquals(1, requestCount)
-        assertNull(repo.availableRelease.first { it == null })
+        assertNull(repo.awaitOffer { it == null })
         assertFalse(fs.exists(updatesDir / "TeishuCan-0.2.0-arm64-v8a.apk"))
     }
 
@@ -340,7 +351,7 @@ class AppUpdateRepositoryTest {
         )
 
         repo.checkOnForeground(isForeground)
-        assertEquals("0.2.0", repo.availableRelease.first { it != null }?.version)
+        assertEquals("0.2.0", repo.awaitOffer { it != null }?.release?.version)
         assertEquals(1, requestCount)
 
         preferencesState.value = AppPreferences(isAutoUpdateCheckEnabled = false)
@@ -350,11 +361,11 @@ class AppUpdateRepositoryTest {
         clock.now += 25.hours
         isForeground.value = true
 
-        assertNull(repo.availableRelease.first { it == null })
+        assertNull(repo.awaitOffer { it == null })
         assertEquals(1, requestCount)
 
         preferencesState.value = AppPreferences(isAutoUpdateCheckEnabled = true)
-        assertEquals("0.3.0", repo.availableRelease.first { it?.version == "0.3.0" }?.version)
+        assertNotNull(repo.awaitOffer { it?.release?.version == "0.3.0" })
         assertEquals(2, requestCount)
     }
 
@@ -376,8 +387,44 @@ class AppUpdateRepositoryTest {
         caller.cancelAndJoin()
         gate.complete(Unit)
 
-        assertEquals("0.2.0", repo.availableRelease.first { it != null }?.version)
+        assertEquals("0.2.0", repo.awaitOffer { it != null }?.release?.version)
         assertEquals(1, requestCount)
+    }
+
+    @Test
+    fun state_newerReleaseFound_dropsDownloadOfPreviousVersion() = runTest {
+        val payload = "fake-apk-binary-content".encodeToByteArray()
+        var remoteVersion = "0.2.0"
+        val engine = MockEngine { request ->
+            if (request.url.toString() == LatestReleaseApiUrl) {
+                respondJson(
+                    githubReleaseJson(
+                        remoteVersion,
+                        "TeishuCan-$remoteVersion-arm64-v8a.apk",
+                        sha256 = payload.toByteString().sha256().hex(),
+                        size = payload.size,
+                    ),
+                )
+            } else {
+                respond(
+                    content = payload,
+                    status = HttpStatusCode.OK,
+                    headers = headersOf(HttpHeaders.ContentLength, payload.size.toString()),
+                )
+            }
+        }
+        val repo = createRepository(engine = engine, scope = backgroundScope)
+
+        repo.checkForUpdate()
+        repo.awaitOffer { it != null }
+        repo.startDownload()
+        val downloaded = repo.awaitOffer { it?.download is UpdateDownload.Ready }
+        assertEquals("0.2.0", downloaded?.release?.version)
+
+        remoteVersion = "0.3.0"
+        repo.checkForUpdate()
+
+        assertNull(repo.awaitOffer { it?.release?.version == "0.3.0" }?.download)
     }
 
     @Test

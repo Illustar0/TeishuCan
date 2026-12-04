@@ -52,8 +52,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.illustar0.teishucan.domain.AppPreferences
-import com.illustar0.teishucan.domain.AppRelease
 import com.illustar0.teishucan.domain.UpdateDownload
+import com.illustar0.teishucan.domain.UpdateOffer
 import com.illustar0.teishucan.domain.isHttpsUrl
 import com.illustar0.teishucan.platform.GeneratedAppBuildInfo
 import com.illustar0.teishucan.platform.PlatformAppIcon
@@ -295,8 +295,7 @@ fun AboutPage(
             modifier = Modifier.blurSource(topBarBackdrop),
         )
         UpdateReleaseDialog(
-            release = updateState.dialogRelease,
-            download = updateState.download,
+            offer = updateState.dialogOffer,
             isSelfInstallSupported = updateState.isSelfInstallSupported,
             onStartDownload = onStartDownload,
             onInstallApk = onInstallApk,
@@ -435,22 +434,21 @@ private fun UpdateCheckRow(
     isUpdateBadgeEnabled: Boolean,
     onCheckUpdate: () -> Unit,
 ) {
-    val availableRelease = updateState.availableRelease
-    val releaseDownload = updateState.download?.takeIf { it.version == availableRelease?.version }
-    val inProgress = releaseDownload as? UpdateDownload.InProgress
-    val isReadyToInstall = releaseDownload is UpdateDownload.Ready
+    val offer = updateState.offer
+    val inProgress = offer?.download as? UpdateDownload.InProgress
+    val isReadyToInstall = offer?.download is UpdateDownload.Ready
     val statusLabel = when {
         inProgress != null -> inProgress.progress?.let { "${(it * PercentScale).toInt()}%" }
             ?: stringResource(Res.string.about_update_downloading)
         isReadyToInstall -> stringResource(Res.string.about_update_install)
         updateState.isChecking -> stringResource(Res.string.settings_about_update_checking)
-        availableRelease != null -> availableRelease.displayTag
+        offer != null -> offer.release.displayTag
         else -> null
     }
     val showBadge = isUpdateBadgeEnabled &&
         !updateState.isChecking &&
         inProgress == null &&
-        availableRelease != null
+        offer != null
     ArrowPreference(
         title = stringResource(Res.string.settings_about_check_update),
         enabled = !updateState.isChecking,
@@ -505,23 +503,22 @@ private fun DebugLogsSection(
 
 @Composable
 private fun UpdateReleaseDialog(
-    release: AppRelease?,
-    download: UpdateDownload?,
+    offer: UpdateOffer?,
     isSelfInstallSupported: Boolean,
     onStartDownload: () -> Unit,
     onInstallApk: (Path) -> Unit,
     onDismissRequest: () -> Unit,
 ) {
-    val dialog = rememberShownContent(release)
-    val shownRelease = dialog.value ?: return
+    val dialog = rememberShownContent(offer)
+    val shownOffer = dialog.value ?: return
+    val shownRelease = shownOffer.release
     val uriHandler = LocalUriHandler.current
-    val releaseDownload = download?.takeIf { it.version == shownRelease.version }
-    val inProgress = releaseDownload as? UpdateDownload.InProgress
-    val readyFile = (releaseDownload as? UpdateDownload.Ready)?.file
+    val inProgress = shownOffer.download as? UpdateDownload.InProgress
+    val readyFile = (shownOffer.download as? UpdateDownload.Ready)?.file
     val isDownloading = inProgress != null
 
     OverlayDialog(
-        show = release != null,
+        show = offer != null,
         title = stringResource(Res.string.about_update_dialog_title, shownRelease.displayTag),
         onDismissRequest = onDismissRequest,
         onDismissFinished = dialog.release,

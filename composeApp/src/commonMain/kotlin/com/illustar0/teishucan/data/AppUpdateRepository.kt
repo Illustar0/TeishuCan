@@ -227,11 +227,6 @@ class AppUpdateRepository internal constructor(
         return deferred.await().getOrThrow()
     }
 
-    suspend fun checkForUpdate(
-        channel: GithubUpdateChannel,
-        customProxyUrl: String,
-    ): AppRelease? = fetchManifest(channel, customProxyUrl).toEligibleReleaseOrNull()
-
     /** 启动应用内流式下载；若已有下载进行中则忽略重复触发。 */
     fun startDownload(release: AppRelease) {
         if (release.asset == null) return

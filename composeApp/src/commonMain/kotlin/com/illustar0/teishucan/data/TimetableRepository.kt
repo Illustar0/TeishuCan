@@ -194,11 +194,13 @@ class TimetableRepository(
         }
     }
 
-    suspend fun loadTerm(termId: String) = session.request(CampusFeature.Timetable) {
+    /** 拉取 [termId] 学期的课程并补进缓存，返回拉到的课表。 */
+    suspend fun loadTerm(termId: String): Timetable = session.request(CampusFeature.Timetable) {
         val timetable = eas().timetable(SemesterId(termId.toLong()))
         cache.amend(this) { snapshot ->
             snapshot.copy(timetables = snapshot.timetables + (termId to timetable))
         }
+        timetable
     }
 
     /**
@@ -212,7 +214,7 @@ class TimetableRepository(
         reminderMinutes: Int?,
         calendarName: String?,
     ): String {
-        val raw = cache.value.value.timetables[termId] ?: fetchAndCacheRawTimetable(termId)
+        val raw = cache.value.value.timetables[termId] ?: loadTerm(termId)
         val choices = conflictChoices.value
         return withContext(ioDispatcher) {
             val prepared = prepareICalendarExport(
@@ -225,15 +227,6 @@ class TimetableRepository(
             prepared.timetable.toICalendar(prepared.options)
         }
     }
-
-    private suspend fun fetchAndCacheRawTimetable(termId: String): Timetable =
-        session.request(CampusFeature.Timetable) {
-            eas().timetable(SemesterId(termId.toLong())).also { timetable ->
-                cache.amend(this) { snapshot ->
-                    snapshot.copy(timetables = snapshot.timetables + (termId to timetable))
-                }
-            }
-        }
 }
 
 internal data class PreparedICalendarExport(

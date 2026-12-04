@@ -4,6 +4,7 @@ import co.touchlab.kermit.Logger
 import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.concurrent.atomics.update
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Instant
@@ -19,22 +20,16 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.Transient
 import okio.IOException
 
 private val log = Logger.withTag("TeishuCan.Snapshot")
 
-/**
- * [signInId] 对应的登录期间查询到的 [value]，[fetchedAt] 是最近一次与服务端核对的时间。
- *
- * [refreshVersion] 是写下它的那次刷新开始的顺序，只在进程内有意义，所以不落盘，从磁盘读回时为 0。
- */
+/** [signInId] 对应的登录期间查询到的 [value]，[fetchedAt] 是最近一次与服务端核对的时间。 */
 @Serializable
 internal data class Snapshot<T>(
     val signInId: String,
     val fetchedAt: Instant?,
     val value: T,
-    @Transient val refreshVersion: Long = 0,
 )
 
 /** [SnapshotStore] 所需的登录状态：会话是否已恢复，以及当前是哪一次登录。 */
@@ -63,7 +58,13 @@ internal class SnapshotStore<T>(
     private val scope: CoroutineScope,
 ) {
     private val refreshVersions = AtomicLong(0L)
-    private val minAcceptedVersion = AtomicLong(0L)
+
+    /**
+     * 刷新写入要达到的最低顺序：最近一次写下数据、[expire] 或 [clear] 时的顺序。
+     *
+     * 只能留在内存里：DataStore 每次更新都从文件重新解码当前值，不落盘的字段在那里读不到。
+     */
+    private val acceptedVersion = AtomicLong(0L)
 
     val value: StateFlow<T> = combine(session, store.data) { state, snapshot -> snapshot.valueFor(state) }
         .stateIn(scope, SharingStarted.Eagerly, initial)
@@ -93,12 +94,11 @@ internal class SnapshotStore<T>(
     suspend fun update(owner: Any, refreshVersion: Long, transform: (T) -> T) {
         val fetchedAt = Clock.System.now()
         modify(owner) { signInId, current ->
-            if (refreshVersion < minAcceptedVersion.load() ||
-                (current != null && current.refreshVersion > refreshVersion)
-            ) {
+            if (refreshVersion < acceptedVersion.load()) {
                 current
             } else {
-                Snapshot(signInId, fetchedAt, transform(current.valueOrInitial()), refreshVersion)
+                acceptVersion(refreshVersion)
+                Snapshot(signInId, fetchedAt, transform(current.valueOrInitial()))
             }
         }
     }
@@ -117,10 +117,11 @@ internal class SnapshotStore<T>(
         scope.launch {
             try {
                 modify(owner) { _, current ->
-                    if (current == null || current.refreshVersion > expireVersion) {
+                    if (current == null || acceptedVersion.load() > expireVersion) {
                         current
                     } else {
-                        current.copy(fetchedAt = null, refreshVersion = expireVersion)
+                        acceptVersion(expireVersion)
+                        current.copy(fetchedAt = null)
                     }
                 }
             } catch (cause: IOException) {
@@ -131,8 +132,13 @@ internal class SnapshotStore<T>(
 
     /** 清空保存的快照，并作废调用之前已在途的刷新写入。 */
     suspend fun clear() {
-        minAcceptedVersion.store(nextRefreshVersion())
+        acceptVersion(nextRefreshVersion())
         store.update { null }
+    }
+
+    /** [clear] 不经过 DataStore 的写锁，所以只升不降，不会被并发的写入拉回去。 */
+    private fun acceptVersion(version: Long) {
+        acceptedVersion.update { maxOf(it, version) }
     }
 
     /**

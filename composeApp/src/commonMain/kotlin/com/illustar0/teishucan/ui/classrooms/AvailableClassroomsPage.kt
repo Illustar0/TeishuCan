@@ -86,7 +86,7 @@ private val SearchBarMaxTopPadding = CardSpacing
 
 private sealed interface ClassroomSheet {
     data object DatePicker : ClassroomSheet
-    data object Filter : ClassroomSheet
+    data class Filter(val startsOnBuildingEditor: Boolean = false) : ClassroomSheet
     data class Detail(val room: ClassroomItem) : ClassroomSheet
 }
 
@@ -160,7 +160,7 @@ fun AvailableClassroomsPage(
                                 },
                             )
                         }
-                        IconButton(onClick = { activeSheet = ClassroomSheet.Filter }) {
+                        IconButton(onClick = { activeSheet = ClassroomSheet.Filter() }) {
                             BadgedBox(
                                 badge = {
                                     if (activeFilterCount > 0) {
@@ -234,6 +234,7 @@ fun AvailableClassroomsPage(
             onDateSelect = onDateSelect,
             onOpenDatePicker = { activeSheet = ClassroomSheet.DatePicker },
             onFilterChange = onFilterChange,
+            onEditBuildings = { activeSheet = ClassroomSheet.Filter(startsOnBuildingEditor = true) },
             onRoomClick = { activeSheet = ClassroomSheet.Detail(it) },
             onRetry = onRefresh,
             modifier = Modifier.fillMaxSize(),
@@ -260,6 +261,7 @@ fun AvailableClassroomsPage(
             catalog = state.catalog,
             buildingLayout = state.buildingLayout,
             isToday = isToday,
+            startsOnBuildingEditor = (activeSheet as? ClassroomSheet.Filter)?.startsOnBuildingEditor == true,
             onApply = { updated ->
                 onFilterChange(updated)
                 activeSheet = null

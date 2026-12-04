@@ -238,7 +238,8 @@
     <string name="classrooms_load_failed">教室数据加载失败</string>
     <string name="classrooms_empty">暂无教室数据</string>
     <string name="classrooms_empty_filtered">当前筛选条件下没有符合的教室</string>
-    <string name="classrooms_empty_all_buildings_hidden">当前校区的教学楼已全部隐藏，可在『编辑教学楼选区』中恢复显示</string>
+    <string name="classrooms_empty_all_buildings_hidden">当前校区的教学楼已全部隐藏，可在「编辑教学楼选区」中恢复显示</string>
+    <string name="classrooms_empty_edit_buildings">编辑教学楼选区</string>
     <string name="classrooms_activity_lesson">课程</string>
     <string name="classrooms_activity_experiment">实验</string>
     <string name="classrooms_activity_borrow">借用</string>

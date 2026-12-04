@@ -244,6 +244,7 @@
     <string name="classrooms_empty">No classroom data</string>
     <string name="classrooms_empty_filtered">No classrooms match the current filters</string>
     <string name="classrooms_empty_all_buildings_hidden">All buildings in this campus are hidden. Restore them in "Edit Building Selection".</string>
+    <string name="classrooms_empty_edit_buildings">Edit Building Selection</string>
     <string name="classrooms_activity_lesson">Class</string>
     <string name="classrooms_activity_experiment">Lab</string>
     <string name="classrooms_activity_borrow">Reserved</string>

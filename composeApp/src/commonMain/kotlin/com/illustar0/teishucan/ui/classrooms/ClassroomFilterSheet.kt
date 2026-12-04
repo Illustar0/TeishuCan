@@ -88,6 +88,7 @@ import com.illustar0.teishucan.ui.component.DestructiveConfirmDialog
 import com.illustar0.teishucan.ui.component.SheetActionButton
 import com.illustar0.teishucan.ui.component.pageSlide
 import com.illustar0.teishucan.ui.component.positiveIntInput
+import com.illustar0.teishucan.ui.component.rememberShownContent
 import com.illustar0.teishucan.ui.component.sheetContentMaxHeight
 import com.illustar0.teishucan.ui.theme.ActionButtonSpacing
 import com.illustar0.teishucan.ui.theme.CardSpacing
@@ -132,6 +133,7 @@ internal fun ClassroomFilterSheet(
     catalog: ClassroomCatalogData?,
     buildingLayout: ClassroomBuildingLayout,
     isToday: Boolean,
+    startsOnBuildingEditor: Boolean,
     onApply: (ClassroomFilter) -> Unit,
     onCommitBuildingEdit: (campusId: Long?, editorDraft: ClassroomBuildingEditorDraft) -> Unit,
     onResetBuildingLayout: () -> Unit,
@@ -141,7 +143,18 @@ internal fun ClassroomFilterSheet(
     var draft by remember { mutableStateOf(filter) }
     val minSeatsState = remember { TextFieldState(filter.minSeats?.toString().orEmpty()) }
     val maxSeatsState = remember { TextFieldState(filter.maxSeats?.toString().orEmpty()) }
-    var editorDraft by remember { mutableStateOf<ClassroomBuildingEditorDraft?>(null) }
+    // 每次打开都重建编辑草稿，打开的第一帧就停在要求的页面，不会先画筛选页再滑过去。
+    // 关闭途中沿用上次的值，离场动画才能画完原来那一页。
+    val openedOnEditor = rememberShownContent(startsOnBuildingEditor.takeIf { show })
+    var editorDraft by remember(openedOnEditor.value) {
+        mutableStateOf(
+            if (openedOnEditor.value == true) {
+                ClassroomBuildingEditorDraft.create(catalog, filter.campusId, buildingLayout)
+            } else {
+                null
+            },
+        )
+    }
     var isDraggingBuilding by remember { mutableStateOf(false) }
     var isResetConfirmVisible by remember { mutableStateOf(false) }
 
@@ -150,7 +163,6 @@ internal fun ClassroomFilterSheet(
             draft = currentFilter
             minSeatsState.setTextAndPlaceCursorAtEnd(currentFilter.minSeats?.toString().orEmpty())
             maxSeatsState.setTextAndPlaceCursorAtEnd(currentFilter.maxSeats?.toString().orEmpty())
-            editorDraft = null
             isDraggingBuilding = false
             isResetConfirmVisible = false
         }
@@ -211,7 +223,7 @@ internal fun ClassroomFilterSheet(
         },
         onDismissFinished = {
             draft = currentFilter
-            editorDraft = null
+            openedOnEditor.release()
             isDraggingBuilding = false
             isResetConfirmVisible = false
         },

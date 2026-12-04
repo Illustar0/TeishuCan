@@ -71,6 +71,7 @@ import com.illustar0.teishucan.resources.classrooms_daypart_morning
 import com.illustar0.teishucan.resources.classrooms_daypart_noon
 import com.illustar0.teishucan.resources.classrooms_empty
 import com.illustar0.teishucan.resources.classrooms_empty_all_buildings_hidden
+import com.illustar0.teishucan.resources.classrooms_empty_edit_buildings
 import com.illustar0.teishucan.resources.classrooms_empty_filtered
 import com.illustar0.teishucan.resources.classrooms_filter_reset
 import com.illustar0.teishucan.resources.classrooms_free_periods_summary
@@ -104,6 +105,7 @@ import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.FloatingToolbarDefaults
@@ -231,6 +233,7 @@ internal fun ClassroomBrowser(
     onDateSelect: (LocalDate) -> Unit,
     onOpenDatePicker: () -> Unit,
     onFilterChange: (ClassroomFilter) -> Unit,
+    onEditBuildings: () -> Unit,
     onRoomClick: (ClassroomItem) -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
@@ -295,6 +298,7 @@ internal fun ClassroomBrowser(
                 nestedScrollConnection = nestedScrollConnection,
                 onRoomClick = onRoomClick,
                 onResetFilter = { onFilterChange(ClassroomFilter()) },
+                onEditBuildings = onEditBuildings,
                 onRetry = onRetry,
             )
         }
@@ -328,6 +332,7 @@ private fun ClassroomDayPageList(
     nestedScrollConnection: NestedScrollConnection?,
     onRoomClick: (ClassroomItem) -> Unit,
     onResetFilter: () -> Unit,
+    onEditBuildings: () -> Unit,
     onRetry: () -> Unit,
 ) {
     val listModifier = Modifier
@@ -374,6 +379,7 @@ private fun ClassroomDayPageList(
                     hasActiveFilter = page.effectiveFilter.hasAnyActiveFilter,
                     isAllBuildingsHidden = page.isAllBuildingsHidden,
                     onResetFilter = onResetFilter,
+                    onEditBuildings = onEditBuildings,
                     onRetry = onRetry,
                     modifier = Modifier.fillParentMaxHeight(),
                 )
@@ -741,6 +747,7 @@ private fun ClassroomStatusView(
     hasActiveFilter: Boolean,
     isAllBuildingsHidden: Boolean,
     onResetFilter: () -> Unit,
+    onEditBuildings: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -786,7 +793,17 @@ private fun ClassroomStatusView(
                     color = summaryColor,
                     textAlign = TextAlign.Center,
                 )
-                if (hasActiveFilter && !isAllBuildingsHidden) {
+                if (isAllBuildingsHidden) {
+                    TextButton(
+                        text = stringResource(Res.string.classrooms_empty_edit_buildings),
+                        onClick = onEditBuildings,
+                        modifier = Modifier.padding(top = ClassroomBrowserDefaults.SectionSpacing),
+                        colors = ButtonDefaults.textButtonColors(
+                            color = MiuixTheme.colorScheme.tertiaryContainer,
+                            textColor = MiuixTheme.colorScheme.onTertiaryContainer,
+                        ),
+                    )
+                } else if (hasActiveFilter) {
                     TextButton(
                         text = stringResource(Res.string.classrooms_filter_reset),
                         onClick = onResetFilter,

@@ -1,6 +1,6 @@
 package com.illustar0.teishucan.concurrency
 
-/** 保护非挂起临界区的轻量级互斥锁，用于日志环形缓冲与下载状态切换。 */
+/** 保护非挂起短临界区的平台互斥锁。 */
 internal expect class PlatformLock() {
     fun lock()
 

@@ -128,7 +128,7 @@ class ClassroomRepository(
         }
     }
 
-    /** 直接取内存或已读回磁盘的当日数据；就算过了期也照给，刷新失败时还能拿来垫底。 */
+    /** 同步读取当前已在内存中的当日缓存（含已从本地恢复的快照）；即使已过期也照常返回，供加载失败时兜底展示。 */
     fun peekCachedDay(date: LocalDate, filter: ClassroomFilter): ClassroomDaySnapshot? =
         if (filter.hasServerAttributes) {
             remoteCache[filter.toRemoteKey(date)]

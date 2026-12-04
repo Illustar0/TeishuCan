@@ -25,9 +25,9 @@ data class StoredSession(
 }
 
 /**
- * 依托平台硬件凭据设施（Android Keystore、iOS Keychain、桌面凭据库）保存登录会话。
+ * 使用平台安全存储保存登录会话。
  *
- * 读取或解密失败时自愈清理并返回 `null`；冷启动静默恢复，不弹生物识别验证；存档不进入云备份与设备迁移。
+ * 读取或解密失败时自动清理损坏数据并返回 `null`；冷启动时静默读取，不触发系统身份验证弹窗；存档不纳入云备份与设备迁移。
  */
 interface SessionStore {
     suspend fun read(): StoredSession?

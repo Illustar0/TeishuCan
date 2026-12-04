@@ -166,7 +166,7 @@ class AppUpdateRepository internal constructor(
         .map { it != null }
         .stateIn(scope, SharingStarted.Eagerly, false)
 
-    /** 手动检查更新或后台下载安装包失败时等待界面提示的失败。 */
+    /** 后台下载安装包等操作失败后等待界面提示的异常，跨页面进出保留。 */
     val failure = PendingFailure()
 
     /** 应用进入前台或重新开启自动检查时清理已安装过的旧安装包，并在距离上次成功核对超过 [AutomaticCheckInterval] 时静默检查更新。 */

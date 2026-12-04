@@ -1,6 +1,6 @@
 package com.illustar0.teishucan.domain
 
-/** 通过单点登录在外部浏览器打开的校园网页服务。 */
+/** 支持通过统一身份认证单点登录打开的校园网页服务。 */
 enum class CampusService {
     Library,
     LibraryReservation,

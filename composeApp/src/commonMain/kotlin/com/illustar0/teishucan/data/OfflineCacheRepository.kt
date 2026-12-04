@@ -21,7 +21,7 @@ private val SnapshotFileNames = listOf(
     PortraitSnapshotFileName,
 )
 
-/** 统计并清除各功能仓库保存在本机的离线业务快照，不触碰会话、电表配置、冲突置顶与偏好设置。 */
+/** 统计并清除各功能仓库保存在本机的离线业务快照（[SnapshotStore]），不触碰登录会话与各类本机设置。 */
 @SingleIn(AppScope::class)
 class OfflineCacheRepository internal constructor(
     private val stores: JsonDataStoreFactory,

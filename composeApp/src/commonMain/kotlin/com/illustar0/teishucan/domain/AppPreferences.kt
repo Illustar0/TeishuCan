@@ -15,7 +15,7 @@ enum class ExternalLinkMode {
     SystemBrowser,
 }
 
-/** 访问 GitHub 更新清单与 APK 资产时的下载通道。 */
+/** 拉取更新清单与下载安装包时访问 GitHub 的网络通道。 */
 enum class GithubUpdateChannel {
     Official,
     Proxy7ed,

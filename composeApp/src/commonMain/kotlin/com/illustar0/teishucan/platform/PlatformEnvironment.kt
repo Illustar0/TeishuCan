@@ -9,7 +9,7 @@ data class StoragePaths(
     val cacheDir: Path,
 )
 
-/** 隔离宿主系统的目录规范、设备指纹与未捕获崩溃挂钩。 */
+/** 提供平台文件目录、设备标识、诊断环境信息与全局崩溃监听的宿主接口。 */
 interface PlatformEnvironment {
     val storagePaths: StoragePaths
     val fileSystem: FileSystem

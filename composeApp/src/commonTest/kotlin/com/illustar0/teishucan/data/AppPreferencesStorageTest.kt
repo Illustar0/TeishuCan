@@ -6,11 +6,7 @@ import com.illustar0.teishucan.domain.GithubUpdateChannel
 import com.illustar0.teishucan.domain.StartDestination
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.builtins.nullable
-import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.descriptors.elementNames
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -77,40 +73,4 @@ class AppPreferencesStorageTest {
 
         assertEquals(payload.encodeToByteArray().size.toLong(), total)
     }
-
-    @Test
-    fun snapshotStoreClear_wipesValueAndRejectsInFlightOlderRefreshVersion() = runTest {
-        val fs = FakeFileSystem()
-        val rawStore = JsonDataStore(
-            path = "/datastore/snapshot.json".toPath(),
-            serializer = JsonSerializer(null, Snapshot.serializer(String.serializer()).nullable),
-            scope = backgroundScope,
-            fileSystem = fs,
-        )
-        val owner = Any()
-        val session = MutableStateFlow<SnapshotSession>(FakeSnapshotSession(owner, snapshotSignInId = "sign-in"))
-        val snapshotStore = SnapshotStore(rawStore, initial = "empty", session = session, scope = backgroundScope)
-
-        val initialVersion = snapshotStore.nextRefreshVersion()
-        snapshotStore.update(owner, initialVersion) { "cached" }
-        assertEquals("cached", snapshotStore.restoredValue.first())
-
-        val staleInFlightVersion = snapshotStore.nextRefreshVersion()
-        snapshotStore.clear()
-        assertEquals("empty", snapshotStore.restoredValue.first())
-
-        snapshotStore.update(owner, staleInFlightVersion) { "stale" }
-        assertEquals("empty", snapshotStore.restoredValue.first())
-
-        val freshVersion = snapshotStore.nextRefreshVersion()
-        snapshotStore.update(owner, freshVersion) { "fresh" }
-        assertEquals("fresh", snapshotStore.restoredValue.first())
-    }
-}
-
-private class FakeSnapshotSession(
-    override val snapshotOwner: Any,
-    override val snapshotSignInId: String,
-) : SnapshotSession {
-    override val isRestoring: Boolean = false
 }

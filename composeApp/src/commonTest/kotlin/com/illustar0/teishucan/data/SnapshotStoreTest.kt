@@ -7,6 +7,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -38,6 +39,25 @@ class SnapshotStoreTest {
     private suspend fun SnapshotStore<String>.isStale(): Boolean = isStaleAt(Clock.System.now(), MaxAge)
 
     @Test
+    fun update_currentOwner_storesValueAsChecked() = runTest {
+        val store = createStore()
+
+        store.update(owner, store.nextRefreshVersion()) { "fetched" }
+
+        assertEquals("fetched", store.restoredValue.first())
+        assertFalse(store.isStale())
+    }
+
+    @Test
+    fun update_endedOwner_isIgnored() = runTest {
+        val store = createStore()
+
+        store.update(Any(), store.nextRefreshVersion()) { "late" }
+
+        assertEquals(Initial, store.restoredValue.first())
+    }
+
+    @Test
     fun update_olderRefreshFinishingLast_keepsNewerValue() = runTest {
         val store = createStore()
         val olderVersion = store.nextRefreshVersion()
@@ -47,6 +67,16 @@ class SnapshotStoreTest {
         store.update(owner, olderVersion) { "older" }
 
         assertEquals("newer", store.restoredValue.first())
+    }
+
+    @Test
+    fun amend_withoutCheckedSnapshot_storesValueButStaysStale() = runTest {
+        val store = createStore()
+
+        store.amend(owner) { "partial" }
+
+        assertEquals("partial", store.restoredValue.first())
+        assertTrue(store.isStale())
     }
 
     @Test
@@ -68,6 +98,55 @@ class SnapshotStoreTest {
         assertFalse(store.isStale())
     }
 
+    @Test
+    fun clear_wipesValueAndRejectsOlderInFlightRefresh() = runTest {
+        val store = createStore()
+        store.update(owner, store.nextRefreshVersion()) { "cached" }
+        val inFlightVersion = store.nextRefreshVersion()
+
+        store.clear()
+
+        assertEquals(Initial, store.restoredValue.first())
+
+        store.update(owner, inFlightVersion) { "stale" }
+
+        assertEquals(Initial, store.restoredValue.first())
+
+        store.update(owner, store.nextRefreshVersion()) { "fresh" }
+
+        assertEquals("fresh", store.restoredValue.first())
+    }
+
+    @Test
+    fun signInChange_deletesSnapshotOfPreviousSignIn() = runTest {
+        val store = createStore()
+        store.update(owner, store.nextRefreshVersion()) { "account a" }
+
+        session.value = FakeSnapshotSession(Any(), "sign-in-b")
+        runCurrent()
+
+        assertEquals(Initial, store.restoredValue.first())
+
+        session.value = FakeSnapshotSession(owner, "sign-in-a")
+        runCurrent()
+
+        assertEquals(Initial, store.restoredValue.first())
+    }
+
+    @Test
+    fun restoredValue_whileSessionRestoring_waitsForRestore() = runTest {
+        session.value = FakeSnapshotSession(snapshotOwner = null, snapshotSignInId = null, isRestoring = true)
+        val store = createStore()
+
+        val restored = async { store.restoredValue.first() }
+        runCurrent()
+
+        assertFalse(restored.isCompleted)
+
+        session.value = FakeSnapshotSession(owner, "sign-in-a")
+
+        assertEquals(Initial, restored.await())
+    }
 }
 
 private class FakeSnapshotSession(

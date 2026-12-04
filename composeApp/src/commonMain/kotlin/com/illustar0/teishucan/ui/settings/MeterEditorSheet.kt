@@ -71,6 +71,7 @@ import com.illustar0.teishucan.resources.navigate_back
 import com.illustar0.teishucan.ui.component.LoadingButton
 import com.illustar0.teishucan.ui.component.RechargeAmountInput
 import com.illustar0.teishucan.ui.component.SheetActionButton
+import com.illustar0.teishucan.ui.component.SheetPageBackHandler
 import com.illustar0.teishucan.ui.component.formatYuan
 import com.illustar0.teishucan.ui.component.pageSlide
 import com.illustar0.teishucan.ui.component.parseRechargeAmountYuan
@@ -232,6 +233,10 @@ fun MeterEditorSheet(
         onDismissFinished = sheet.release,
         allowDismiss = !isSubmitting,
     ) {
+        SheetPageBackHandler(
+            enabled = editor != null && previousPage != null && !isSubmitting,
+            onBack = { if (previousPage != null) state.page = previousPage },
+        )
         AnimatedContent(
             targetState = state.page,
             modifier = Modifier

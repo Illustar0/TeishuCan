@@ -157,6 +157,8 @@ kotlin {
             implementation(libs.androidx.browser)
             implementation(libs.androidx.core.ktx)
             implementation(libs.androidx.credentials)
+            // 小组件接收器继承自 Glance，应用模块的 Manifest 声明它们时要能认出父类。
+            api(libs.androidx.glance.appwidget)
             implementation(libs.compose.ui.tooling)
             implementation(libs.firebase.analytics)
             implementation(libs.firebase.crashlytics)

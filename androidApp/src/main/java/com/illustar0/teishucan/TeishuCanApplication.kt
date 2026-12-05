@@ -33,5 +33,6 @@ class TeishuCanApplication : Application(), AndroidAppGraphOwner {
         val isForeground = ProcessLifecycleOwner.get().lifecycle.currentStateFlow
             .map { it.isAtLeast(Lifecycle.State.STARTED) }
         appGraph.bootstrap.start(fileLogWriter, isForeground)
+        appGraph.classWidgets.syncOnChanges()
     }
 }

@@ -5,4 +5,14 @@
     <string name="class_reminder_imminent">即将上课</string>
     <string name="class_reminder_started">已上课</string>
     <string name="class_reminder_status_at">%1$s · %2$s</string>
+    <string name="widget_next_class">下一节课</string>
+    <string name="widget_next_class_at">下一节课 %1$s</string>
+    <string name="widget_in_class_until">上课中 · %1$s 下课</string>
+    <string name="widget_tomorrow">明天</string>
+    <string name="widget_no_classes">没有课</string>
+    <string name="widget_no_classes_two_days">今明两天都没有课</string>
+    <string name="widget_enjoy_life">享受生活吧~</string>
+    <string name="widget_not_fetched">未获取</string>
+    <string name="widget_signed_out_title">未登录，无法获取数据</string>
+    <string name="widget_signed_out_summary">点击以登录郑州大学统一身份认证</string>
 </resources>

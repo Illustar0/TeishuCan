@@ -5,4 +5,14 @@
     <string name="class_reminder_imminent">Starting soon</string>
     <string name="class_reminder_started">In session</string>
     <string name="class_reminder_status_at">%1$s · %2$s</string>
+    <string name="widget_next_class">Next Class</string>
+    <string name="widget_next_class_at">Next at %1$s</string>
+    <string name="widget_in_class_until">In class · until %1$s</string>
+    <string name="widget_tomorrow">Tomorrow</string>
+    <string name="widget_no_classes">No classes</string>
+    <string name="widget_no_classes_two_days">No classes today or tomorrow</string>
+    <string name="widget_enjoy_life">Enjoy your day~</string>
+    <string name="widget_not_fetched">Not loaded</string>
+    <string name="widget_signed_out_title">Sign in to view campus data</string>
+    <string name="widget_signed_out_summary">Tap to sign in with ZZU CAS</string>
 </resources>

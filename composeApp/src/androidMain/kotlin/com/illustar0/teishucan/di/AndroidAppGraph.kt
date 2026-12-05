@@ -1,6 +1,7 @@
 package com.illustar0.teishucan.di
 
 import android.content.Context
+import com.illustar0.teishucan.widget.ClassWidgets
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
@@ -19,6 +20,8 @@ interface AndroidAppGraphOwner {
 
 @DependencyGraph(AppScope::class)
 interface AndroidAppGraph : SharedAppGraph {
+    val classWidgets: ClassWidgets
+
     @Provides
     @SingleIn(AppScope::class)
     fun provideHttpClient(): HttpClient = HttpClient(Android) {

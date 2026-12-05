@@ -128,6 +128,8 @@ private fun IosApp(graph: IosAppGraph) {
                         appPreferences = ready.appPreferences,
                         onAppPreferencesUpdate = viewModel::updateAppPreferences,
                         isSignedOut = account == AccountState.SignedOut,
+                        requestedDestination = null,
+                        onRequestedDestinationOpen = {},
                     )
                 }
             }

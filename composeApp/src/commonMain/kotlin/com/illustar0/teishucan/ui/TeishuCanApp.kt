@@ -181,15 +181,25 @@ fun TeishuCanApp(
     appPreferences: AppPreferences,
     onAppPreferencesUpdate: ((AppPreferences) -> AppPreferences) -> Unit,
     isSignedOut: Boolean,
+    requestedDestination: StartDestination?,
+    onRequestedDestinationOpen: () -> Unit,
 ) {
     val navController = rememberNavController<Route>(Route.Main)
     // 会话中途失效或恢复状态时已处于未登录态，需清退返回栈中依赖登录的页面。
     LaunchedEffect(navController, isSignedOut) {
         if (isSignedOut) navController.backStack.removeAll { it is Route && it.requiresSignIn }
     }
-    // 保存在 NavDisplay 外层：冷启动时打开默认起始页，状态恢复或从子页面返回时留在原标签页。
+    // 保存在 NavDisplay 外层：冷启动时打开要求的分页或默认起始页，状态恢复或从子页面返回时留在原标签页。
     var destination by rememberSaveable {
-        mutableStateOf(appPreferences.startDestination.toAppDestination(isSignedOut))
+        mutableStateOf((requestedDestination ?: appPreferences.startDestination).toAppDestination(isSignedOut))
+    }
+    // 应用已经打开时又被要求切到某个分页（比如点了桌面小组件）：退回主页面，再切过去。
+    val markRequestedDestinationOpen by rememberUpdatedState(onRequestedDestinationOpen)
+    LaunchedEffect(requestedDestination) {
+        val requested = requestedDestination ?: return@LaunchedEffect
+        navController.backStack.removeAll { it != Route.Main }
+        destination = requested.toAppDestination(isSignedOut)
+        markRequestedDestinationOpen()
     }
     val navigate: (Route) -> Unit = { route ->
         // 转场期间入口仍可点击，而返回栈不接受重复的键。
@@ -244,7 +254,7 @@ fun TeishuCanApp(
                 isFloatingNavigationBar = themeSettings.isFloatingNavigationBarEnabled,
                 appPreferences = appPreferences,
                 onAppPreferencesUpdate = onAppPreferencesUpdate,
-                initialDestination = destination,
+                destination = destination,
                 onNavigate = navigate,
                 onDestinationChange = { destination = it },
             )
@@ -330,7 +340,7 @@ private fun MainScreen(
     isFloatingNavigationBar: Boolean,
     appPreferences: AppPreferences,
     onAppPreferencesUpdate: ((AppPreferences) -> AppPreferences) -> Unit,
-    initialDestination: AppDestination,
+    destination: AppDestination,
     onNavigate: (Route) -> Unit,
     onDestinationChange: (AppDestination) -> Unit,
 ) {
@@ -347,13 +357,18 @@ private fun MainScreen(
         if (signedIn == null) SignedOutDestinations else AppDestination.entries,
     )
     val pagerState = rememberPagerState(
-        initialPage = destinations.indexOf(initialDestination).coerceAtLeast(0),
+        initialPage = destinations.indexOf(destination).coerceAtLeast(0),
         pageCount = { destinations.size },
     )
     val recordDestination by rememberUpdatedState(onDestinationChange)
     LaunchedEffect(pagerState) {
         snapshotFlow { destinations[pagerState.settledPage.coerceAtMost(destinations.lastIndex)] }
             .collect { recordDestination(it) }
+    }
+    // 分页停稳后会记成 destination，这里只在外部改了 destination 时才跳过去。
+    LaunchedEffect(pagerState, destination) {
+        val page = destinations.indexOf(destination)
+        if (page >= 0 && page != pagerState.settledPage) pagerState.scrollToPage(page)
     }
     val coroutineScope = rememberCoroutineScope()
     // 退出登录导致分页减少时，pagerState.targetPage 要到布局阶段才会收敛到新范围内，组合阶段需先截断防越界。

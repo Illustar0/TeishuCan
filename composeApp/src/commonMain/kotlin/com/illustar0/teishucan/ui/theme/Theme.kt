@@ -47,27 +47,30 @@ private fun ColorSpec.toMiuix(): ThemeColorSpec = when (this) {
     ColorSpec.Spec2025 -> ThemeColorSpec.Spec2025
 }
 
+/**
+ * 按这些主题设置配出的 Miuix 主题，[isDark] 只在跟随系统时决定深浅。
+ * [wallpaperColor] 是系统壁纸的主色，设备不支持壁纸取色时为 null。
+ */
+internal fun ThemeSettings.themeController(wallpaperColor: Color?, isDark: Boolean): ThemeController {
+    // keyColor 为 null 时 Miuix 会忽略 paletteStyle 和 colorSpec，因此开启壁纸取色时也显式传入壁纸主色。
+    val keyColor = wallpaperColor?.takeIf { usesWallpaperColor(isWallpaperColorSupported = true) } ?: seedColor.color
+    return ThemeController(
+        colorSchemeMode = colorSchemeMode,
+        keyColor = keyColor,
+        colorSpec = effectiveColorSpec.toMiuix(),
+        paletteStyle = paletteStyle.toMiuix(),
+        isDark = isDark,
+    )
+}
+
 @Composable
 fun TeishuCanTheme(
     settings: ThemeSettings,
     isDark: Boolean,
     content: @Composable () -> Unit,
 ) {
-    // keyColor 为 null 时 Miuix 会忽略 paletteStyle 和 colorSpec，因此开启壁纸取色时也显式读取系统壁纸主色传入。
-    val keyColor = if (settings.usesWallpaperColor(PlatformCapabilities.isWallpaperColorSupported)) {
-        platformWallpaperSeedColor()
-    } else {
-        settings.seedColor.color
-    }
-    val controller = remember(settings, isDark, keyColor) {
-        ThemeController(
-            colorSchemeMode = settings.colorSchemeMode,
-            keyColor = keyColor,
-            colorSpec = settings.effectiveColorSpec.toMiuix(),
-            paletteStyle = settings.paletteStyle.toMiuix(),
-            isDark = isDark,
-        )
-    }
+    val wallpaperColor = if (PlatformCapabilities.isWallpaperColorSupported) platformWallpaperSeedColor() else null
+    val controller = remember(settings, isDark, wallpaperColor) { settings.themeController(wallpaperColor, isDark) }
     MiuixTheme(controller = controller) {
         CompositionLocalProvider(
             LocalIsBlurEnabled provides settings.isBlurEnabled,

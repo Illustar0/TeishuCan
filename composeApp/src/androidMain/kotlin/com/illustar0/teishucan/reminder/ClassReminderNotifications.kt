@@ -3,9 +3,7 @@ package com.illustar0.teishucan.reminder
 import android.Manifest
 import android.app.Notification
 import android.app.PendingIntent
-import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
@@ -16,6 +14,7 @@ import com.illustar0.teishucan.domain.ClassOccurrenceId
 import com.illustar0.teishucan.domain.ClassReminder
 import com.illustar0.teishucan.domain.ClassReminderStage
 import com.illustar0.teishucan.platform.PlatformCapabilities
+import com.illustar0.teishucan.platform.openAppIntent
 import com.illustar0.teishucan.platform.platformClassTimeSkeleton
 import com.illustar0.teishucan.platform.platformLocalizedFormatter
 import com.illustar0.teishucan.shared.R
@@ -71,6 +70,7 @@ internal class ClassReminderNotifications(private val context: Context) {
     private fun build(localizedContext: Context, reminder: ClassReminder, now: Instant): Notification {
         val occurrence = reminder.occurrence
         val isLiveUpdate = reminder.stage != ClassReminderStage.Started
+        val openApp = PendingIntent.getActivity(context, 0, context.openAppIntent(), PendingIntent.FLAG_IMMUTABLE)
         return NotificationCompat.Builder(localizedContext, ClassReminderChannelId)
             .setSmallIcon(R.drawable.ic_lucide_calendar_clock)
             .setContentTitle(occurrence.entry.title)
@@ -87,22 +87,9 @@ internal class ClassReminderNotifications(private val context: Context) {
             .setOnlyAlertOnce(true)
             // 闹钟迟到或没能触发时，通知也不会留到下课以后；至少留 1 毫秒，避免 0 被系统当成不设超时。
             .setTimeoutAfter((occurrence.endsAt - now).inWholeMilliseconds.coerceAtLeast(1))
-            .setContentIntent(openAppIntent())
+            .setContentIntent(openApp)
             .setDeleteIntent(ClassReminderReceiver.dismissIntent(context, occurrence.id))
             .build()
-    }
-
-    /** 像从桌面点开一样回到应用：已有任务时切回去，不叠一个新的页面。 */
-    private fun openAppIntent(): PendingIntent {
-        val launchIntent = checkNotNull(context.packageManager.getLaunchIntentForPackage(context.packageName)) {
-            "Missing launcher activity for ${context.packageName}"
-        }
-        val component = checkNotNull(launchIntent.component) {
-            "Missing component on launch intent for ${context.packageName}"
-        }
-        val intent = Intent.makeMainActivity(ComponentName(component.packageName, component.className))
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
-        return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
     }
 }
 

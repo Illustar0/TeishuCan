@@ -194,6 +194,16 @@ data class TimetableTerm(
 fun List<TimetableTerm>.defaultTerm(today: LocalDate): TimetableTerm? =
     filter { it.startDate <= today }.maxByOrNull { it.startDate } ?: firstOrNull()
 
+/**
+ * 日期落在 [days] 里的学期。一个学期都没有，或者其中有学期还没加载时为 null：这时不知道这几天有没有课，
+ * 不能当成没有课。没有学期涵盖这几天（比如假期）时是空列表。
+ */
+internal fun List<TimetableTerm>.loadedTermsCovering(days: Set<LocalDate>): List<TimetableTerm>? {
+    if (isEmpty()) return null
+    val terms = filter { term -> term.weeks.any { week -> week.dates.any { it in days } } }
+    return terms.takeIf { covering -> covering.all { it.isLoaded } }
+}
+
 data class ClassPeriods(val startPeriod: Int, val periodSpan: Int) {
     val lastPeriod: Int
         get() = startPeriod + periodSpan - 1
@@ -230,8 +240,7 @@ fun List<TimetableTerm>.upcomingClassAfter(
     val today = now.date
     val tomorrow = today.plus(1, DateTimeUnit.DAY)
     val days = setOf(today, tomorrow)
-    val termsOfDays = filter { term -> term.weeks.any { week -> week.dates.any { it in days } } }
-    if (isEmpty() || !termsOfDays.all { it.isLoaded }) return UpcomingClass.NotFetched
+    val termsOfDays = loadedTermsCovering(days) ?: return UpcomingClass.NotFetched
 
     val entries = termsOfDays.flatMap { term -> term.weeks.flatMap { it.entries } }
     val upcoming = entries

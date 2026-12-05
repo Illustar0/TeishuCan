@@ -120,14 +120,59 @@ class ClassAgendaTest {
         assertNull(agenda.shownDay)
     }
 
+    @Test
+    fun markOf_betweenClasses_marksEachPeriodByItsClass() {
+        val evening = lesson(classId = 8, thursday, start = LocalTime(19, 0), end = LocalTime(20, 40), startPeriod = 9)
+        val term = termWith(linearAlgebra, physics.copy(startPeriod = 5), evening)
+
+        val today = knownAgendaAt(thursday.atTime(13, 20), term).today
+
+        assertEquals(
+            listOf(
+                PeriodMark.Finished, PeriodMark.Finished,
+                PeriodMark.Free, PeriodMark.Free,
+                PeriodMark.Focus, PeriodMark.Focus,
+                PeriodMark.Free, PeriodMark.Free,
+                PeriodMark.Later, PeriodMark.Later,
+            ),
+            (1..10).map(today::markOf),
+        )
+    }
+
+    @Test
+    fun markOf_tomorrow_marksItsFirstClassAsFocus() {
+        val early = lesson(classId = 4, friday, start = LocalTime(8, 0), end = LocalTime(9, 40), startPeriod = 1)
+        val late = lesson(classId = 9, friday, start = LocalTime(10, 10), end = LocalTime(11, 50), startPeriod = 3)
+
+        val tomorrow = knownAgendaAt(thursday.atTime(21, 10), termWith(early, late)).tomorrow
+
+        assertEquals(listOf(PeriodMark.Focus, PeriodMark.Later), listOf(tomorrow.markOf(1), tomorrow.markOf(3)))
+    }
+
+    @Test
+    fun markOf_periodSharedByOverlappingClasses_followsEarlierClass() {
+        val longLab = lesson(classId = 5, thursday, start = LocalTime(8, 0), end = LocalTime(11, 50), startPeriod = 1)
+        val shortTalk = lesson(classId = 6, thursday, start = LocalTime(8, 55), end = LocalTime(9, 40), startPeriod = 2)
+
+        val today = knownAgendaAt(thursday.atTime(10, 0), termWith(longLab, shortTalk)).today
+
+        assertEquals(PeriodMark.Focus, today.markOf(2))
+    }
+
     private fun knownAgendaAt(now: LocalDateTime, term: TimetableTerm): ClassAgenda.Known =
         assertIs<ClassAgenda.Known>(listOf(term).classAgendaAt(now, emptyList()))
 
-    private fun lesson(classId: Long, date: LocalDate, start: LocalTime, end: LocalTime) = TimetableEntry(
+    private fun lesson(
+        classId: Long,
+        date: LocalDate,
+        start: LocalTime,
+        end: LocalTime,
+        startPeriod: Int = 1,
+    ) = TimetableEntry(
         classId = classId,
         day = date.dayOfWeek,
         date = date,
-        startPeriod = 1,
+        startPeriod = startPeriod,
         startTime = start,
         endTime = end,
         title = "Course $classId",

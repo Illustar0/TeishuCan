@@ -16,6 +16,21 @@ enum class LessonProgress {
 /** 一节课 [entry] 与它在某一刻的进度 [progress]。 */
 data class AgendaLesson(val entry: TimetableEntry, val progress: LessonProgress)
 
+/** 节次条上一节的样子。 */
+enum class PeriodMark {
+    /** 这一节没有课。 */
+    Free,
+
+    /** 这一节的课已经上完。 */
+    Finished,
+
+    /** 这一节属于 [AgendaDay.focus] 那节课。 */
+    Focus,
+
+    /** 这一节的课还没上完，但不是 [AgendaDay.focus]。 */
+    Later,
+}
+
 /**
  * [date] 这一天的课 [lessons]，按开始时刻排列，同时开始的冲突课只留一门。
  * [units] 是这天所在学期的作息表，用来划分时段、取节次的短名。
@@ -36,6 +51,16 @@ data class AgendaDay(
     /** 节次条按时段分出的各段节次，有课排得比作息表更晚时，最后一段延伸到那一节。 */
     val dayParts: List<IntRange>
         get() = dayPartsThrough(lessons.maxOfOrNull { it.entry.lastPeriod } ?: 0, units)
+
+    /** 第 [period] 节在节次条上的样子。几门课占了同一节时，看先开始的那门。 */
+    fun markOf(period: Int): PeriodMark {
+        val lesson = lessons.find { period in it.entry.startPeriod..it.entry.lastPeriod } ?: return PeriodMark.Free
+        return when {
+            lesson == focus -> PeriodMark.Focus
+            lesson.progress == LessonProgress.Finished -> PeriodMark.Finished
+            else -> PeriodMark.Later
+        }
+    }
 }
 
 /** 某一刻今天和明天的课，桌面小组件据此展示。 */

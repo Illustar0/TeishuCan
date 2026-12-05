@@ -25,6 +25,13 @@ fun List<ConflictChoice>.frontIn(conflict: List<TimetableEntry>): TimetableEntry
     return conflict.first { it.classId == frontClassId }
 }
 
+/**
+ * 几门课同时开始时只留一门：用户在 [conflictChoices] 里置顶的那门，没有置顶就取教务数据里排在前面的那门。
+ * 开始时刻不同的冲突课程各自保留，结果按各开始时刻首次出现的先后排列。
+ */
+internal fun List<TimetableEntry>.frontOfEachStart(conflictChoices: List<ConflictChoice>): List<TimetableEntry> =
+    groupBy { it.startsAt }.map { (_, sameStart) -> conflictChoices.frontIn(sameStart) ?: sameStart.first() }
+
 /** 把 [front] 置顶在 [conflict] 这组课里：替换这组课原有的选择，新选择排在末尾，成为最后做的那个。 */
 fun List<ConflictChoice>.withFront(conflict: List<TimetableEntry>, front: TimetableEntry): List<ConflictChoice> {
     val classIds = conflict.mapTo(HashSet()) { it.classId }

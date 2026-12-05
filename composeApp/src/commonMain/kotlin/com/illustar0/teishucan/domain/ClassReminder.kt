@@ -74,8 +74,7 @@ fun List<TimetableTerm>.classOccurrences(
     zone: TimeZone,
 ): List<ClassOccurrence> =
     flatMap { term -> term.weeks.flatMap { it.entries } }
-        .groupBy { it.startsAt }
-        .map { (_, sameStart) -> conflictChoices.frontIn(sameStart) ?: sameStart.first() }
+        .frontOfEachStart(conflictChoices)
         .map { ClassOccurrence(it, it.startsAt.toInstant(zone), it.endsAt.toInstant(zone)) }
 
 /** 这些课在 [now] 要显示的提醒。一次课从上课前 [lead] 起提醒到下课，几次课的提醒可以同时显示。 */

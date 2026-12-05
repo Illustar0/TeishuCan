@@ -234,10 +234,10 @@ fun List<TimetableTerm>.upcomingClassAfter(
     if (isEmpty() || !termsOfDays.all { it.isLoaded }) return UpcomingClass.NotFetched
 
     val entries = termsOfDays.flatMap { term -> term.weeks.flatMap { it.entries } }
-    val laterEntries = entries.filter { it.date in days && it.startsAt > now }
-    val firstStart = laterEntries.minOfOrNull { it.startsAt } ?: return UpcomingClass.None
-    val firstEntries = laterEntries.filter { it.startsAt == firstStart }
-    val upcoming = conflictChoices.frontIn(firstEntries) ?: firstEntries.first()
+    val upcoming = entries
+        .filter { it.date in days && it.startsAt > now }
+        .frontOfEachStart(conflictChoices)
+        .minByOrNull { it.startsAt } ?: return UpcomingClass.None
     val dayClasses = entries.filter { it.date == upcoming.date }.map { it.periods }
     val dayTerm = termsOfDays.find { term -> term.weeks.any { upcoming in it.entries } }
     return NextClass(

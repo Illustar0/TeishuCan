@@ -75,6 +75,10 @@ private fun NextClassCard(day: AgendaDay, isTomorrow: Boolean) {
         )
         Column(modifier = GlanceModifier.fillMaxSize().padding(WidgetPadding)) {
             CourseName(entry.title, isTomorrow)
+            // HyperOS 4 的 Rust + Flutter 桌面会把紧跟在 AndroidRemoteViews 后面那个元素的文字、字号、背景等设置
+            // 错套到课程名的 TextView 上，课程名就被下一行盖掉了。垫一个什么都不设置的空 Box，套过来的也是空的。
+            // 小米我操你妈
+            Box {}
             Text(
                 text = if (lesson.progress == LessonProgress.Ongoing) {
                     widgetString(R.string.widget_in_class_until, time.format(entry.endTime))
@@ -106,6 +110,7 @@ private fun NextClassCard(day: AgendaDay, isTomorrow: Boolean) {
 /**
  * 课程名，最多两行，排不下时末尾省略。明天的课在前面用主色标上“明天”，以免误以为是今天的课。
  * 一段文字里只能有一种“明天”的颜色，按绘制时的深浅色取。
+ * 在 HyperOS 4 上，它后面必须紧跟一个空 Box，原因见调用处。
  */
 @Composable
 private fun CourseName(name: String, isTomorrow: Boolean) {

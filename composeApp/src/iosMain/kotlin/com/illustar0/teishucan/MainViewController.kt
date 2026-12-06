@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.uikit.LocalUIViewController
 import androidx.compose.ui.window.ComposeUIViewController
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -21,6 +22,7 @@ import com.illustar0.teishucan.data.FileLogWriter
 import com.illustar0.teishucan.di.IosAppGraph
 import com.illustar0.teishucan.domain.AccountState
 import com.illustar0.teishucan.domain.ExternalLinkMode
+import com.illustar0.teishucan.domain.ThemeMode
 import com.illustar0.teishucan.platform.ToastHost
 import com.illustar0.teishucan.platform.configureFirebaseIfAvailable
 import com.illustar0.teishucan.platform.keyWindow
@@ -91,20 +93,20 @@ private fun IosApp(graph: IosAppGraph) {
     // 主题、偏好和会话就绪前暂不渲染主界面，避免首帧闪成错误的主题、起始页或登录态。
     val ready = state as? StartupState.Ready ?: return
     val account by viewModel.account.collectAsStateWithLifecycle()
-    val isDark = ready.themeSettings.mode.isDark(isSystemInDarkTheme())
+    val themeMode = ready.themeSettings.mode
+    val isDark = themeMode.isDark(isSystemInDarkTheme())
+    val hostViewController = LocalUIViewController.current
     val defaultUriHandler = LocalUriHandler.current
     val useInAppBrowser = ready.appPreferences.externalLinkMode == ExternalLinkMode.InAppCustomTabs
     val uriHandler = remember(defaultUriHandler, useInAppBrowser) {
         SafariUriHandler(defaultUriHandler, useInAppBrowser = useInAppBrowser)
     }
 
-    // 让状态栏文字、系统弹窗与应用内 Safari 跟随应用自己的深浅色，而不是系统设置。
-    LaunchedEffect(isDark) {
-        keyWindow()?.overrideUserInterfaceStyle = if (isDark) {
-            UIUserInterfaceStyle.UIUserInterfaceStyleDark
-        } else {
-            UIUserInterfaceStyle.UIUserInterfaceStyleLight
-        }
+    // 让状态栏文字、系统弹窗与应用内 Safari 跟随应用主题；跟随系统时恢复 `Unspecified`，
+    // 否则窗口覆写会拦截 `traitCollection` 变更，使 `isSystemInDarkTheme()` 无法感知真实系统外观。
+    LaunchedEffect(themeMode, hostViewController) {
+        val window = hostViewController.view.window ?: keyWindow()
+        window?.overrideUserInterfaceStyle = themeMode.toUiUserInterfaceStyle()
     }
 
     // 切换界面语言后整体重建，已组合的文字与日期格式随之换成新语言。
@@ -128,4 +130,11 @@ private fun IosApp(graph: IosAppGraph) {
             }
         }
     }
+}
+
+/** 将应用主题模式映射到窗口外观覆写；跟随系统时必须保持未指定，让系统外观变更能够透传。 */
+internal fun ThemeMode.toUiUserInterfaceStyle(): UIUserInterfaceStyle = when (this) {
+    ThemeMode.System -> UIUserInterfaceStyle.UIUserInterfaceStyleUnspecified
+    ThemeMode.Light -> UIUserInterfaceStyle.UIUserInterfaceStyleLight
+    ThemeMode.Dark -> UIUserInterfaceStyle.UIUserInterfaceStyleDark
 }

@@ -99,13 +99,25 @@ jobs:
           -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/DerivedData"
           CODE_SIGNING_ALLOWED=NO build
 
-      # 仓库未配置 Apple 签名证书，构建未签名 IPA 供用户自签侧载。
+      # 仓库未配置 Apple 签名证书；CODE_SIGNING_ALLOWED=NO 会跳过签名，这里补做一次免证书签名，
+      # 把 App Group 等权限写进二进制，供巨魔与重签工具读取。
       - name: Package IPA
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           version="$(sed -n 's/^versionName=//p' composeApp/build/generated/appBuildInfo/version.properties)"
+          app="$RUNNER_TEMP/ipa/Payload/TeishuCan.app"
           mkdir -p "$RUNNER_TEMP/ipa/Payload" dist
-          cp -R "$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos/TeishuCan.app" "$RUNNER_TEMP/ipa/Payload/"
+          cp -R "$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos/TeishuCan.app" "$app"
+          if [ -d "$app/Frameworks" ]; then
+            find "$app/Frameworks" -depth \( -name "*.framework" -o -name "*.dylib" \) \
+              -exec codesign --force --sign - --timestamp=none {} \;
+          fi
+          codesign --force --sign - --timestamp=none --generate-entitlement-der \
+            --entitlements iosApp/ClassWidgetsExtension/ClassWidgetsExtension.entitlements \
+            "$app/PlugIns/ClassWidgetsExtension.appex"
+          codesign --force --sign - --timestamp=none --generate-entitlement-der \
+            --entitlements iosApp/iosApp/iosApp.entitlements \
+            "$app"
           (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/dist/TeishuCan-$version-unsigned.ipa" Payload)
 
       - uses: actions/upload-artifact@v7

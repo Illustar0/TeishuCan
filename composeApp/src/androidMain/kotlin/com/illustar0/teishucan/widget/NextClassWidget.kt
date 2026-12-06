@@ -94,7 +94,7 @@ private fun NextClassCard(day: AgendaDay, isTomorrow: Boolean) {
         if (hasIcon) {
             Box(modifier = GlanceModifier.padding(bottom = IconBottomOffset)) {
                 Image(
-                    provider = ImageProvider(R.drawable.ic_widget_card_months),
+                    provider = ImageProvider(R.drawable.ic_widget_card_calendar_days),
                     contentDescription = null,
                     modifier = GlanceModifier.width(iconWidth).height(iconHeight),
                     colorFilter = ColorFilter.tint(colors.primary.withAlpha(IconAlpha).provider),

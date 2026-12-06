@@ -33,9 +33,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -85,46 +85,63 @@ class ClassWidgets(
         ::Inputs,
     ).distinctUntilChanged()
 
-    /** 每次 [refresh] 加一，让 [content] 按新的时刻重算。 */
-    private val refreshCount = MutableStateFlow(0)
-
     /** 数据变化和闹钟可能同时到来，依次发布，下一次闹钟总按最后一次的内容排。 */
     private val publishLock = Mutex()
 
-    /**
-     * 此刻要展示的内容。小组件绘制时收集它，数据变化或刷新时跟着重组。
-     * 每一份都带着新的此刻，所以改了时钟后即使课表没变也会重组，倒计时的起点跟着重算。
-     */
-    internal val content: Flow<ClassWidgetContent> = combine(inputs, refreshCount) { inputs, _ ->
-        val (terms, conflictChoices) = inputs.schedule
-        val moment = WidgetMoment(Clock.System.now(), SystemClock.elapsedRealtime().milliseconds)
-        val agenda = terms.classAgendaAt(moment.wallClock.toLocalDateTime(CampusZone), conflictChoices)
-        ClassWidgetContent(agenda, inputs.isSignedOut, inputs.theme, moment)
-    }
+    /** 最近一次发布给桌面的内容；桌面上还没有课程小组件时为 null。 */
+    private val latest = MutableStateFlow<ClassWidgetContent?>(null)
+
+    /** 已发布的内容，供小组件会话存活期间跟随重组。 */
+    internal val updates: Flow<ClassWidgetContent> = latest.filterNotNull()
+
+    /** 取当前要画的内容：已有发布的就直接用，冷启动首帧还没发布完时现算一份。 */
+    internal suspend fun currentContent(): ClassWidgetContent = latest.value ?: contentOf(inputs.first())
 
     /** 进程启动时调用一次，此后课表、冲突置顶、登录状态或主题一变就重绘小组件。 */
     fun syncOnChanges() {
-        scope.launch { inputs.collect { publish() } }
+        scope.launch { inputs.collect { publish(it) } }
     }
 
     /** 按此刻的时间重绘小组件，并排上下一次刷新的闹钟。 */
     suspend fun refresh() {
-        refreshCount.update { it + 1 }
-        publish()
+        publish(inputs.first())
     }
 
-    private suspend fun publish() = publishLock.withLock {
-        val manager = GlanceAppWidgetManager(context)
-        val placed = widgets.filter { manager.getGlanceIds(it.javaClass).isNotEmpty() }
+    /** 某种小组件全部移走后检查：桌面上一个课程小组件都不剩时取消闹钟。 */
+    internal suspend fun stopIfEmpty() = publishLock.withLock {
+        if (placedWidgets().isEmpty()) clearSchedule()
+    }
+
+    private suspend fun publish(inputs: Inputs) = publishLock.withLock {
+        val placed = placedWidgets()
         if (placed.isEmpty()) {
-            alarmManager().cancel(ClassWidgetRefreshReceiver.refreshIntent(context))
-            log.i { "No class widgets placed, cancelled the refresh alarm" }
+            clearSchedule()
             return@withLock
         }
+        val content = contentOf(inputs)
+        latest.value = content
         placed.forEach { it.updateAll(context) }
-        val nextRefreshAt = content.first().agenda.nextChangeAt.toInstant(CampusZone)
+        val nextRefreshAt = content.agenda.nextChangeAt.toInstant(CampusZone)
         scheduleRefresh(nextRefreshAt)
         log.i { "Updated ${placed.size} kinds of class widgets, next refresh at $nextRefreshAt" }
+    }
+
+    private suspend fun placedWidgets(): List<GlanceAppWidget> {
+        val manager = GlanceAppWidgetManager(context)
+        return widgets.filter { manager.getGlanceIds(it.javaClass).isNotEmpty() }
+    }
+
+    private fun clearSchedule() {
+        latest.value = null
+        alarmManager().cancel(ClassWidgetRefreshReceiver.refreshIntent(context))
+        log.i { "No class widgets placed, cancelled the refresh alarm" }
+    }
+
+    private fun contentOf(inputs: Inputs): ClassWidgetContent {
+        val (terms, conflictChoices) = inputs.schedule
+        val moment = WidgetMoment(Clock.System.now(), SystemClock.elapsedRealtime().milliseconds)
+        val agenda = terms.classAgendaAt(moment.wallClock.toLocalDateTime(CampusZone), conflictChoices)
+        return ClassWidgetContent(agenda, inputs.isSignedOut, inputs.theme, moment)
     }
 
     private fun scheduleRefresh(at: Instant) {

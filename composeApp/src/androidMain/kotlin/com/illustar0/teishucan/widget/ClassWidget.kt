@@ -23,12 +23,12 @@ import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.layout.Box
 import androidx.glance.layout.fillMaxSize
+import androidx.glance.state.GlanceStateDefinition
 import androidx.glance.unit.ColorProvider
 import com.illustar0.teishucan.di.AndroidAppGraphOwner
 import com.illustar0.teishucan.domain.StartDestination
 import com.illustar0.teishucan.platform.openAppIntent
 import com.illustar0.teishucan.shared.R
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -36,15 +36,18 @@ import kotlinx.coroutines.launch
  * 子类只画 [Content]，四周留白由它自己决定。
  */
 internal abstract class ClassWidget : GlanceAppWidget() {
+    // 内容全由应用统一提供，不用为每个小组件单独建一份状态文件。
+    override val stateDefinition: GlanceStateDefinition<*>? = null
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val classWidgets = (context.applicationContext as AndroidAppGraphOwner).appGraph.classWidgets
-        val initial = classWidgets.content.first()
+        val initial = classWidgets.currentContent()
         // Android 13 以前系统不替应用切换语言，要按应用里选的语言另取一个 Context。
         val localizedContext = ContextCompat.getContextForLanguage(context)
         // 没登录时应用会停在首页，那里有登录入口。
         val openTimetable = actionStartActivity(context.openAppIntent(StartDestination.Timetable))
         provideContent {
-            val content by classWidgets.content.collectAsState(initial)
+            val content by classWidgets.updates.collectAsState(initial)
             CompositionLocalProvider(LocalContext provides localizedContext) {
                 WidgetTheme(content.theme) {
                     Box(
@@ -74,23 +77,23 @@ private fun GlanceModifier.widgetBackground(color: ColorProvider): GlanceModifie
     }
 
 /**
- * 课程小组件的接收器。系统要求更新时（放上小组件、开机后）顺带排上刷新的闹钟，
- * 某种小组件全部移走时也刷新一次，桌面上一个都不剩就取消闹钟。
+ * 课程小组件的接收器。系统要求更新时（放上小组件、开机后）顺带排上刷新的闹钟；
+ * 某种小组件全部移走时检查桌面，一个都不剩就取消闹钟。
  */
 abstract class ClassWidgetReceiver : GlanceAppWidgetReceiver() {
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         super.onUpdate(context, appWidgetManager, appWidgetIds)
-        refresh(context)
+        launch(context) { it.refresh() }
     }
 
     override fun onDisabled(context: Context) {
         super.onDisabled(context)
-        refresh(context)
+        launch(context) { it.stopIfEmpty() }
     }
 
     // 父类已经用 goAsync 接管了这次广播，不能再调用一次，所以交给应用级作用域。
-    private fun refresh(context: Context) {
+    private fun launch(context: Context, block: suspend (ClassWidgets) -> Unit) {
         val appGraph = (context.applicationContext as AndroidAppGraphOwner).appGraph
-        appGraph.applicationScope.launch { appGraph.classWidgets.refresh() }
+        appGraph.applicationScope.launch { block(appGraph.classWidgets) }
     }
 }

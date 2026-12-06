@@ -181,7 +181,7 @@ internal fun PeriodStrip(
                 }
             }
             val groupWidth = groupsWidth * periods.count() / periodCount
-            val periodWidth = (groupWidth - PeriodGap * (periods.count() - 1)) / periods.count()
+            val periodWidth = ((groupWidth - PeriodGap * (periods.count() - 1)) / periods.count()).coerceAtLeast(0.dp)
             // 每组单独成行，Glance 的一行最多只能放 10 个元素。
             Row {
                 for (period in periods) {

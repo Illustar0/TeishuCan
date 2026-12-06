@@ -10,6 +10,7 @@ import androidx.annotation.LayoutRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.core.text.buildSpannedString
 import androidx.core.text.color
@@ -80,7 +81,7 @@ private fun NextClassCard(day: AgendaDay, isTomorrow: Boolean) {
     val title = courseTitle(entry.title, isTomorrow)
     val meta = widgetString(R.string.widget_next_class_at, time.format(entry.startTime))
     val size = LocalSize.current
-    val contentWidth = size.width - WidgetPadding * 2
+    val contentWidth = (size.width - WidgetPadding * 2).coerceAtLeast(0.dp)
     val headerBottom = LocalContext.current.cardHeaderBottom(title, meta, contentWidth)
     val iconHeight = (size.height - IconBottomOffset - headerBottom).coerceAtMost(IconMaxHeight)
     val hasIcon = iconHeight >= IconMinHeight

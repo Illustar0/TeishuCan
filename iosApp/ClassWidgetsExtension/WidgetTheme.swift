@@ -136,6 +136,10 @@ struct WidgetLocalization {
         formatted("widget_classes_done", Int64(count))
     }
 
+    func classesCount(_ count: Int) -> String {
+        formatted("widget_classes_count", Int64(count))
+    }
+
     func clockTime(_ date: Date) -> String {
         timeFormatter.string(from: date)
     }

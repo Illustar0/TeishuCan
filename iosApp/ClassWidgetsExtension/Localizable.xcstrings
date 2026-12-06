@@ -18,6 +18,41 @@
         }
       }
     },
+    "widget_classes_count" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld class"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld classes"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld 节"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "widget_classes_done" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -858,6 +893,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "今天的课\n已上完"
+          }
+        }
+      }
+    },
+    "widget_today_done_single_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done for today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天已上完"
           }
         }
       }

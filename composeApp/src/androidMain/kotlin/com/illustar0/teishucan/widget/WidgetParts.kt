@@ -28,6 +28,7 @@ import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.layout.wrapContentSize
 import com.illustar0.teishucan.domain.AgendaDay
+import com.illustar0.teishucan.domain.AgendaLesson
 import com.illustar0.teishucan.domain.ClassAgenda
 import com.illustar0.teishucan.domain.PeriodMark
 import com.illustar0.teishucan.platform.platformClassTimeSkeleton
@@ -107,12 +108,13 @@ internal fun SignedOutNotice() {
 }
 
 /**
- * “下一节课”类小组件的内容：没登录、课表还没获取、今明两天都没有课时显示对应的提示，
- * 否则交给 [shownDay] 画出要展示的那一天，今天的课已经上完时 isTomorrow 为 true。
+ * “下一节课”类小组件的内容：没登录、课表还没获取、没有课可展示时显示对应的提示，
+ * 否则按 [dayOf] 挑出要展示的那一天交给 [shownDay]，选到明天时 isTomorrow 为 true。
  */
 @Composable
 internal fun NextClassContent(
     content: ClassWidgetContent,
+    dayOf: (ClassAgenda.Known) -> AgendaDay?,
     shownDay: @Composable (day: AgendaDay, isTomorrow: Boolean) -> Unit,
 ) {
     val agenda = content.agenda
@@ -120,7 +122,7 @@ internal fun NextClassContent(
         content.isSignedOut -> SignedOutNotice()
         agenda is ClassAgenda.NotFetched -> NextClassHeadline(widgetString(R.string.widget_not_fetched))
         agenda is ClassAgenda.Known -> {
-            val day = agenda.shownDay
+            val day = dayOf(agenda)
             if (day == null) NoNextClassNotice() else shownDay(day, day == agenda.tomorrow)
         }
     }
@@ -156,11 +158,16 @@ private fun NextClassHeadline(headline: String, footer: @Composable () -> Unit =
 }
 
 /**
- * 节次条：[day] 的每一节画一小段，按上午、下午、晚上分组，组间用圆点隔开，各组按节数分 [width]，和首页的节次条一样。
- * Glance 只能平分宽度，排不出按节数分的比例，所以每段多宽要自己算。
+ * 节次条：[day] 的每一节画一小段，突出显示 [target] 这节课；按上午、下午、晚上分组，组间用圆点隔开，
+ * 各组按节数分 [width]，和首页的节次条一样。Glance 只能平分宽度，排不出按节数分的比例，所以每段多宽要自己算。
  */
 @Composable
-internal fun PeriodStrip(day: AgendaDay, width: Dp, modifier: GlanceModifier = GlanceModifier) {
+internal fun PeriodStrip(
+    day: AgendaDay,
+    target: AgendaLesson?,
+    width: Dp,
+    modifier: GlanceModifier = GlanceModifier,
+) {
     val colors = LocalWidgetColors.current
     val groups = day.dayParts
     val separatorWidth = SeparatorDotSize + SeparatorGap * 2
@@ -183,7 +190,7 @@ internal fun PeriodStrip(day: AgendaDay, width: Dp, modifier: GlanceModifier = G
                     Box(GlanceModifier.padding(start = gap)) {
                         TintedShape(
                             shape = R.drawable.widget_pill,
-                            color = colors.periodColor(day.markOf(period)),
+                            color = colors.periodColor(day.markOf(period, target)),
                             modifier = GlanceModifier.width(periodWidth).height(PeriodHeight),
                         )
                     }

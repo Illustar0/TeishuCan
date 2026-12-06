@@ -30,7 +30,7 @@ import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.width
 import com.illustar0.teishucan.domain.AgendaDay
-import com.illustar0.teishucan.domain.LessonProgress
+import com.illustar0.teishucan.domain.ClassAgenda
 import com.illustar0.teishucan.shared.R
 import kotlin.math.roundToInt
 
@@ -54,14 +54,16 @@ private val IconTextGap = 6.dp
 /** 课程名下面那行时间和课程名的间隔。排版和估算图标能有多高都按它。 */
 private val MetaTopGap = 2.dp
 
-/** “下一节课”卡片：正在上或接下来要上的课叫什么、几点、在哪，以及那天的节次条，和应用首页的卡片一脉相承。 */
+/** “下一节课”卡片：接下来要上的课叫什么、几点、在哪，以及那天的节次条，已经开始的课随之退场，和应用首页的卡片一脉相承。 */
 internal class NextClassWidget : ClassWidget() {
     // 节次条要按小组件的实际宽度算出每一节多宽。
     override val sizeMode: SizeMode = SizeMode.Exact
 
     @Composable
     override fun Content(content: ClassWidgetContent) {
-        NextClassContent(content) { day, isTomorrow -> NextClassCard(day, isTomorrow) }
+        NextClassContent(content, ClassAgenda.Known::nextDay) { day, isTomorrow ->
+            NextClassCard(day, isTomorrow)
+        }
     }
 }
 
@@ -71,16 +73,12 @@ class NextClassWidgetReceiver : ClassWidgetReceiver() {
 
 @Composable
 private fun NextClassCard(day: AgendaDay, isTomorrow: Boolean) {
-    val lesson = checkNotNull(day.focus) { "The shown day has no class to focus on" }
+    val lesson = checkNotNull(day.next) { "The shown day has no upcoming class" }
     val entry = lesson.entry
     val colors = LocalWidgetColors.current
     val time = rememberClassTimeFormatter()
     val title = courseTitle(entry.title, isTomorrow)
-    val meta = if (lesson.progress == LessonProgress.Ongoing) {
-        widgetString(R.string.widget_in_class_until, time.format(entry.endTime))
-    } else {
-        widgetString(R.string.widget_next_class_at, time.format(entry.startTime))
-    }
+    val meta = widgetString(R.string.widget_next_class_at, time.format(entry.startTime))
     val size = LocalSize.current
     val contentWidth = size.width - WidgetPadding * 2
     val headerBottom = LocalContext.current.cardHeaderBottom(title, meta, contentWidth)
@@ -113,7 +111,12 @@ private fun NextClassCard(day: AgendaDay, isTomorrow: Boolean) {
                     modifier = GlanceModifier.padding(end = if (hasIcon) iconWidth + IconTextGap else 0.dp),
                 )
             }
-            PeriodStrip(day = day, width = contentWidth, modifier = GlanceModifier.padding(top = 10.dp))
+            PeriodStrip(
+                day = day,
+                target = lesson,
+                width = contentWidth,
+                modifier = GlanceModifier.padding(top = 10.dp),
+            )
         }
     }
 }

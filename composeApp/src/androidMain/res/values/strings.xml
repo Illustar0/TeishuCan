@@ -7,7 +7,6 @@
     <string name="class_reminder_status_at">%1$s · %2$s</string>
     <string name="widget_next_class">Next Class</string>
     <string name="widget_next_class_at">Next at %1$s</string>
-    <string name="widget_in_class_until">In class · until %1$s</string>
     <string name="widget_tomorrow">Tomorrow</string>
     <string name="widget_no_classes">No classes</string>
     <string name="widget_no_classes_two_days">No classes today or tomorrow</string>

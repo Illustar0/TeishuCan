@@ -54,8 +54,43 @@ class ClassAgendaTest {
         val agenda = knownAgendaAt(thursday.atTime(10, 32), termWith(linearAlgebra, dataStructures, physics))
 
         assertEquals(AgendaLesson(dataStructures, LessonProgress.Ongoing), agenda.today.focus)
+        assertEquals(AgendaLesson(physics, LessonProgress.Upcoming), agenda.today.next)
+        assertSame(agenda.today, agenda.nextDay)
         assertEquals(listOf(dataStructures, physics), agenda.today.unfinished.map { it.entry })
         assertEquals(dataStructures.endsAt, agenda.nextChangeAt)
+    }
+
+    @Test
+    fun classAgendaAt_duringTodaysLastClass_nextDayMovesOnToTomorrowWhileShownDayStaysToday() {
+        val agenda = knownAgendaAt(thursday.atTime(14, 20), termWith(linearAlgebra, physics, probability))
+
+        assertSame(agenda.today, agenda.shownDay)
+        assertNull(agenda.today.next)
+        assertSame(agenda.tomorrow, agenda.nextDay)
+        assertEquals(AgendaLesson(probability, LessonProgress.Upcoming), agenda.tomorrow.next)
+    }
+
+    @Test
+    fun markOf_targetingNextDuringClass_treatsOngoingClassAsFinished() {
+        val evening = lesson(classId = 8, thursday, start = LocalTime(19, 0), end = LocalTime(20, 40), startPeriod = 9)
+        val term = termWith(
+            dataStructures.copy(startPeriod = 3),
+            physics.copy(startPeriod = 5),
+            evening,
+        )
+
+        val today = knownAgendaAt(thursday.atTime(10, 32), term).today
+
+        assertEquals(
+            listOf(
+                PeriodMark.Free, PeriodMark.Free,
+                PeriodMark.Finished, PeriodMark.Finished,
+                PeriodMark.Focus, PeriodMark.Focus,
+                PeriodMark.Free, PeriodMark.Free,
+                PeriodMark.Later, PeriodMark.Later,
+            ),
+            (1..10).map { today.markOf(it, today.next) },
+        )
     }
 
     @Test

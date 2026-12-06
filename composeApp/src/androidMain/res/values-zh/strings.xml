@@ -7,7 +7,6 @@
     <string name="class_reminder_status_at">%1$s · %2$s</string>
     <string name="widget_next_class">下一节课</string>
     <string name="widget_next_class_at">下一节课 %1$s</string>
-    <string name="widget_in_class_until">上课中 · %1$s 下课</string>
     <string name="widget_tomorrow">明天</string>
     <string name="widget_no_classes">没有课</string>
     <string name="widget_no_classes_two_days">今明两天都没有课</string>

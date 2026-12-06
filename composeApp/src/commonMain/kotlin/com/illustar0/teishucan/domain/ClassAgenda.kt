@@ -24,10 +24,10 @@ enum class PeriodMark {
     /** 这一节的课已经上完。 */
     Finished,
 
-    /** 这一节属于 [AgendaDay.focus] 那节课。 */
+    /** 这一节属于当前突出显示的那节课。 */
     Focus,
 
-    /** 这一节的课还没上完，但不是 [AgendaDay.focus]。 */
+    /** 这一节属于之后要上的其他课。 */
     Later,
 }
 
@@ -48,16 +48,32 @@ data class AgendaDay(
     val focus: AgendaLesson?
         get() = unfinished.firstOrNull()
 
+    /** 接下来还没开始的第一节课；这天剩下的课都已经开始或者没有课时为 null。 */
+    val next: AgendaLesson?
+        get() = lessons.firstOrNull { it.progress == LessonProgress.Upcoming }
+
     /** 节次条按时段分出的各段节次，有课排得比作息表更晚时，最后一段延伸到那一节。 */
     val dayParts: List<IntRange>
         get() = dayPartsThrough(lessons.maxOfOrNull { it.entry.lastPeriod } ?: 0, units)
 
-    /** 第 [period] 节在节次条上的样子。几门课占了同一节时，先看 [focus]，再看其他还没上完的课。 */
-    fun markOf(period: Int): PeriodMark = when {
-        focus?.let { period in it.entry } == true -> PeriodMark.Focus
-        unfinished.any { period in it.entry } -> PeriodMark.Later
-        lessons.any { period in it.entry } -> PeriodMark.Finished
-        else -> PeriodMark.Free
+    /**
+     * 第 [period] 节在节次条上的样子，突出显示 [target] 这节课。
+     * 几门课占了同一节时，先看 [target]，再看它之后要上的课，已经上完或已经开始的课排最后。
+     */
+    fun markOf(period: Int, target: AgendaLesson? = focus): PeriodMark {
+        if (target != null && period in target.entry) return PeriodMark.Focus
+        val includesOngoing = target?.progress == LessonProgress.Ongoing
+        val isLater = lessons.any { lesson ->
+            period in lesson.entry && (
+                lesson.progress == LessonProgress.Upcoming ||
+                    (includesOngoing && lesson.progress == LessonProgress.Ongoing)
+                )
+        }
+        return when {
+            isLater -> PeriodMark.Later
+            lessons.any { period in it.entry } -> PeriodMark.Finished
+            else -> PeriodMark.Free
+        }
     }
 }
 
@@ -97,11 +113,11 @@ sealed interface ClassAgenda {
 
         /** 要展示的那一天：今天还有没上完的课时是今天，否则是明天；明天也没有课时为 null。 */
         val shownDay: AgendaDay?
-            get() = when {
-                today.focus != null -> today
-                tomorrow.lessons.isNotEmpty() -> tomorrow
-                else -> null
-            }
+            get() = listOf(today, tomorrow).firstOrNull { it.focus != null }
+
+        /** 下一节还没开始的课所在的那一天：今天还有没开始的课时是今天，否则是明天；都没有时为 null。 */
+        val nextDay: AgendaDay?
+            get() = listOf(today, tomorrow).firstOrNull { it.next != null }
     }
 }
 

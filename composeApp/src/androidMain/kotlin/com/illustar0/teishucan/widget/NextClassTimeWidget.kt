@@ -20,6 +20,7 @@ import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import com.illustar0.teishucan.data.CampusZone
 import com.illustar0.teishucan.domain.AgendaDay
+import com.illustar0.teishucan.domain.ClassAgenda
 import com.illustar0.teishucan.domain.LessonProgress
 import com.illustar0.teishucan.domain.ScheduleUnit
 import com.illustar0.teishucan.domain.TimetableEntry
@@ -41,7 +42,9 @@ private val UnitBaselineLift = 7.dp
 internal class NextClassTimeWidget : ClassWidget() {
     @Composable
     override fun Content(content: ClassWidgetContent) {
-        NextClassContent(content) { day, isTomorrow -> NextClassTimeCard(day, isTomorrow, content.moment) }
+        NextClassContent(content, ClassAgenda.Known::shownDay) { day, isTomorrow ->
+            NextClassTimeCard(day, isTomorrow, content.moment)
+        }
     }
 }
 

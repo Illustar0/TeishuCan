@@ -23,6 +23,8 @@ internal fun Context.openAppIntent(): Intent {
  */
 internal fun Context.openAppIntent(destination: StartDestination): Intent =
     openAppIntent()
+        // extras 和 flags 不参与区分 PendingIntent，按分页标上各自的标识。
+        .setIdentifier(destination.name)
         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         .putExtra(ExtraDestination, destination.name)
 

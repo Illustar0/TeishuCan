@@ -325,7 +325,13 @@ private struct TodayMediumContent: View {
                         .lineLimit(2)
                 },
                 list: {
-                    TodayLessonList(lessons: tomorrow.unfinished, caption: caption, colors: colors, l10n: l10n)
+                    TodayLessonList(
+                        lessons: tomorrow.unfinished,
+                        caption: caption,
+                        trailingCaption: l10n.classesCount(tomorrow.unfinished.count),
+                        colors: colors,
+                        l10n: l10n
+                    )
                 }
             )
         case .allClear(let today):
@@ -664,6 +670,7 @@ private struct TomorrowFirstLessonFooter: View {
 private struct TodayLessonList: View {
     let lessons: [EvaluatedLesson]
     let caption: String?
+    var trailingCaption: String? = nil
     var maxRows: Int = 4
     var rowSpacing: CGFloat = 7
     let colors: ResolvedWidgetColors
@@ -685,12 +692,24 @@ private struct TodayLessonList: View {
     private func listContent(limit: Int) -> some View {
         let visibleLessons = Array(lessons.prefix(limit))
         return VStack(alignment: .leading, spacing: 0) {
-            if let caption {
-                Text(caption)
-                    .font(.system(size: 10.5, weight: .medium))
-                    .foregroundStyle(colors.caption)
-                    .lineLimit(1)
-                    .padding(.bottom, 5)
+            if caption != nil || trailingCaption != nil {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    if let caption {
+                        Text(caption)
+                            .font(.system(size: 10.5, weight: .medium))
+                            .foregroundStyle(colors.caption)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 4)
+                    if let trailingCaption {
+                        Text(trailingCaption)
+                            .font(.system(size: 10.5, weight: .medium))
+                            .monospacedDigit()
+                            .foregroundStyle(colors.caption)
+                            .lineLimit(1)
+                    }
+                }
+                .padding(.bottom, 5)
             }
 
             VStack(alignment: .leading, spacing: rowSpacing) {

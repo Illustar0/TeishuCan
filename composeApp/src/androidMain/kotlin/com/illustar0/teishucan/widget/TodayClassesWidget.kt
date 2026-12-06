@@ -1,0 +1,324 @@
+package com.illustar0.teishucan.widget
+
+import androidx.annotation.PluralsRes
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.glance.ColorFilter
+import androidx.glance.GlanceModifier
+import androidx.glance.ImageProvider
+import androidx.glance.LocalContext
+import androidx.glance.LocalSize
+import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.SizeMode
+import androidx.glance.background
+import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
+import androidx.glance.layout.Column
+import androidx.glance.layout.Row
+import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxHeight
+import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.padding
+import androidx.glance.layout.width
+import androidx.glance.text.Text
+import com.illustar0.teishucan.domain.AgendaDay
+import com.illustar0.teishucan.domain.AgendaLesson
+import com.illustar0.teishucan.domain.ClassAgenda
+import com.illustar0.teishucan.domain.LessonProgress
+import com.illustar0.teishucan.domain.PeriodMark
+import com.illustar0.teishucan.platform.platformLocalizedFormatter
+import com.illustar0.teishucan.shared.R
+import com.illustar0.teishucan.ui.component.DateSkeleton
+import com.illustar0.teishucan.ui.component.LocalizedFormatter
+import java.time.format.TextStyle
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.toJavaDayOfWeek
+
+/** 左栏的宽度，放得下日期和周次。 */
+private val DateColumnWidth = 76.dp
+
+/** 两栏之间的分隔线，左右各留一段空。 */
+private val ColumnGap = 12.dp
+private val DividerWidth = 0.5.dp
+private const val DividerAlpha = 0.12f
+
+/** 列表顶上那行小字，如“已上完 1 节”“明天 · 周五”。 */
+private const val CaptionAlpha = 0.45f
+private val CaptionGap = 6.dp
+
+private val LessonBarWidth = 3.dp
+private val LessonTimeWidth = 40.dp
+
+/** 一节课里竖条、时刻、课程名三列之间的间隔，也是上下两节课之间的间隔。 */
+private val LessonGap = 8.dp
+private const val EndTimeAlpha = 0.5f
+private const val TagAlpha = 0.14f
+
+/**
+ * 估算的每节课的高度：课程名 14sp 和地点 12sp 各一行，按 1.3 倍行高约 34dp（字体没有放大时）。
+ * 列表据此只画放得下的几节，免得最后一节只露出半截。
+ */
+private val EstimatedLessonHeight = 34.dp
+
+/** 估算的列表顶上那行 10.5sp 小字的高度。 */
+private val EstimatedCaptionHeight = 13.dp
+
+/** Glance 的一列最多只能放 10 个元素。 */
+private const val MaxLessonRows = 10
+
+/** “今日课程”：左边是星期、日期和周次，右边按时间列出今天还没上完的课；今天的课上完了就换成明天的。 */
+internal class TodayClassesWidget : ClassWidget() {
+    // 列表要按小组件的实际高度算出放得下几节课。
+    override val sizeMode: SizeMode = SizeMode.Exact
+
+    @Composable
+    override fun Content(content: ClassWidgetContent) {
+        val agenda = content.agenda
+        when {
+            content.isSignedOut -> SignedOutNotice()
+            agenda is ClassAgenda.NotFetched -> TodayCard(agenda.date, weekNumber = null, summary = {}) {
+                CenteredNotice(widgetString(R.string.widget_not_fetched))
+            }
+            agenda is ClassAgenda.Known -> TodayClasses(agenda)
+        }
+    }
+}
+
+class TodayClassesWidgetReceiver : ClassWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = TodayClassesWidget()
+}
+
+@Composable
+private fun TodayClasses(agenda: ClassAgenda.Known) {
+    val today = agenda.today
+    when (val shownDay = agenda.shownDay) {
+        null -> TodayCard(
+            date = agenda.date,
+            weekNumber = agenda.weekNumber,
+            summary = { Summary(widgetString(R.string.widget_no_classes)) },
+        ) {
+            CenteredNotice(widgetString(R.string.widget_no_classes_two_days), widgetString(R.string.widget_enjoy_life))
+        }
+        today -> {
+            val classesLeft = widgetQuantityString(R.plurals.widget_classes_left, today.unfinished.size)
+            val finishedCount = today.lessons.count { it.progress == LessonProgress.Finished }
+            val classesDone = if (finishedCount > 0) {
+                widgetQuantityString(R.plurals.widget_classes_done, finishedCount)
+            } else {
+                null
+            }
+            TodayCard(
+                date = agenda.date,
+                weekNumber = agenda.weekNumber,
+                summary = { Summary(classesLeft, isHighlighted = true) },
+            ) {
+                LessonList(today, caption = classesDone)
+            }
+        }
+        else -> {
+            val todaySummary = widgetString(
+                if (today.lessons.isEmpty()) R.string.widget_no_classes_today else R.string.widget_today_done,
+            )
+            val tomorrowCaption = widgetString(R.string.widget_tomorrow_weekday, shortDayName(shownDay.date))
+            TodayCard(
+                date = agenda.date,
+                weekNumber = agenda.weekNumber,
+                summary = { Summary(todaySummary) },
+            ) {
+                LessonList(shownDay, caption = tomorrowCaption)
+            }
+        }
+    }
+}
+
+/** 按应用的语言取随数量变化的字符串，[quantity] 同时填进 %d。 */
+@Composable
+private fun widgetQuantityString(@PluralsRes id: Int, quantity: Int): String =
+    LocalContext.current.resources.getQuantityString(id, quantity, quantity)
+
+/**
+ * “今日课程”的版式：左栏是 [date] 的星期、日期和周次 [weekNumber]，底部是一句概括 [summary]；
+ * 右栏 [list] 放课程列表或提示。
+ */
+@Composable
+private fun TodayCard(
+    date: LocalDate,
+    weekNumber: Int?,
+    summary: @Composable () -> Unit,
+    list: @Composable () -> Unit,
+) {
+    val locale = LocalContext.current.resources.configuration.locales[0]
+    val dateFormatter = remember(locale) { platformLocalizedFormatter(DateSkeleton, locale) }
+    Row(modifier = GlanceModifier.fillMaxSize().padding(WidgetPadding)) {
+        Column(modifier = GlanceModifier.width(DateColumnWidth).fillMaxHeight()) {
+            Text(text = shortDayName(date), style = labelTextStyle(), maxLines = 1)
+            Text(
+                text = dateFormatter.format(date),
+                style = widgetTextStyle(26.sp, isBold = true),
+                maxLines = 1,
+                modifier = GlanceModifier.padding(top = 2.dp),
+            )
+            if (weekNumber != null) {
+                Text(
+                    text = widgetString(R.string.widget_week_number, weekNumber),
+                    style = labelTextStyle(),
+                    maxLines = 1,
+                    modifier = GlanceModifier.padding(top = 2.dp),
+                )
+            }
+            Spacer(GlanceModifier.defaultWeight())
+            summary()
+        }
+        Box(modifier = GlanceModifier.fillMaxHeight().padding(horizontal = ColumnGap)) {
+            val dividerColor = LocalWidgetColors.current.content.withAlpha(DividerAlpha)
+            Box(GlanceModifier.width(DividerWidth).fillMaxHeight().background(dividerColor.provider)) {}
+        }
+        Box(modifier = GlanceModifier.defaultWeight().fillMaxHeight()) {
+            list()
+        }
+    }
+}
+
+/** 左栏底部的一句概括，最多两行；[isHighlighted] 时用主色。 */
+@Composable
+private fun Summary(text: String, isHighlighted: Boolean = false) {
+    val style = if (isHighlighted) {
+        widgetTextStyle(12.sp, color = LocalWidgetColors.current.primary)
+    } else {
+        labelTextStyle()
+    }
+    Text(text = text, style = style, maxLines = 2)
+}
+
+/**
+ * [day] 还没上完的课，按开始时刻排列，放不下的不画。第一节是正在上或接下来要上的那节，竖条用主色。
+ * [caption] 写在列表顶上。
+ */
+@Composable
+private fun LessonList(day: AgendaDay, caption: String?) {
+    val rowCount = lessonRowsThatFit(hasCaption = caption != null)
+    val time = rememberClassTimeFormatter()
+    Column(modifier = GlanceModifier.fillMaxSize()) {
+        if (caption != null) {
+            Text(
+                text = caption,
+                style = widgetTextStyle(10.5.sp, alpha = CaptionAlpha),
+                maxLines = 1,
+                modifier = GlanceModifier.padding(bottom = CaptionGap),
+            )
+        }
+        Column {
+            day.unfinished.take(rowCount).forEachIndexed { index, lesson ->
+                LessonRow(
+                    lesson = lesson,
+                    isFocus = index == 0,
+                    time = time,
+                    modifier = if (index == 0) GlanceModifier else GlanceModifier.padding(top = LessonGap),
+                )
+            }
+        }
+    }
+}
+
+/** 按小组件的实际高度估算列表放得下几节课，至少一节。 */
+@Composable
+private fun lessonRowsThatFit(hasCaption: Boolean): Int {
+    val fontScale = LocalContext.current.resources.configuration.fontScale
+    val captionHeight = if (hasCaption) EstimatedCaptionHeight * fontScale + CaptionGap else 0.dp
+    val available = LocalSize.current.height - WidgetPadding * 2 - captionHeight
+    val rows = (available + LessonGap) / (EstimatedLessonHeight * fontScale + LessonGap)
+    return rows.toInt().coerceIn(1, MaxLessonRows)
+}
+
+/** 一节课：左边一道竖条，接着是上下课时刻，然后是课程名和地点；正在上的课在名字后面标上“上课中”。 */
+@Composable
+private fun LessonRow(
+    lesson: AgendaLesson,
+    isFocus: Boolean,
+    time: LocalizedFormatter,
+    modifier: GlanceModifier = GlanceModifier,
+) {
+    val colors = LocalWidgetColors.current
+    val entry = lesson.entry
+    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        // 竖条和节次条上同一节课的颜色一致。
+        TintedShape(
+            shape = R.drawable.widget_pill,
+            color = colors.periodColor(if (isFocus) PeriodMark.Focus else PeriodMark.Later),
+            modifier = GlanceModifier.width(LessonBarWidth).fillMaxHeight(),
+        )
+        Spacer(GlanceModifier.width(LessonGap))
+        Column(modifier = GlanceModifier.width(LessonTimeWidth)) {
+            Text(text = time.format(entry.startTime), style = widgetTextStyle(13.sp, isBold = true), maxLines = 1)
+            Text(
+                text = time.format(entry.endTime),
+                style = widgetTextStyle(10.5.sp, alpha = EndTimeAlpha),
+                maxLines = 1,
+            )
+        }
+        Spacer(GlanceModifier.width(LessonGap))
+        Column(modifier = GlanceModifier.defaultWeight()) {
+            // 这一行不占满宽度，课程名又带着权重：名字短时标签紧跟在后面，名字太长时先截短名字，标签总能露出来。
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = entry.title,
+                    style = widgetTextStyle(14.sp, isBold = true),
+                    maxLines = 1,
+                    modifier = GlanceModifier.defaultWeight(),
+                )
+                if (isFocus && lesson.progress == LessonProgress.Ongoing) {
+                    InClassTag()
+                }
+            }
+            entry.location?.takeIf { it.isNotBlank() }?.let { location ->
+                Text(text = location, style = labelTextStyle(), maxLines = 1)
+            }
+        }
+    }
+}
+
+/** 课程名后面的“上课中”标签。 */
+@Composable
+private fun InClassTag() {
+    val primary = LocalWidgetColors.current.primary
+    val tagColor = ColorFilter.tint(primary.withAlpha(TagAlpha).provider)
+    // 间隔放在外层的留白里：背景会连留白一起涂满，不能直接加在标签上。
+    Box(modifier = GlanceModifier.padding(start = 6.dp)) {
+        Box(
+            modifier = GlanceModifier
+                .background(ImageProvider(R.drawable.widget_tag), colorFilter = tagColor)
+                .padding(horizontal = 6.dp, vertical = 1.dp),
+        ) {
+            Text(
+                text = widgetString(R.string.widget_in_class),
+                style = widgetTextStyle(10.5.sp, isBold = true, color = primary),
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+/** 右栏没有课可列时居中的提示：一行 [message]，下面可以再跟一行小字 [detail]。 */
+@Composable
+private fun CenteredNotice(message: String, detail: String? = null) {
+    Column(
+        modifier = GlanceModifier.fillMaxSize(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(text = message, style = metaTextStyle(), maxLines = 1)
+        if (detail != null) {
+            Text(text = detail, style = labelTextStyle(), maxLines = 1, modifier = GlanceModifier.padding(top = 4.dp))
+        }
+    }
+}
+
+/** [date] 是星期几的简称，如“周四”。 */
+@Composable
+private fun shortDayName(date: LocalDate): String {
+    val locale = LocalContext.current.resources.configuration.locales[0]
+    return date.dayOfWeek.toJavaDayOfWeek().getDisplayName(TextStyle.SHORT, locale)
+}

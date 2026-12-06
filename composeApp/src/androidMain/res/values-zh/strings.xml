@@ -22,4 +22,16 @@
     <string name="widget_period">第 %1$s 节</string>
     <string name="widget_period_range">第 %1$s–%2$s 节</string>
     <string name="widget_location_periods">%1$s · %2$s</string>
+    <string name="widget_today_classes">今日课程</string>
+    <string name="widget_week_number">第 %1$d 周</string>
+    <plurals name="widget_classes_left">
+        <item quantity="other">还剩 %d 节</item>
+    </plurals>
+    <plurals name="widget_classes_done">
+        <item quantity="other">已上完 %d 节</item>
+    </plurals>
+    <string name="widget_tomorrow_weekday">明天 · %1$s</string>
+    <string name="widget_today_done">今天的课\n已上完</string>
+    <string name="widget_no_classes_today">今天没有课</string>
+    <string name="widget_in_class">上课中</string>
 </resources>

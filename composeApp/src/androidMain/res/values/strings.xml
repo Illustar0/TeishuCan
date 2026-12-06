@@ -22,4 +22,18 @@
     <string name="widget_period">Period %1$s</string>
     <string name="widget_period_range">Periods %1$s–%2$s</string>
     <string name="widget_location_periods">%1$s · %2$s</string>
+    <string name="widget_today_classes">Today\'s Classes</string>
+    <string name="widget_week_number">Week %1$d</string>
+    <plurals name="widget_classes_left">
+        <item quantity="one">%d class left</item>
+        <item quantity="other">%d classes left</item>
+    </plurals>
+    <plurals name="widget_classes_done">
+        <item quantity="one">%d class done</item>
+        <item quantity="other">%d classes done</item>
+    </plurals>
+    <string name="widget_tomorrow_weekday">Tomorrow · %1$s</string>
+    <string name="widget_today_done">Done for\ntoday</string>
+    <string name="widget_no_classes_today">No classes\ntoday</string>
+    <string name="widget_in_class">In class</string>
 </resources>

@@ -206,7 +206,8 @@ internal fun PeriodStrip(day: AgendaDay, width: Dp, modifier: GlanceModifier = G
     }
 }
 
-private fun WidgetColors.periodColor(mark: PeriodMark): DayNightColor = when (mark) {
+/** 节次条上 [mark] 这种节次的颜色。 */
+internal fun WidgetColors.periodColor(mark: PeriodMark): DayNightColor = when (mark) {
     PeriodMark.Free -> content.withAlpha(FreePeriodAlpha)
     PeriodMark.Finished -> content.withAlpha(FinishedPeriodAlpha)
     PeriodMark.Focus -> primary
@@ -215,6 +216,6 @@ private fun WidgetColors.periodColor(mark: PeriodMark): DayNightColor = when (ma
 
 /** 涂成 [color] 的图形 [shape]。圆角在 Android 12 以前不起作用，所以用圆角图形，不用 cornerRadius。 */
 @Composable
-private fun TintedShape(@DrawableRes shape: Int, color: DayNightColor, modifier: GlanceModifier = GlanceModifier) {
+internal fun TintedShape(@DrawableRes shape: Int, color: DayNightColor, modifier: GlanceModifier = GlanceModifier) {
     Box(modifier.background(ImageProvider(shape), colorFilter = ColorFilter.tint(color.provider))) {}
 }

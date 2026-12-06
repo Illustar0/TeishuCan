@@ -66,7 +66,7 @@ class ClassWidgets(
     @ApplicationScope private val scope: CoroutineScope,
 ) {
     /** 各种课程小组件，只用来查找、更新桌面上的实例。 */
-    private val widgets: List<GlanceAppWidget> = listOf(NextClassWidget(), NextClassTimeWidget())
+    private val widgets: List<GlanceAppWidget> = listOf(NextClassWidget(), NextClassTimeWidget(), TodayClassesWidget())
 
     private val inputs: Flow<Inputs> = combine(
         timetable.restoredSchedule,

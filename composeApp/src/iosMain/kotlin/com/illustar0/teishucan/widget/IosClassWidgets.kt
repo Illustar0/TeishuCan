@@ -36,7 +36,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.datetime.toLocalDateTime
 import platform.Foundation.NSDataWritingAtomic
 import platform.Foundation.NSError
-import platform.Foundation.NSFileManager
 import platform.Foundation.NSString
 import platform.Foundation.NSURL
 import platform.Foundation.NSUTF8StringEncoding
@@ -44,9 +43,6 @@ import platform.Foundation.stringWithContentsOfURL
 import platform.Foundation.writeToURL
 
 private val log = Logger.withTag("TeishuCan.IosClassWidget")
-
-/** 宿主应用与 WidgetKit 扩展共用的 App Group 标识，须与两侧 entitlements 保持一致。 */
-internal const val WidgetAppGroupId = "group.com.illustar0.teishucan"
 
 /** 共享容器内保存课表快照的文件名。 */
 internal const val WidgetSnapshotFileName = "class-widgets-snapshot.json"
@@ -78,6 +74,7 @@ class IosClassWidgets(
 
     private val writeLock = Mutex()
     private var lastWrittenPayload: String? = null
+    private val snapshotFileUrl: NSURL? by lazy(::resolveSnapshotFileUrl)
 
     /** 由主界面在算出当前主题对应的浅色与深色配色后更新，使小组件配色与主应用一致。 */
     internal fun updatePalette(palette: WidgetPalette) {
@@ -127,7 +124,7 @@ class IosClassWidgets(
     }
 
     private fun readExistingPayload(): String? {
-        val fileUrl = snapshotFileUrl() ?: return null
+        val fileUrl = snapshotFileUrl ?: return null
         return memScoped {
             val errorPtr = alloc<ObjCObjectVar<NSError?>>()
             NSString.stringWithContentsOfURL(fileUrl, encoding = NSUTF8StringEncoding, error = errorPtr.ptr)
@@ -135,7 +132,7 @@ class IosClassWidgets(
     }
 
     private fun writeSnapshot(payload: String): Boolean {
-        val fileUrl = snapshotFileUrl() ?: return false
+        val fileUrl = snapshotFileUrl ?: return false
         val data = payload.encodeToByteArray().toNSData()
         return memScoped {
             val errorPtr = alloc<ObjCObjectVar<NSError?>>()
@@ -147,14 +144,16 @@ class IosClassWidgets(
         }
     }
 
-    private fun snapshotFileUrl(): NSURL? {
-        val containerUrl = NSFileManager.defaultManager
-            .containerURLForSecurityApplicationGroupIdentifier(WidgetAppGroupId)
-        if (containerUrl == null) {
-            log.w { "App Group container '$WidgetAppGroupId' is unavailable; skipped widget snapshot access" }
+    private fun resolveSnapshotFileUrl(): NSURL? {
+        val resolved = resolveSystemAppGroupContainer()
+        if (resolved == null) {
+            log.w { "No accessible App Group container found; skipped widget snapshot access" }
             return null
         }
-        return containerUrl.URLByAppendingPathComponent(WidgetSnapshotFileName)
+        if (resolved.groupId != DefaultWidgetAppGroupId) {
+            log.i { "Using re-signed App Group container '${resolved.groupId}'" }
+        }
+        return resolved.containerUrl.URLByAppendingPathComponent(WidgetSnapshotFileName)
     }
 
     private data class Inputs(

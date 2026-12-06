@@ -245,6 +245,17 @@ class ClassAgendaTest {
         )
     }
 
+    @Test
+    fun scheduledDayOn_returnsNullWhenTermUnloadedAndResolvesLoadedDay() {
+        val unloaded = termWith(dates = listOf(friday)).copy(id = "2", isLoaded = false)
+        val terms = listOf(termWith(physics, linearAlgebra, weekNumber = 13, dates = listOf(thursday)), unloaded)
+
+        val resolved = checkNotNull(terms.scheduledDayOn(thursday, emptyList()))
+        assertEquals(13, resolved.weekNumber)
+        assertEquals(listOf(linearAlgebra, physics), resolved.entries)
+        assertNull(terms.scheduledDayOn(friday, emptyList()))
+    }
+
     private fun knownAgendaAt(now: LocalDateTime, term: TimetableTerm): ClassAgenda.Known =
         assertIs<ClassAgenda.Known>(listOf(term).classAgendaAt(now, emptyList()))
 

@@ -122,6 +122,34 @@ sealed interface ClassAgenda {
 }
 
 /**
+ * 已知课表里 [date] 这一天的安排：[entries] 按开始时刻排列，同时开始的冲突课只留一门；
+ * [weekNumber] 是这天所在的教学周，假期里为 `null`。所在学期尚未加载时返回 `null`。
+ */
+internal data class ScheduledDay(
+    val date: LocalDate,
+    val weekNumber: Int?,
+    val entries: List<TimetableEntry>,
+    val units: List<ScheduleUnit>,
+) {
+    val dayParts: List<IntRange>
+        get() = dayPartsThrough(entries.maxOfOrNull(TimetableEntry::lastPeriod) ?: 0, units)
+
+    fun toAgendaDayAt(now: LocalDateTime): AgendaDay = AgendaDay(
+        date = date,
+        lessons = entries.map { AgendaLesson(it, it.progressAt(now)) },
+        units = units,
+    )
+}
+
+internal fun List<TimetableTerm>.scheduledDayOn(
+    date: LocalDate,
+    conflictChoices: List<ConflictChoice>,
+): ScheduledDay? {
+    val loaded = loadedTermsCovering(setOf(date)) ?: return null
+    return loaded.loadedDayOn(date, conflictChoices)
+}
+
+/**
  * 这些学期在 [now] 这一刻今天和明天的课，几门课同时开始时只留一门：
  * 用户在 [conflictChoices] 里置顶的那门，没有置顶就取教务数据里排在前面的那门。
  */
@@ -129,23 +157,26 @@ fun List<TimetableTerm>.classAgendaAt(now: LocalDateTime, conflictChoices: List<
     val today = now.date
     val tomorrow = today.plus(1, DateTimeUnit.DAY)
     val terms = loadedTermsCovering(setOf(today, tomorrow)) ?: return ClassAgenda.NotFetched(today)
-
-    fun dayOf(date: LocalDate): AgendaDay {
-        val lessons = terms
-            .flatMap { term -> term.weeks.flatMap { it.entries } }
-            .filter { it.date == date }
-            .frontOfEachStart(conflictChoices)
-            .sortedBy { it.startsAt }
-            .map { AgendaLesson(it, it.progressAt(now)) }
-        val units = terms.find { term -> term.weeks.any { date in it.dates } }?.units.orEmpty()
-        return AgendaDay(date, lessons, units)
-    }
-
+    val todaySchedule = terms.loadedDayOn(today, conflictChoices)
+    val tomorrowSchedule = terms.loadedDayOn(tomorrow, conflictChoices)
     return ClassAgenda.Known(
-        today = dayOf(today),
-        tomorrow = dayOf(tomorrow),
-        weekNumber = terms.firstNotNullOfOrNull { term -> term.weeks.find { today in it.dates }?.number },
+        today = todaySchedule.toAgendaDayAt(now),
+        tomorrow = tomorrowSchedule.toAgendaDayAt(now),
+        weekNumber = todaySchedule.weekNumber,
     )
+}
+
+private fun List<TimetableTerm>.loadedDayOn(
+    date: LocalDate,
+    conflictChoices: List<ConflictChoice>,
+): ScheduledDay {
+    val entries = flatMap { term -> term.weeks.flatMap { it.entries } }
+        .filter { it.date == date }
+        .frontOfEachStart(conflictChoices)
+        .sortedBy { it.startsAt }
+    val units = find { term -> term.weeks.any { date in it.dates } }?.units.orEmpty()
+    val weekNumber = firstNotNullOfOrNull { term -> term.weeks.find { date in it.dates }?.number }
+    return ScheduledDay(date = date, weekNumber = weekNumber, entries = entries, units = units)
 }
 
 private operator fun TimetableEntry.contains(period: Int): Boolean = period in startPeriod..lastPeriod

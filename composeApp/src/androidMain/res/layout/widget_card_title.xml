@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   “下一节课”小组件上的课程名。Glance 的文字不能给其中一段单独着色，所以用普通的 TextView；
-  字体和字重照 Glance 的 Bold 文字设置，两者看起来一样。
+  字体和字重同小组件里其他粗体字（widget_text_bold）。
 -->
 <TextView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_card_title"

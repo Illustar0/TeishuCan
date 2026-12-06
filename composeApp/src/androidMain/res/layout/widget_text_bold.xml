@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  小组件里的粗体字，课程名、大号时刻这类。HyperOS 4 的桌面不认 Glance 设字重用的 TextAppearanceSpan，所以字重写在布局里；
+  其余设置照 Glance 自己的文字，原生桌面上两者看起来一样。宽度跟着内容，HyperOS 4 的桌面会把占满宽度的撑开。
+  小米我操你妈
+-->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_text"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:ellipsize="end"
+    android:textAppearance="@android:style/TextAppearance.DeviceDefault"
+    android:textDirection="locale"
+    android:textFontWeight="700" />

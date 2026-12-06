@@ -24,7 +24,6 @@ import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.width
-import androidx.glance.text.Text
 import com.illustar0.teishucan.domain.AgendaDay
 import com.illustar0.teishucan.domain.AgendaLesson
 import com.illustar0.teishucan.domain.ClassAgenda
@@ -155,15 +154,15 @@ private fun TodayCard(
     val dateFormatter = remember(locale) { platformLocalizedFormatter(DateSkeleton, locale) }
     Row(modifier = GlanceModifier.fillMaxSize().padding(WidgetPadding)) {
         Column(modifier = GlanceModifier.width(DateColumnWidth).fillMaxHeight()) {
-            Text(text = shortDayName(date), style = labelTextStyle(), maxLines = 1)
-            Text(
+            WidgetText(text = shortDayName(date), style = labelTextStyle(), maxLines = 1)
+            WidgetText(
                 text = dateFormatter.format(date),
                 style = widgetTextStyle(26.sp, isBold = true),
                 maxLines = 1,
                 modifier = GlanceModifier.padding(top = 2.dp),
             )
             if (weekNumber != null) {
-                Text(
+                WidgetText(
                     text = widgetString(R.string.widget_week_number, weekNumber),
                     style = labelTextStyle(),
                     maxLines = 1,
@@ -191,7 +190,7 @@ private fun Summary(text: String, isHighlighted: Boolean = false) {
     } else {
         labelTextStyle()
     }
-    Text(text = text, style = style, maxLines = 2)
+    WidgetText(text = text, style = style, maxLines = 2)
 }
 
 /**
@@ -204,7 +203,7 @@ private fun LessonList(day: AgendaDay, caption: String?) {
     val time = rememberClassTimeFormatter()
     Column(modifier = GlanceModifier.fillMaxSize()) {
         if (caption != null) {
-            Text(
+            WidgetText(
                 text = caption,
                 style = widgetTextStyle(10.5.sp, alpha = CaptionAlpha),
                 maxLines = 1,
@@ -258,8 +257,12 @@ private fun LessonRow(
         )
         Spacer(GlanceModifier.width(LessonGap))
         Column(modifier = GlanceModifier.width(LessonTimeWidth)) {
-            Text(text = time.format(entry.startTime), style = widgetTextStyle(13.sp, isBold = true), maxLines = 1)
-            Text(
+            WidgetText(
+                text = time.format(entry.startTime),
+                style = widgetTextStyle(13.sp, isBold = true),
+                maxLines = 1,
+            )
+            WidgetText(
                 text = time.format(entry.endTime),
                 style = widgetTextStyle(10.5.sp, alpha = EndTimeAlpha),
                 maxLines = 1,
@@ -269,7 +272,7 @@ private fun LessonRow(
         Column(modifier = GlanceModifier.defaultWeight()) {
             // 这一行不占满宽度，课程名又带着权重：名字短时标签紧跟在后面，名字太长时先截短名字，标签总能露出来。
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
+                WidgetText(
                     text = entry.title,
                     style = widgetTextStyle(14.sp, isBold = true),
                     maxLines = 1,
@@ -280,7 +283,7 @@ private fun LessonRow(
                 }
             }
             entry.location?.takeIf { it.isNotBlank() }?.let { location ->
-                Text(text = location, style = labelTextStyle(), maxLines = 1)
+                WidgetText(text = location, style = labelTextStyle(), maxLines = 1)
             }
         }
     }
@@ -300,7 +303,7 @@ private fun InClassTag() {
                 .cornerRadius(6.dp)
                 .padding(horizontal = 6.dp, vertical = 1.dp),
         ) {
-            Text(
+            WidgetText(
                 text = widgetString(R.string.widget_in_class),
                 style = widgetTextStyle(10.5.sp, isBold = true, color = primary),
                 maxLines = 1,
@@ -317,9 +320,14 @@ private fun CenteredNotice(message: String, detail: String? = null) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(text = message, style = metaTextStyle(), maxLines = 1)
+        WidgetText(text = message, style = metaTextStyle(), maxLines = 1)
         if (detail != null) {
-            Text(text = detail, style = labelTextStyle(), maxLines = 1, modifier = GlanceModifier.padding(top = 4.dp))
+            WidgetText(
+                text = detail,
+                style = labelTextStyle(),
+                maxLines = 1,
+                modifier = GlanceModifier.padding(top = 4.dp),
+            )
         }
     }
 }

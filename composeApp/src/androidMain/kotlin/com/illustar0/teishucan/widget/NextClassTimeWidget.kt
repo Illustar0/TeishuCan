@@ -18,7 +18,6 @@ import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
-import androidx.glance.text.Text
 import com.illustar0.teishucan.data.CampusZone
 import com.illustar0.teishucan.domain.AgendaDay
 import com.illustar0.teishucan.domain.LessonProgress
@@ -63,7 +62,7 @@ private fun NextClassTimeCard(day: AgendaDay, isTomorrow: Boolean, moment: Widge
     val time = rememberClassTimeFormatter()
     Column(modifier = GlanceModifier.fillMaxSize().padding(WidgetPadding)) {
         when {
-            isTomorrow -> Text(
+            isTomorrow -> WidgetText(
                 text = widgetString(R.string.widget_tomorrow),
                 style = widgetTextStyle(12.sp, color = colors.primary),
                 maxLines = 1,
@@ -80,13 +79,13 @@ private fun NextClassTimeCard(day: AgendaDay, isTomorrow: Boolean, moment: Widge
             )
         }
         Row(modifier = GlanceModifier.padding(top = 4.dp), verticalAlignment = Alignment.Bottom) {
-            Text(
+            WidgetText(
                 text = time.format(if (isOngoing) entry.endTime else entry.startTime),
                 style = widgetTextStyle(40.sp, isBold = true),
                 maxLines = 1,
             )
             if (isOngoing) {
-                Text(
+                WidgetText(
                     text = widgetString(R.string.widget_class_ends),
                     style = widgetTextStyle(14.sp, alpha = UnitAlpha),
                     maxLines = 1,
@@ -95,7 +94,7 @@ private fun NextClassTimeCard(day: AgendaDay, isTomorrow: Boolean, moment: Widge
             }
         }
         Spacer(GlanceModifier.defaultWeight())
-        Text(text = entry.title, style = widgetTextStyle(15.sp, isBold = true), maxLines = 1)
+        WidgetText(text = entry.title, style = widgetTextStyle(15.sp, isBold = true), maxLines = 1)
         PlaceAndPeriods(entry, day.units, modifier = GlanceModifier.padding(top = 2.dp))
     }
 }
@@ -133,7 +132,7 @@ private fun PlaceAndPeriods(
     val place = entry.location?.takeIf { it.isNotBlank() }
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         if (place == null) {
-            Text(text = periods, style = labelTextStyle(), maxLines = 1)
+            WidgetText(text = periods, style = labelTextStyle(), maxLines = 1)
         } else {
             Image(
                 provider = ImageProvider(R.drawable.ic_widget_location),
@@ -141,7 +140,7 @@ private fun PlaceAndPeriods(
                 modifier = GlanceModifier.size(12.dp),
                 colorFilter = ColorFilter.tint(LocalWidgetColors.current.content.withAlpha(LabelAlpha).provider),
             )
-            Text(
+            WidgetText(
                 text = widgetString(R.string.widget_location_periods, place, periods),
                 style = labelTextStyle(),
                 maxLines = 1,

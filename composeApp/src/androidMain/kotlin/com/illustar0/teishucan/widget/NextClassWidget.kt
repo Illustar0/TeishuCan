@@ -30,7 +30,6 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.width
-import androidx.glance.text.Text
 import com.illustar0.teishucan.domain.AgendaDay
 import com.illustar0.teishucan.domain.LessonProgress
 import com.illustar0.teishucan.shared.R
@@ -103,7 +102,7 @@ private fun NextClassCard(day: AgendaDay, isTomorrow: Boolean) {
         }
         Column(modifier = GlanceModifier.fillMaxSize().padding(WidgetPadding)) {
             CourseName(title)
-            Text(
+            WidgetText(
                 text = meta,
                 style = metaTextStyle(MetaFontSize),
                 maxLines = 1,
@@ -111,7 +110,7 @@ private fun NextClassCard(day: AgendaDay, isTomorrow: Boolean) {
             )
             Spacer(GlanceModifier.defaultWeight())
             entry.location?.takeIf { it.isNotBlank() }?.let { location ->
-                Text(
+                WidgetText(
                     text = location,
                     style = metaTextStyle(),
                     maxLines = 1,

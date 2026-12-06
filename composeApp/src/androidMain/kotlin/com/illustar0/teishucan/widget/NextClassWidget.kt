@@ -1,8 +1,15 @@
 package com.illustar0.teishucan.widget
 
+import android.content.Context
+import android.util.TypedValue
+import android.view.LayoutInflater
+import android.view.View
+import android.widget.FrameLayout
 import android.widget.RemoteViews
+import android.widget.TextView
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.text.buildSpannedString
@@ -20,19 +27,35 @@ import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.height
 import androidx.glance.layout.padding
+import androidx.glance.layout.width
 import androidx.glance.text.Text
 import com.illustar0.teishucan.domain.AgendaDay
 import com.illustar0.teishucan.domain.LessonProgress
 import com.illustar0.teishucan.shared.R
+import kotlin.math.roundToInt
 
 private const val IconAlpha = 0.8f
 
 /** 右下角的大图标离底边的距离，地点一行在它上方。 */
 private val IconBottomOffset = 32.dp
 
-/** 地点一行给右下角的大图标让出的宽度。 */
-private val IconClearance = 60.dp
+/** 右下角大图标最高多高，也就是设计稿里的大小。小组件矮时图标跟着缩小，顶边不越过课程名下面那行时间。 */
+private val IconMaxHeight = 72.dp
+
+/** 图标能有的高度不到这么多就不画，太小了只是一团色块。 */
+private val IconMinHeight = 40.dp
+
+/** 图标露在小组件里的宽度占它高度的比例：右边四分之一伸出小组件之外，矢量图只留了左边四分之三。 */
+private const val IconVisibleRatio = 0.75f
+
+/** 地点一行和右下角大图标之间留的空。 */
+private val IconTextGap = 6.dp
+
+/** 课程名下面那行时间的字号，以及它和课程名的间隔。排版和估算图标能有多高都按这两个值。 */
+private val MetaFontSize = 14.sp
+private val MetaTopGap = 2.dp
 
 /** “下一节课”卡片：正在上或接下来要上的课叫什么、几点、在哪，以及那天的节次条，和应用首页的卡片一脉相承。 */
 internal class NextClassWidget : ClassWidget() {
@@ -55,24 +78,36 @@ private fun NextClassCard(day: AgendaDay, isTomorrow: Boolean) {
     val entry = lesson.entry
     val colors = LocalWidgetColors.current
     val time = rememberClassTimeFormatter()
+    val title = courseTitle(entry.title, isTomorrow)
+    val meta = if (lesson.progress == LessonProgress.Ongoing) {
+        widgetString(R.string.widget_in_class_until, time.format(entry.endTime))
+    } else {
+        widgetString(R.string.widget_next_class_at, time.format(entry.startTime))
+    }
+    val size = LocalSize.current
+    val contentWidth = size.width - WidgetPadding * 2
+    val headerBottom = LocalContext.current.cardHeaderBottom(title, meta, contentWidth)
+    val iconHeight = (size.height - IconBottomOffset - headerBottom).coerceAtMost(IconMaxHeight)
+    val hasIcon = iconHeight >= IconMinHeight
+    val iconWidth = iconHeight * IconVisibleRatio
     Box(modifier = GlanceModifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
-        Image(
-            provider = ImageProvider(R.drawable.ic_widget_card_months),
-            contentDescription = null,
-            modifier = GlanceModifier.padding(bottom = IconBottomOffset),
-            colorFilter = ColorFilter.tint(colors.primary.withAlpha(IconAlpha).provider),
-        )
+        if (hasIcon) {
+            Box(modifier = GlanceModifier.padding(bottom = IconBottomOffset)) {
+                Image(
+                    provider = ImageProvider(R.drawable.ic_widget_card_months),
+                    contentDescription = null,
+                    modifier = GlanceModifier.width(iconWidth).height(iconHeight),
+                    colorFilter = ColorFilter.tint(colors.primary.withAlpha(IconAlpha).provider),
+                )
+            }
+        }
         Column(modifier = GlanceModifier.fillMaxSize().padding(WidgetPadding)) {
-            CourseName(entry.title, isTomorrow)
+            CourseName(title)
             Text(
-                text = if (lesson.progress == LessonProgress.Ongoing) {
-                    widgetString(R.string.widget_in_class_until, time.format(entry.endTime))
-                } else {
-                    widgetString(R.string.widget_next_class_at, time.format(entry.startTime))
-                },
-                style = metaTextStyle(14.sp),
+                text = meta,
+                style = metaTextStyle(MetaFontSize),
                 maxLines = 1,
-                modifier = GlanceModifier.padding(top = 2.dp),
+                modifier = GlanceModifier.padding(top = MetaTopGap),
             )
             Spacer(GlanceModifier.defaultWeight())
             entry.location?.takeIf { it.isNotBlank() }?.let { location ->
@@ -80,27 +115,23 @@ private fun NextClassCard(day: AgendaDay, isTomorrow: Boolean) {
                     text = location,
                     style = metaTextStyle(),
                     maxLines = 1,
-                    modifier = GlanceModifier.padding(end = IconClearance),
+                    modifier = GlanceModifier.padding(end = if (hasIcon) iconWidth + IconTextGap else 0.dp),
                 )
             }
-            PeriodStrip(
-                day = day,
-                width = LocalSize.current.width - WidgetPadding * 2,
-                modifier = GlanceModifier.padding(top = 10.dp),
-            )
+            PeriodStrip(day = day, width = contentWidth, modifier = GlanceModifier.padding(top = 10.dp))
         }
     }
 }
 
 /**
- * 课程名，最多两行，排不下时末尾省略。明天的课在前面用主色标上“明天”，以免误以为是今天的课。
+ * 卡片上的课程名。明天的课在前面用主色标上“明天”，以免误以为是今天的课。
  * 一段文字里只能有一种“明天”的颜色，按绘制时的深浅色取。
  */
 @Composable
-private fun CourseName(name: String, isTomorrow: Boolean) {
+private fun courseTitle(name: String, isTomorrow: Boolean): CharSequence {
     val context = LocalContext.current
     val colors = LocalWidgetColors.current
-    val text = if (isTomorrow) {
+    return if (isTomorrow) {
         buildSpannedString {
             // HyperOS 4 的 Rust + Flutter 桌面会丢掉从第一个字符开始的文字颜色。
             // 先垫一个 U+2060（WORD JOINER），这样颜色就从第二个字符开始。
@@ -112,9 +143,39 @@ private fun CourseName(name: String, isTomorrow: Boolean) {
     } else {
         name
     }
+}
+
+/** 课程名 [title]，最多两行，排不下时末尾省略。 */
+@Composable
+private fun CourseName(title: CharSequence) {
+    val context = LocalContext.current
+    val content = LocalWidgetColors.current.content
     val views = RemoteViews(context.packageName, R.layout.widget_card_title).apply {
-        setTextViewText(R.id.widget_card_title, text)
-        setTextColor(R.id.widget_card_title, colors.content, context)
+        setTextViewText(R.id.widget_card_title, title)
+        setTextColor(R.id.widget_card_title, content, context)
     }
     RemoteViewsSlot(views)
+}
+
+/**
+ * 课程名 [title] 和下面那行时间 [meta] 排进 [width] 宽时，那行时间的底边离小组件顶边多远。
+ * 桌面用系统字体画这两行，这里用同样设置的 TextView 量一遍，量出来的和画出来的基本一致。
+ */
+private fun Context.cardHeaderBottom(title: CharSequence, meta: String, width: Dp): Dp {
+    val titleView = LayoutInflater.from(this).inflate(R.layout.widget_card_title, FrameLayout(this), false) as TextView
+    titleView.text = title
+    val metaView = TextView(this).apply {
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, MetaFontSize.value)
+        maxLines = 1
+        text = meta
+    }
+    return WidgetPadding + titleView.heightAt(width) + MetaTopGap + metaView.heightAt(width)
+}
+
+/** 这段文字排进 [width] 宽时的高度。 */
+private fun TextView.heightAt(width: Dp): Dp {
+    val density = resources.displayMetrics.density
+    val widthSpec = View.MeasureSpec.makeMeasureSpec((width.value * density).roundToInt(), View.MeasureSpec.EXACTLY)
+    measure(widthSpec, View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+    return (measuredHeight / density).dp
 }

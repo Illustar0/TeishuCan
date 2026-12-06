@@ -1,12 +1,10 @@
 package com.illustar0.teishucan.domain
 
-import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.atTime
-import kotlinx.datetime.plus
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -203,68 +201,6 @@ internal fun List<TimetableTerm>.loadedTermsCovering(days: Set<LocalDate>): List
     val terms = filter { term -> term.weeks.any { week -> week.dates.any { it in days } } }
     return terms.takeIf { covering -> covering.all { it.isLoaded } }
 }
-
-data class ClassPeriods(val startPeriod: Int, val periodSpan: Int) {
-    val lastPeriod: Int
-        get() = startPeriod + periodSpan - 1
-
-    operator fun contains(period: Int): Boolean = period in startPeriod..lastPeriod
-}
-
-/** 今天和明天接下来的课程安排，有课时是 [NextClass]。 */
-sealed interface UpcomingClass {
-    /** 课程还没加载，不知道这两天有没有课。 */
-    data object NotFetched : UpcomingClass
-
-    data object None : UpcomingClass
-}
-
-data class NextClass(
-    val name: String,
-    val location: String,
-    val startTime: LocalTime,
-    val periods: ClassPeriods,
-    val dayClasses: List<ClassPeriods>,
-    val isTomorrow: Boolean,
-    val dayParts: List<IntRange> = dayPartsThrough(dayClasses.maxOfOrNull { it.lastPeriod } ?: 0),
-) : UpcomingClass
-
-/**
- * 这些学期中今天 [now] 之后和明天全天的第一节课。几门课同时开始时，取用户在 [conflictChoices] 里置顶的那门；
- * 没有置顶，就取教务数据里排在前面的那门。
- */
-fun List<TimetableTerm>.upcomingClassAfter(
-    now: LocalDateTime,
-    conflictChoices: List<ConflictChoice>,
-): UpcomingClass {
-    val today = now.date
-    val tomorrow = today.plus(1, DateTimeUnit.DAY)
-    val days = setOf(today, tomorrow)
-    val termsOfDays = loadedTermsCovering(days) ?: return UpcomingClass.NotFetched
-
-    val entries = termsOfDays.flatMap { term -> term.weeks.flatMap { it.entries } }
-    val upcoming = entries
-        .filter { it.date in days && it.startsAt > now }
-        .frontOfEachStart(conflictChoices)
-        .minByOrNull { it.startsAt } ?: return UpcomingClass.None
-    val dayClasses = entries.filter { it.date == upcoming.date }.map { it.periods }
-    val dayTerm = termsOfDays.find { term -> term.weeks.any { upcoming in it.entries } }
-    return NextClass(
-        name = upcoming.title,
-        location = upcoming.location.orEmpty(),
-        startTime = upcoming.startTime,
-        periods = upcoming.periods,
-        dayClasses = dayClasses,
-        isTomorrow = upcoming.date == tomorrow,
-        dayParts = dayPartsThrough(
-            lastPeriod = dayClasses.maxOf { it.lastPeriod },
-            units = dayTerm?.units.orEmpty(),
-        ),
-    )
-}
-
-private val TimetableEntry.periods: ClassPeriods
-    get() = ClassPeriods(startPeriod, periodSpan)
 
 internal fun Char.isAsciiDigit(): Boolean = this in '0'..'9'
 

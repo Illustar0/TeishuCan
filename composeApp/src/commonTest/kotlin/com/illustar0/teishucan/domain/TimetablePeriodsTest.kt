@@ -2,7 +2,8 @@ package com.illustar0.teishucan.domain
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -98,7 +99,7 @@ class TimetablePeriodsTest {
     }
 
     @Test
-    fun upcomingClassAfter_termWithNoonUnits_populatesFourSegmentDayParts() {
+    fun classAgendaAt_termWithNoonUnits_populatesFourSegmentDayParts() {
         val noonClass = entry(
             startPeriod = 5,
             periodSpan = 2,
@@ -113,13 +114,13 @@ class TimetablePeriodsTest {
         )
         val loadedTerm = term(noonClass, afternoonClass, units = extended14Units)
 
-        val upcoming = listOf(loadedTerm).upcomingClassAfter(
+        val agenda = listOf(loadedTerm).classAgendaAt(
             now = LocalDateTime(2026, 9, 7, 12, 30),
             conflictChoices = emptyList(),
         )
 
-        assertTrue(upcoming is NextClass)
-        assertEquals("Course 7", upcoming.name)
-        assertEquals(listOf(1..4, 5..6, 7..11, 12..14), upcoming.dayParts)
+        val day = assertNotNull(assertIs<ClassAgenda.Known>(agenda).nextDay)
+        assertEquals("Course 7", day.next?.entry?.title)
+        assertEquals(listOf(1..4, 5..6, 7..11, 12..14), day.dayParts)
     }
 }

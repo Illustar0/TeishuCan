@@ -36,11 +36,14 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import com.illustar0.teishucan.domain.ClassPeriods
-import com.illustar0.teishucan.domain.NextClass
+import com.illustar0.teishucan.domain.AgendaDay
+import com.illustar0.teishucan.domain.AgendaLesson
+import com.illustar0.teishucan.domain.ClassAgenda
+import com.illustar0.teishucan.domain.LessonProgress
+import com.illustar0.teishucan.domain.PeriodMark
 import com.illustar0.teishucan.domain.StudentProfile
 import com.illustar0.teishucan.domain.ThemeSettings
-import com.illustar0.teishucan.domain.UpcomingClass
+import com.illustar0.teishucan.domain.TimetableEntry
 import com.illustar0.teishucan.resources.Res
 import com.illustar0.teishucan.resources.destination_home
 import com.illustar0.teishucan.resources.home_campus_card_balance
@@ -76,6 +79,8 @@ import com.illustar0.teishucan.ui.theme.TeishuCanTheme
 import com.illustar0.teishucan.ui.theme.blurSource
 import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
 import com.illustar0.zzu.Decimal
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -139,7 +144,7 @@ private val StatArrowSize = DpSize(width = 10.dp, height = 16.dp)
 private val StatArrowSymbolSize = DpSize(width = 12.dp, height = 32.dp)
 
 data class HomeState(
-    val upcomingClass: UpcomingClass = UpcomingClass.NotFetched,
+    val agenda: ClassAgenda,
     val campusCardBalanceYuan: Decimal? = null,
     val electricityKilowattHours: Double? = null,
     val hasMeters: Boolean = false,
@@ -183,7 +188,7 @@ fun HomePage(
         overlay = rechargeSheet,
     ) {
         item(key = "next_class") {
-            NextClassCard(upcomingClass = state.upcomingClass)
+            NextClassCard(agenda = state.agenda)
         }
         item(key = "stats") {
             StatGrid(stats = homeStats(state, statActions, isRechargeVisible))
@@ -325,23 +330,29 @@ private fun LoginPromptCard(onClick: () -> Unit) {
 }
 
 @Composable
-private fun NextClassCard(upcomingClass: UpcomingClass) {
+private fun NextClassCard(agenda: ClassAgenda) {
     LeadCard(icon = painterResource(Res.drawable.ic_lucide_calendar_days), iconGlyphInset = CalendarDaysGlyphInset) {
-        when (upcomingClass) {
-            UpcomingClass.NotFetched -> NoNextClass(stringResource(Res.string.home_not_fetched))
-            UpcomingClass.None -> NoNextClass(stringResource(Res.string.home_next_class_none))
-            is NextClass -> {
-                LeadTitle(nextClassTitle(upcomingClass))
-                Spacer(modifier = Modifier.height(2.dp))
-                LeadDescription(
-                    stringResource(
-                        Res.string.home_next_class_time,
-                        rememberClassTimeFormatter().format(upcomingClass.startTime),
-                    ),
-                )
-                Spacer(modifier = Modifier.height(NextClassPlaceGap))
-                LeadDescription(upcomingClass.location)
-                DayPeriodStrip(nextClass = upcomingClass, modifier = Modifier.padding(top = 10.dp))
+        when (agenda) {
+            is ClassAgenda.NotFetched -> NoNextClass(stringResource(Res.string.home_not_fetched))
+            is ClassAgenda.Known -> {
+                val day = agenda.nextDay
+                val lesson = day?.next
+                if (day == null || lesson == null) {
+                    NoNextClass(stringResource(Res.string.home_next_class_none))
+                } else {
+                    val entry = lesson.entry
+                    LeadTitle(nextClassTitle(entry.title, isTomorrow = day == agenda.tomorrow))
+                    Spacer(modifier = Modifier.height(2.dp))
+                    LeadDescription(
+                        stringResource(
+                            Res.string.home_next_class_time,
+                            rememberClassTimeFormatter().format(entry.startTime),
+                        ),
+                    )
+                    Spacer(modifier = Modifier.height(NextClassPlaceGap))
+                    LeadDescription(entry.location.orEmpty())
+                    DayPeriodStrip(day = day, target = lesson, modifier = Modifier.padding(top = 10.dp))
+                }
             }
         }
     }
@@ -358,13 +369,13 @@ private fun NoNextClass(description: String) {
 
 /** 明天的课在课程名前用主色标出，以免误以为是今天的课。 */
 @Composable
-private fun nextClassTitle(nextClass: NextClass): AnnotatedString {
-    if (!nextClass.isTomorrow) return AnnotatedString(nextClass.name)
+private fun nextClassTitle(name: String, isTomorrow: Boolean): AnnotatedString {
+    if (!isTomorrow) return AnnotatedString(name)
     val tomorrow = stringResource(Res.string.home_next_class_tomorrow)
     val tomorrowStyle = SpanStyle(color = MiuixTheme.colorScheme.primary)
     return buildAnnotatedString {
         withStyle(tomorrowStyle) { append(tomorrow) }
-        append(" ${nextClass.name}")
+        append(" $name")
     }
 }
 
@@ -402,7 +413,8 @@ private fun LeadDescription(
 
 @Composable
 private fun DayPeriodStrip(
-    nextClass: NextClass,
+    day: AgendaDay,
+    target: AgendaLesson,
     modifier: Modifier = Modifier,
 ) {
     val colors = MiuixTheme.colorScheme
@@ -410,14 +422,13 @@ private fun DayPeriodStrip(
     val finishedColor = colors.onSurface.copy(alpha = FinishedClassAlpha)
     val upcomingColor = colors.primary.copy(alpha = UpcomingClassAlpha)
     PeriodStrip(
-        groups = nextClass.dayParts,
+        groups = day.dayParts,
         periodColor = { period ->
-            val dayClass = nextClass.dayClasses.find { period in it }
-            when {
-                dayClass == null -> emptyColor
-                dayClass == nextClass.periods -> colors.primary
-                dayClass.startPeriod < nextClass.periods.startPeriod -> finishedColor
-                else -> upcomingColor
+            when (day.markOf(period, target)) {
+                PeriodMark.Free -> emptyColor
+                PeriodMark.Finished -> finishedColor
+                PeriodMark.Focus -> colors.primary
+                PeriodMark.Later -> upcomingColor
             }
         },
         modifier = modifier,
@@ -673,20 +684,60 @@ private fun LinkRow(
 @Preview(showBackground = true)
 @Composable
 private fun HomePagePreview() {
+    val today = LocalDate(2026, 9, 7)
+    val tomorrow = LocalDate(2026, 9, 8)
+    val lessons = listOf(
+        AgendaLesson(
+            entry = TimetableEntry(
+                classId = 1,
+                day = DayOfWeek.MONDAY,
+                date = today,
+                startPeriod = 1,
+                startTime = LocalTime(8, 0),
+                endTime = LocalTime(9, 40),
+                title = "Morning Course",
+                teacher = "",
+                periodSpan = 2,
+            ),
+            progress = LessonProgress.Finished,
+        ),
+        AgendaLesson(
+            entry = TimetableEntry(
+                classId = 2,
+                day = DayOfWeek.MONDAY,
+                date = today,
+                startPeriod = 5,
+                startTime = LocalTime(14, 30),
+                endTime = LocalTime(16, 10),
+                title = "Sample Course",
+                teacher = "",
+                location = "Sample Room",
+                periodSpan = 2,
+            ),
+            progress = LessonProgress.Upcoming,
+        ),
+        AgendaLesson(
+            entry = TimetableEntry(
+                classId = 3,
+                day = DayOfWeek.MONDAY,
+                date = today,
+                startPeriod = 8,
+                startTime = LocalTime(16, 55),
+                endTime = LocalTime(17, 40),
+                title = "Late Course",
+                teacher = "",
+                periodSpan = 1,
+            ),
+            progress = LessonProgress.Upcoming,
+        ),
+    )
     TeishuCanTheme(settings = ThemeSettings(isBlurEnabled = false), isDark = false) {
         HomePage(
             state = HomeState(
-                upcomingClass = NextClass(
-                    name = "Sample Course",
-                    location = "Sample Room",
-                    startTime = LocalTime(14, 30),
-                    periods = ClassPeriods(startPeriod = 5, periodSpan = 2),
-                    dayClasses = listOf(
-                        ClassPeriods(startPeriod = 1, periodSpan = 2),
-                        ClassPeriods(startPeriod = 5, periodSpan = 2),
-                        ClassPeriods(startPeriod = 8, periodSpan = 1),
-                    ),
-                    isTomorrow = false,
+                agenda = ClassAgenda.Known(
+                    today = AgendaDay(date = today, lessons = lessons, units = emptyList()),
+                    tomorrow = AgendaDay(date = tomorrow, lessons = emptyList(), units = emptyList()),
+                    weekNumber = 1,
                 ),
                 campusCardBalanceYuan = Decimal.parse("56.78"),
                 electricityKilowattHours = 165.95,

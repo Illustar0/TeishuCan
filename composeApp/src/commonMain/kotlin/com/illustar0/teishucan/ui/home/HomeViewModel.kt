@@ -14,10 +14,10 @@ import com.illustar0.teishucan.data.TimetableRepository
 import com.illustar0.teishucan.data.ZzuSession
 import com.illustar0.teishucan.data.campusMinuteTicks
 import com.illustar0.teishucan.domain.AccountState
+import com.illustar0.teishucan.domain.ClassAgenda
 import com.illustar0.teishucan.domain.MeterReading
-import com.illustar0.teishucan.domain.UpcomingClass
+import com.illustar0.teishucan.domain.classAgendaAt
 import com.illustar0.teishucan.domain.totalKilowattHours
-import com.illustar0.teishucan.domain.upcomingClassAfter
 import com.illustar0.teishucan.ui.component.OutcomeHaptics
 import com.illustar0.zzu.Decimal
 import dev.zacsweers.metro.AppScope
@@ -46,29 +46,29 @@ class HomeViewModel(
     electricity: ElectricityRepository,
     private val refresher: CampusRefresher,
 ) : ViewModel() {
-    /** 每分钟重新挑选下一节课，已经开始的课程随之退场。 */
-    private val upcomingClass = combine(
+    /** 每分钟重新推算今明两天的日程，已经开始的课程从下一节课卡片退场。 */
+    private val agenda = combine(
         timetable.terms,
         timetable.conflictChoices,
         campusMinuteTicks(),
     ) { terms, choices, now ->
-        terms.upcomingClassAfter(now, choices)
+        terms.classAgendaAt(now, choices)
     }
 
     val isRefreshing: StateFlow<Boolean> = refresher.isRefreshing
 
     val state: StateFlow<HomeState> = combine(
-        upcomingClass,
+        agenda,
         campusCard.balanceYuan,
         electricity.meters,
         session.account,
-    ) { upcoming, balance, meters, account ->
-        homeState(upcoming, balance, meters, account)
+    ) { currentAgenda, balance, meters, account ->
+        homeState(currentAgenda, balance, meters, account)
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(stopTimeout = StateStopTimeout),
         homeState(
-            timetable.terms.value.upcomingClassAfter(
+            timetable.terms.value.classAgendaAt(
                 Clock.System.now().toLocalDateTime(CampusZone),
                 timetable.conflictChoices.value,
             ),
@@ -81,12 +81,12 @@ class HomeViewModel(
     fun refresh() = refresher.refresh()
 
     private fun homeState(
-        upcomingClass: UpcomingClass,
+        agenda: ClassAgenda,
         campusCardBalanceYuan: Decimal?,
         meters: List<MeterReading>?,
         account: AccountState,
     ) = HomeState(
-        upcomingClass = upcomingClass,
+        agenda = agenda,
         campusCardBalanceYuan = campusCardBalanceYuan,
         electricityKilowattHours = meters?.totalKilowattHours(),
         hasMeters = !meters.isNullOrEmpty(),

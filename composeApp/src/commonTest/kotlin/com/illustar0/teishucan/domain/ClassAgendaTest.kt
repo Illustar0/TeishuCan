@@ -129,13 +129,26 @@ class ClassAgendaTest {
     }
 
     @Test
-    fun classAgendaAt_simultaneousClasses_keepsChosenClass() {
-        val elective = lesson(classId = 7, thursday, start = LocalTime(14, 0), end = LocalTime(15, 40))
+    fun classAgendaAt_simultaneousClasses_keepsChosenClassAndMarksOnlyItsPeriods() {
+        val longUnpinned = physics.copy(startPeriod = 5, periodSpan = 3)
+        val shortPinned = lesson(
+            classId = 7,
+            thursday,
+            start = LocalTime(14, 0),
+            end = LocalTime(15, 40),
+            startPeriod = 5,
+            periodSpan = 2,
+        )
         val choices = listOf(ConflictChoice(classIds = setOf(3, 7), frontClassId = 7))
 
-        val agenda = listOf(termWith(physics, elective)).classAgendaAt(thursday.atTime(13, 20), choices)
+        val agenda = listOf(termWith(longUnpinned, shortPinned)).classAgendaAt(thursday.atTime(13, 20), choices)
+        val today = assertIs<ClassAgenda.Known>(agenda).today
 
-        assertEquals(listOf(elective), assertIs<ClassAgenda.Known>(agenda).today.lessons.map { it.entry })
+        assertEquals(listOf(shortPinned), today.lessons.map { it.entry })
+        assertEquals(
+            listOf(PeriodMark.Focus, PeriodMark.Focus, PeriodMark.Free),
+            (5..7).map { today.markOf(it, today.next) },
+        )
     }
 
     @Test

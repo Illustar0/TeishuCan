@@ -7,7 +7,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 
 class ConflictChoiceTest {
@@ -83,44 +82,22 @@ class ConflictChoiceTest {
     }
 
     @Test
-    fun upcomingClassAfter_simultaneousClassesWithChoice_picksChosenClass() {
-        val term = termWith(dataStructures, networks)
+    fun frontOfEachStart_simultaneousClassesWithChoice_picksChosenClass() {
         val choices = listOf(ConflictChoice(classIds = setOf(1, 2), frontClassId = 2))
 
-        val upcoming = listOf(term).upcomingClassAfter(morningOf(wednesday), choices)
-
-        assertEquals(networks.title, (upcoming as NextClass).name)
+        assertEquals(listOf(networks), listOf(dataStructures, networks).frontOfEachStart(choices))
     }
 
     @Test
-    fun upcomingClassAfter_simultaneousClassesWithoutChoice_keepsDataOrder() {
-        val term = termWith(dataStructures, networks)
-
-        val upcoming = listOf(term).upcomingClassAfter(morningOf(wednesday), emptyList())
-
-        assertEquals(dataStructures.title, (upcoming as NextClass).name)
+    fun frontOfEachStart_simultaneousClassesWithoutChoice_keepsDataOrder() {
+        assertEquals(listOf(dataStructures), listOf(dataStructures, networks).frontOfEachStart(emptyList()))
     }
 
     @Test
-    fun upcomingClassAfter_choiceForLaterClass_stillShowsEarlierStart() {
+    fun frontOfEachStart_differentStartTimes_keepsEachStartInOrder() {
         val earlier = entry(classId = 4, start = LocalTime(8, 0))
-        val term = termWith(earlier, dataStructures)
         val choices = listOf(ConflictChoice(classIds = setOf(1, 4), frontClassId = 1))
 
-        val upcoming = listOf(term).upcomingClassAfter(morningOf(wednesday), choices)
-
-        assertEquals(earlier.title, (upcoming as NextClass).name)
+        assertEquals(listOf(earlier, dataStructures), listOf(earlier, dataStructures).frontOfEachStart(choices))
     }
-
-    private fun morningOf(date: LocalDate) = LocalDateTime(date, LocalTime(7, 0))
-
-    private fun termWith(vararg entries: TimetableEntry) = TimetableTerm(
-        id = "1",
-        schoolYear = "2026-2027",
-        number = "1",
-        startDate = wednesday,
-        endDate = wednesday,
-        weeks = listOf(TimetableWeek(number = 1, dates = listOf(wednesday), entries = entries.toList())),
-        isLoaded = true,
-    )
 }

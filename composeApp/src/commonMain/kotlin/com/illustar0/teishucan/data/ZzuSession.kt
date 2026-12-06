@@ -24,10 +24,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -176,6 +179,12 @@ class ZzuSession(
             }
         }
         .stateIn(scope, SharingStarted.Eagerly, AccountState.Restoring)
+
+    /** 会话恢复完成后的未登录状态；恢复完成之前不发出，免得后台功能把尚未读出的会话当成未登录。 */
+    internal val restoredSignedOut: Flow<Boolean> = account
+        .filter { it != AccountState.Restoring }
+        .map { it == AccountState.SignedOut }
+        .distinctUntilChanged()
 
     init {
         scope.launch {

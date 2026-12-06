@@ -1,6 +1,7 @@
 package com.illustar0.teishucan.reminder
 
 import co.touchlab.kermit.Logger
+import com.illustar0.teishucan.concurrency.repeatOnForeground
 import com.illustar0.teishucan.data.CampusZone
 import com.illustar0.teishucan.data.JsonDataStoreFactory
 import com.illustar0.teishucan.data.TimetableRepository
@@ -19,7 +20,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -95,12 +95,8 @@ class ClassReminders(
      */
     fun syncOnChanges(isForeground: Flow<Boolean>) {
         if (!engine.isSupported) return
-        val foregroundTurns = isForeground.distinctUntilChanged()
-            .runningFold(0) { turns, foreground -> if (foreground) turns + 1 else turns }
-            .distinctUntilChanged()
         scope.launch {
-            combine(inputs, foregroundTurns) { current, _ -> current }
-                .collect { sync(it) }
+            inputs.repeatOnForeground(isForeground).collect { sync(it) }
         }
     }
 

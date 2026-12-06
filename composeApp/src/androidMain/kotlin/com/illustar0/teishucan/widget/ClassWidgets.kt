@@ -16,12 +16,12 @@ import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.updateAll
 import co.touchlab.kermit.Logger
+import com.illustar0.teishucan.concurrency.repeatOnForeground
 import com.illustar0.teishucan.data.CampusZone
 import com.illustar0.teishucan.data.ThemeRepository
 import com.illustar0.teishucan.data.TimetableRepository
 import com.illustar0.teishucan.data.ZzuSession
 import com.illustar0.teishucan.di.ApplicationScope
-import com.illustar0.teishucan.domain.AccountState
 import com.illustar0.teishucan.domain.ClassAgenda
 import com.illustar0.teishucan.domain.ConflictChoice
 import com.illustar0.teishucan.domain.ThemeSettings
@@ -45,11 +45,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -99,8 +96,7 @@ class ClassWidgets(
 
     private val inputs: Flow<Inputs> = combine(
         timetable.restoredSchedule,
-        // 等会话恢复完再画，免得先闪一下“未登录”。
-        session.account.filter { it != AccountState.Restoring }.map { it == AccountState.SignedOut },
+        session.restoredSignedOut,
         themes.settings,
         ::Inputs,
     ).distinctUntilChanged()
@@ -126,12 +122,8 @@ class ClassWidgets(
      * 每次进入前台也刷新一轮，补上后台冻结或闹钟漂移期间落下的更新，并在需要时同步系统面板里的小组件预览。
      */
     fun syncOnChanges(isForeground: Flow<Boolean>) {
-        val foregroundTurns = isForeground.distinctUntilChanged()
-            .runningFold(0) { turns, foreground -> if (foreground) turns + 1 else turns }
-            .distinctUntilChanged()
         scope.launch {
-            combine(inputs, foregroundTurns) { current, _ -> current }
-                .collect { publish(it) }
+            inputs.repeatOnForeground(isForeground).collect { publish(it) }
         }
         scope.launch {
             updatePreviews(onlyMissing = true)

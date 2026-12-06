@@ -3,6 +3,7 @@ package com.illustar0.teishucan.widget
 import android.app.AlarmManager
 import android.content.Context
 import android.os.SystemClock
+import android.text.format.DateFormat
 import androidx.core.app.AlarmManagerCompat
 import androidx.core.content.getSystemService
 import androidx.glance.appwidget.GlanceAppWidget
@@ -20,9 +21,11 @@ import com.illustar0.teishucan.domain.ConflictChoice
 import com.illustar0.teishucan.domain.ThemeSettings
 import com.illustar0.teishucan.domain.TimetableTerm
 import com.illustar0.teishucan.domain.classAgendaAt
+import com.illustar0.teishucan.platform.appLocale
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import java.util.Locale
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -50,6 +53,8 @@ internal data class ClassWidgetContent(
     val isSignedOut: Boolean,
     val theme: ThemeSettings,
     val moment: WidgetMoment,
+    val locale: Locale,
+    val is24Hour: Boolean,
 )
 
 /**
@@ -141,7 +146,14 @@ class ClassWidgets(
         val (terms, conflictChoices) = inputs.schedule
         val moment = WidgetMoment(Clock.System.now(), SystemClock.elapsedRealtime().milliseconds)
         val agenda = terms.classAgendaAt(moment.wallClock.toLocalDateTime(CampusZone), conflictChoices)
-        return ClassWidgetContent(agenda, inputs.isSignedOut, inputs.theme, moment)
+        return ClassWidgetContent(
+            agenda = agenda,
+            isSignedOut = inputs.isSignedOut,
+            theme = inputs.theme,
+            moment = moment,
+            locale = context.appLocale(),
+            is24Hour = DateFormat.is24HourFormat(context),
+        )
     }
 
     private fun scheduleRefresh(at: Instant) {

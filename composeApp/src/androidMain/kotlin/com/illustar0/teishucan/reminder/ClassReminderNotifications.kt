@@ -14,6 +14,7 @@ import com.illustar0.teishucan.domain.ClassOccurrenceId
 import com.illustar0.teishucan.domain.ClassReminder
 import com.illustar0.teishucan.domain.ClassReminderStage
 import com.illustar0.teishucan.platform.PlatformCapabilities
+import com.illustar0.teishucan.platform.localizedForApp
 import com.illustar0.teishucan.platform.openAppIntent
 import com.illustar0.teishucan.platform.platformClassTimeSkeleton
 import com.illustar0.teishucan.platform.platformLocalizedFormatter
@@ -52,7 +53,7 @@ internal class ClassReminderNotifications(private val context: Context) {
             log.i { "Skipped posting ${reminders.size} class reminders: notification permission not granted" }
             return
         }
-        val localizedContext = ContextCompat.getContextForLanguage(context)
+        val localizedContext = context.localizedForApp()
         // 每次都重建渠道，切换语言或提前时长后渠道名与描述也跟着更新。
         manager.createNotificationChannel(channel(localizedContext, leadMinutes))
         for (reminder in reminders) {

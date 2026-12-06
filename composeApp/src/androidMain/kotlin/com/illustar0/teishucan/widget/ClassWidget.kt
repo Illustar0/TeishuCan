@@ -7,7 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.core.content.ContextCompat
+import androidx.compose.runtime.remember
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
@@ -27,6 +27,7 @@ import androidx.glance.state.GlanceStateDefinition
 import androidx.glance.unit.ColorProvider
 import com.illustar0.teishucan.di.AndroidAppGraphOwner
 import com.illustar0.teishucan.domain.StartDestination
+import com.illustar0.teishucan.platform.localizedForApp
 import com.illustar0.teishucan.platform.openAppIntent
 import com.illustar0.teishucan.shared.R
 import kotlinx.coroutines.launch
@@ -42,12 +43,14 @@ internal abstract class ClassWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val classWidgets = (context.applicationContext as AndroidAppGraphOwner).appGraph.classWidgets
         val initial = classWidgets.currentContent()
-        // Android 13 以前系统不替应用切换语言，要按应用里选的语言另取一个 Context。
-        val localizedContext = ContextCompat.getContextForLanguage(context)
         // 没登录时应用会停在首页，那里有登录入口。
         val openTimetable = actionStartActivity(context.openAppIntent(StartDestination.Timetable))
         provideContent {
             val content by classWidgets.updates.collectAsState(initial)
+            // 会话存活期间改了语言或 12/24 小时制时换一个新的 Context，读它的文字和时刻格式都会跟着重算。
+            val localizedContext = remember(context, content.locale, content.is24Hour) {
+                context.localizedForApp()
+            }
             CompositionLocalProvider(LocalContext provides localizedContext) {
                 WidgetTheme(content.theme) {
                     Box(

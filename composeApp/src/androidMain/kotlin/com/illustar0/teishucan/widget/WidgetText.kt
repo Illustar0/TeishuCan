@@ -9,7 +9,8 @@ import androidx.glance.GlanceModifier
 import androidx.glance.LocalContext
 import com.illustar0.teishucan.shared.R
 
-private const val MetaAlpha = 0.8f
+/** 时间、地点这类说明文字的不透明度。 */
+internal const val MetaAlpha = 0.8f
 
 /** 小组件文字的字号、颜色和是否粗体。 */
 internal data class WidgetTextStyle(val fontSize: TextUnit, val color: DayNightColor, val isBold: Boolean) {

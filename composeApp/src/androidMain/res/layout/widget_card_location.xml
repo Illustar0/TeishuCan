@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  “下一节课”小组件上节次条上面那行地点。
+  小组件窄、整行放不下时，字号会从 13sp 自动缩小，最小 10sp，再放不下才省略末尾。
+  字体和字重同小组件里的一般文字（widget_text_medium）。
+-->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_card_meta"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:autoSizeMaxTextSize="13sp"
+    android:autoSizeMinTextSize="10sp"
+    android:autoSizeTextType="uniform"
+    android:ellipsize="end"
+    android:maxLines="1"
+    android:textAppearance="@android:style/TextAppearance.DeviceDefault"
+    android:textDirection="locale"
+    android:textFontWeight="500"
+    android:textSize="13sp" />

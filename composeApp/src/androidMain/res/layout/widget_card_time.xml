@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  “下一节课”小组件上课程名下面那行时间，“下一节课 08:00”或“上课中 · 09:35 下课”。
+  小组件窄、整行放不下时，字号会从 14sp 自动缩小，最小 10sp，再放不下才省略末尾。
+  字体和字重同小组件里的一般文字（widget_text_medium）。
+-->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_card_meta"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:autoSizeMaxTextSize="14sp"
+    android:autoSizeMinTextSize="10sp"
+    android:autoSizeTextType="uniform"
+    android:ellipsize="end"
+    android:maxLines="1"
+    android:textAppearance="@android:style/TextAppearance.DeviceDefault"
+    android:textDirection="locale"
+    android:textFontWeight="500"
+    android:textSize="14sp" />

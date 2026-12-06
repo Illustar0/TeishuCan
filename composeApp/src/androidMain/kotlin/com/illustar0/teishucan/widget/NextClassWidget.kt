@@ -1,17 +1,16 @@
 package com.illustar0.teishucan.widget
 
 import android.content.Context
-import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.RemoteViews
 import android.widget.TextView
+import androidx.annotation.LayoutRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.text.buildSpannedString
 import androidx.core.text.color
 import androidx.glance.ColorFilter
@@ -52,8 +51,7 @@ private const val IconVisibleRatio = 0.75f
 /** 地点一行和右下角大图标之间留的空。 */
 private val IconTextGap = 6.dp
 
-/** 课程名下面那行时间的字号，以及它和课程名的间隔。排版和估算图标能有多高都按这两个值。 */
-private val MetaFontSize = 14.sp
+/** 课程名下面那行时间和课程名的间隔。排版和估算图标能有多高都按它。 */
 private val MetaTopGap = 2.dp
 
 /** “下一节课”卡片：正在上或接下来要上的课叫什么、几点、在哪，以及那天的节次条，和应用首页的卡片一脉相承。 */
@@ -102,18 +100,16 @@ private fun NextClassCard(day: AgendaDay, isTomorrow: Boolean) {
         }
         Column(modifier = GlanceModifier.fillMaxSize().padding(WidgetPadding)) {
             CourseName(title)
-            WidgetText(
+            CardMeta(
                 text = meta,
-                style = metaTextStyle(MetaFontSize),
-                maxLines = 1,
+                layout = R.layout.widget_card_time,
                 modifier = GlanceModifier.padding(top = MetaTopGap),
             )
             Spacer(GlanceModifier.defaultWeight())
             entry.location?.takeIf { it.isNotBlank() }?.let { location ->
-                WidgetText(
+                CardMeta(
                     text = location,
-                    style = metaTextStyle(),
-                    maxLines = 1,
+                    layout = R.layout.widget_card_location,
                     modifier = GlanceModifier.padding(end = if (hasIcon) iconWidth + IconTextGap else 0.dp),
                 )
             }
@@ -157,17 +153,31 @@ private fun CourseName(title: CharSequence) {
 }
 
 /**
+ * 卡片上的一行说明文字 [text]，按 [layout] 画，横向占满，一行放不下时字号自动缩小。
+ * [layout] 是课程名下面那行时间或节次条上面那行地点的布局。
+ */
+@Composable
+private fun CardMeta(text: String, @LayoutRes layout: Int, modifier: GlanceModifier = GlanceModifier) {
+    val context = LocalContext.current
+    val color = LocalWidgetColors.current.content.withAlpha(MetaAlpha)
+    val views = RemoteViews(context.packageName, layout).apply {
+        setTextViewText(R.id.widget_card_meta, text)
+        setTextColor(R.id.widget_card_meta, color, context)
+    }
+    RemoteViewsSlot(views, modifier)
+}
+
+/**
  * 课程名 [title] 和下面那行时间 [meta] 排进 [width] 宽时，那行时间的底边离小组件顶边多远。
- * 桌面用系统字体画这两行，这里用同样设置的 TextView 量一遍，量出来的和画出来的基本一致。
+ * 桌面用系统字体画这两行，这里用同一份布局量一遍，量出来的和画出来的基本一致。
  */
 private fun Context.cardHeaderBottom(title: CharSequence, meta: String, width: Dp): Dp {
-    val titleView = LayoutInflater.from(this).inflate(R.layout.widget_card_title, FrameLayout(this), false) as TextView
+    val inflater = LayoutInflater.from(this)
+    val parent = FrameLayout(this)
+    val titleView = inflater.inflate(R.layout.widget_card_title, parent, false) as TextView
     titleView.text = title
-    val metaView = TextView(this).apply {
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, MetaFontSize.value)
-        maxLines = 1
-        text = meta
-    }
+    val metaView = inflater.inflate(R.layout.widget_card_time, parent, false) as TextView
+    metaView.text = meta
     return WidgetPadding + titleView.heightAt(width) + MetaTopGap + metaView.heightAt(width)
 }
 

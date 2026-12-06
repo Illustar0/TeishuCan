@@ -126,12 +126,13 @@ private fun TodayClasses(agenda: ClassAgenda.Known) {
                 if (today.lessons.isEmpty()) R.string.widget_no_classes_today else R.string.widget_today_done,
             )
             val tomorrowCaption = widgetString(R.string.widget_tomorrow_weekday, shortDayName(shownDay.date))
+            val tomorrowCount = widgetQuantityString(R.plurals.widget_classes_count, shownDay.unfinished.size)
             TodayCard(
                 date = agenda.date,
                 weekNumber = agenda.weekNumber,
                 summary = { Summary(todaySummary) },
             ) {
-                LessonList(shownDay, caption = tomorrowCaption)
+                LessonList(shownDay, caption = tomorrowCaption, trailingCaption = tomorrowCount)
             }
         }
     }
@@ -201,17 +202,30 @@ private fun Summary(text: String, isHighlighted: Boolean = false) {
  * [caption] 写在列表顶上。
  */
 @Composable
-private fun LessonList(day: AgendaDay, caption: String?) {
-    val rowCount = lessonRowsThatFit(hasCaption = caption != null)
+private fun LessonList(day: AgendaDay, caption: String?, trailingCaption: String? = null) {
+    val hasCaption = caption != null || trailingCaption != null
+    val rowCount = lessonRowsThatFit(hasCaption = hasCaption)
     val time = rememberClassTimeFormatter()
     Column(modifier = GlanceModifier.fillMaxSize()) {
-        if (caption != null) {
-            WidgetText(
-                text = caption,
-                style = widgetTextStyle(10.5.sp, alpha = CaptionAlpha),
-                maxLines = 1,
-                modifier = GlanceModifier.padding(bottom = CaptionGap),
-            )
+        if (hasCaption) {
+            Row(
+                modifier = GlanceModifier.fillMaxWidth().padding(bottom = CaptionGap),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                WidgetText(
+                    text = caption.orEmpty(),
+                    style = widgetTextStyle(10.5.sp, alpha = CaptionAlpha),
+                    maxLines = 1,
+                    modifier = GlanceModifier.defaultWeight(),
+                )
+                if (trailingCaption != null) {
+                    WidgetText(
+                        text = trailingCaption,
+                        style = widgetTextStyle(10.5.sp, alpha = CaptionAlpha),
+                        maxLines = 1,
+                    )
+                }
+            }
         }
         Column {
             day.unfinished.take(rowCount).forEachIndexed { index, lesson ->

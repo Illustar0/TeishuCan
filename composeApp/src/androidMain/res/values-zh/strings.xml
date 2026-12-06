@@ -29,6 +29,9 @@
     <plurals name="widget_classes_done">
         <item quantity="other">已上完 %d 节</item>
     </plurals>
+    <plurals name="widget_classes_count">
+        <item quantity="other">%d 节</item>
+    </plurals>
     <string name="widget_tomorrow_weekday">明天 · %1$s</string>
     <string name="widget_today_done">今天的课\n已上完</string>
     <string name="widget_no_classes_today">今天没有课</string>

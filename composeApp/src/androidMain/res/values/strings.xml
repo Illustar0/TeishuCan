@@ -31,6 +31,10 @@
         <item quantity="one">%d class done</item>
         <item quantity="other">%d classes done</item>
     </plurals>
+    <plurals name="widget_classes_count">
+        <item quantity="one">%d class</item>
+        <item quantity="other">%d classes</item>
+    </plurals>
     <string name="widget_tomorrow_weekday">Tomorrow · %1$s</string>
     <string name="widget_today_done">Done for\ntoday</string>
     <string name="widget_no_classes_today">No classes\ntoday</string>

@@ -1,5 +1,6 @@
 package com.illustar0.teishucan.widget
 
+import android.text.format.DateUtils
 import android.widget.RemoteViews
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
@@ -26,7 +27,7 @@ import com.illustar0.teishucan.domain.ScheduleUnit
 import com.illustar0.teishucan.domain.TimetableEntry
 import com.illustar0.teishucan.domain.labelOf
 import com.illustar0.teishucan.shared.R
-import kotlin.time.Duration
+import kotlin.time.Instant
 import kotlinx.datetime.toInstant
 
 /** 大号时刻后面小字“下课”的不透明度。 */
@@ -72,12 +73,14 @@ private fun NextClassTimeCard(day: AgendaDay, isTomorrow: Boolean, moment: Widge
             )
             isOngoing -> Countdown(
                 format = R.string.widget_in_class_countdown,
-                until = moment.elapsedRealtimeAt(entry.endsAt.toInstant(CampusZone)),
+                target = entry.endsAt.toInstant(CampusZone),
+                moment = moment,
                 color = colors.primary,
             )
             else -> Countdown(
                 format = R.string.widget_next_countdown,
-                until = moment.elapsedRealtimeAt(entry.startsAt.toInstant(CampusZone)),
+                target = entry.startsAt.toInstant(CampusZone),
+                moment = moment,
                 color = colors.content.withAlpha(LabelAlpha),
             )
         }
@@ -103,17 +106,25 @@ private fun NextClassTimeCard(day: AgendaDay, isTomorrow: Boolean, moment: Widge
 }
 
 /**
- * 一行倒计时，[format] 里的 %s 换成离 [until] 还有多久，由桌面自己走秒，不用应用每秒推送。
- * 系统计时器按开机时长走，所以 [until] 也用开机时长表示。改了时钟或重启后，
- * [ClassWidgetRefreshReceiver] 会按新的时刻重画一次。
+ * 一行倒计时，[format] 里的 %s 换成离 [target] 还有多久，由桌面自己走秒，不用应用每秒推送。
+ * 系统计时器按开机时长走，所以由 [moment] 换算出开机时长；改了时钟或重启后，
+ * [ClassWidgetRefreshReceiver] 会按新的时刻重画一次。小组件面板里的预览没有开机时钟，直接写出静态时长。
  * HyperOS 4 的 Rust + Flutter 桌面不按开机时长走这种计时器，显示的时间会多出约开机时长，应用这边补不了。
  */
 @Composable
-private fun Countdown(@StringRes format: Int, until: Duration, color: DayNightColor) {
+private fun Countdown(@StringRes format: Int, target: Instant, moment: WidgetMoment, color: DayNightColor) {
     val context = LocalContext.current
+    val remaining = target - moment.wallClock
+    val elapsedRealtime = moment.elapsedRealtime
     val views = RemoteViews(context.packageName, R.layout.widget_countdown).apply {
-        setChronometer(R.id.widget_countdown, until.inWholeMilliseconds, context.getString(format), true)
-        setChronometerCountDown(R.id.widget_countdown, true)
+        if (elapsedRealtime != null) {
+            val base = (elapsedRealtime + remaining).inWholeMilliseconds
+            setChronometer(R.id.widget_countdown, base, context.getString(format), true)
+            setChronometerCountDown(R.id.widget_countdown, true)
+        } else {
+            val formatted = DateUtils.formatElapsedTime(remaining.inWholeSeconds.coerceAtLeast(0))
+            setTextViewText(R.id.widget_countdown, context.getString(format, formatted))
+        }
         setTextColor(R.id.widget_countdown, color, context)
     }
     RemoteViewsSlot(views)

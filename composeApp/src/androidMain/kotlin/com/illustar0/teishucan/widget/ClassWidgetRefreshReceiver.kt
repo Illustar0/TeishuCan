@@ -10,6 +10,12 @@ import kotlinx.coroutines.launch
 
 private const val ActionRefresh = "com.illustar0.teishucan.action.REFRESH_CLASS_WIDGETS"
 
+private val PreviewRefreshActions = setOf(
+    Intent.ACTION_LOCALE_CHANGED,
+    Intent.ACTION_MY_PACKAGE_REPLACED,
+    Intent.ACTION_TIME_CHANGED,
+)
+
 private val log = Logger.withTag("TeishuCan.ClassWidget")
 
 /**
@@ -20,10 +26,12 @@ class ClassWidgetRefreshReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         log.i { "Received ${intent.action}" }
         val appGraph = (context.applicationContext as AndroidAppGraphOwner).appGraph
+        val shouldUpdatePreviews = intent.action in PreviewRefreshActions
         val pendingResult = goAsync()
         appGraph.applicationScope.launch {
             try {
                 appGraph.classWidgets.refresh()
+                if (shouldUpdatePreviews) appGraph.classWidgets.updatePreviews()
             } finally {
                 pendingResult.finish()
             }

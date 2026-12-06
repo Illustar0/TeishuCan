@@ -10,6 +10,7 @@ import androidx.glance.GlanceModifier
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.PreviewSizeMode
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.background
@@ -73,6 +74,8 @@ private const val MaxLessonRows = 10
 internal class TodayClassesWidget : ClassWidget() {
     // 列表要按小组件的实际高度算出放得下几节课。
     override val sizeMode: SizeMode = SizeMode.Exact
+
+    override val previewSizeMode: PreviewSizeMode = WideWidgetPreviewSizes
 
     @Composable
     override fun Content(content: ClassWidgetContent) {

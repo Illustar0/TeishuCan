@@ -35,4 +35,12 @@
     <string name="widget_today_done">Done for\ntoday</string>
     <string name="widget_no_classes_today">No classes\ntoday</string>
     <string name="widget_in_class">In class</string>
+    <string name="widget_preview_course_calculus">Calculus</string>
+    <string name="widget_preview_room_calculus">North 1_204</string>
+    <string name="widget_preview_course_data_structures">Data Structures</string>
+    <string name="widget_preview_room_data_structures">North 3_412</string>
+    <string name="widget_preview_course_physics">College Physics</string>
+    <string name="widget_preview_room_physics">South 2_105</string>
+    <string name="widget_preview_course_probability">Probability</string>
+    <string name="widget_preview_room_probability">North 2_301</string>
 </resources>

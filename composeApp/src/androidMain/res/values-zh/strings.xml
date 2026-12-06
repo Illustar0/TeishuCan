@@ -33,4 +33,12 @@
     <string name="widget_today_done">今天的课\n已上完</string>
     <string name="widget_no_classes_today">今天没有课</string>
     <string name="widget_in_class">上课中</string>
+    <string name="widget_preview_course_calculus">高等数学</string>
+    <string name="widget_preview_room_calculus">北1_204</string>
+    <string name="widget_preview_course_data_structures">数据结构</string>
+    <string name="widget_preview_room_data_structures">北3_412</string>
+    <string name="widget_preview_course_physics">大学物理</string>
+    <string name="widget_preview_room_physics">南2_105</string>
+    <string name="widget_preview_course_probability">概率论</string>
+    <string name="widget_preview_room_probability">北2_301</string>
 </resources>

@@ -13,6 +13,7 @@ import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
+import androidx.glance.action.Action
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
@@ -27,6 +28,7 @@ import androidx.glance.state.GlanceStateDefinition
 import androidx.glance.unit.ColorProvider
 import com.illustar0.teishucan.di.AndroidAppGraphOwner
 import com.illustar0.teishucan.domain.StartDestination
+import com.illustar0.teishucan.domain.ThemeSettings
 import com.illustar0.teishucan.platform.localizedForApp
 import com.illustar0.teishucan.platform.openAppIntent
 import com.illustar0.teishucan.shared.R
@@ -51,24 +53,52 @@ internal abstract class ClassWidget : GlanceAppWidget() {
             val localizedContext = remember(context, content.locale, content.is24Hour) {
                 context.localizedForApp()
             }
-            CompositionLocalProvider(LocalContext provides localizedContext) {
-                WidgetTheme(content.theme) {
-                    Box(
-                        modifier = GlanceModifier
-                            .fillMaxSize()
-                            .appWidgetBackground()
-                            .widgetBackground(LocalWidgetColors.current.surface.provider)
-                            .clickable(openTimetable),
-                    ) {
-                        Content(content)
-                    }
-                }
+            WidgetFrame(
+                localizedContext = localizedContext,
+                theme = content.theme,
+                onClick = openTimetable,
+            ) {
+                Content(content)
+            }
+        }
+    }
+
+    override suspend fun providePreview(context: Context, widgetCategory: Int) {
+        val localizedContext = context.localizedForApp()
+        val content = (context.applicationContext as AndroidAppGraphOwner)
+            .appGraph
+            .classWidgets
+            .previewContent(localizedContext)
+        provideContent {
+            WidgetFrame(localizedContext = localizedContext, theme = content.theme) {
+                Content(content)
             }
         }
     }
 
     @Composable
     protected abstract fun Content(content: ClassWidgetContent)
+}
+
+@Composable
+private fun WidgetFrame(
+    localizedContext: Context,
+    theme: ThemeSettings,
+    onClick: Action? = null,
+    content: @Composable () -> Unit,
+) {
+    CompositionLocalProvider(LocalContext provides localizedContext) {
+        WidgetTheme(theme) {
+            val baseModifier = GlanceModifier
+                .fillMaxSize()
+                .appWidgetBackground()
+                .widgetBackground(LocalWidgetColors.current.surface.provider)
+            Box(
+                modifier = if (onClick == null) baseModifier else baseModifier.clickable(onClick),
+                content = content,
+            )
+        }
+    }
 }
 
 /** Android 12 起用系统统一的小组件圆角，更早的系统没有这个值，用自带的圆角图形垫底。 */

@@ -21,6 +21,7 @@ import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.PreviewSizeMode
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -59,6 +60,8 @@ private val MetaTopGap = 2.dp
 internal class NextClassWidget : ClassWidget() {
     // 节次条要按小组件的实际宽度算出每一节多宽。
     override val sizeMode: SizeMode = SizeMode.Exact
+
+    override val previewSizeMode: PreviewSizeMode = SquareWidgetPreviewSizes
 
     @Composable
     override fun Content(content: ClassWidgetContent) {

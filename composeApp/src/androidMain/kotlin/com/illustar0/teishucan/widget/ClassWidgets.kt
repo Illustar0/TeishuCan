@@ -1,13 +1,19 @@
 package com.illustar0.teishucan.widget
 
 import android.app.AlarmManager
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
+import android.content.ComponentName
 import android.content.Context
+import android.os.Build
 import android.os.SystemClock
 import android.text.format.DateFormat
+import androidx.annotation.RequiresApi
 import androidx.core.app.AlarmManagerCompat
 import androidx.core.content.getSystemService
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.updateAll
 import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.data.CampusZone
@@ -26,15 +32,19 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import java.util.Locale
+import kotlin.reflect.KClass
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -61,11 +71,9 @@ internal data class ClassWidgetContent(
 /**
  * 同一刻的墙上时间 [wallClock] 和开机时长 [elapsedRealtime]。系统计时器按开机时长走，
  * 墙上时间却会被用户或网络校时拨动，所以每次刷新都重新取这一对，再换算计时器的起点。
+ * 小组件面板里的静态预览没有开机时钟，[elapsedRealtime] 为 null。
  */
-internal data class WidgetMoment(val wallClock: Instant, val elapsedRealtime: Duration) {
-    /** 墙上时间 [instant] 那一刻的开机时长。 */
-    fun elapsedRealtimeAt(instant: Instant): Duration = elapsedRealtime + (instant - wallClock)
-}
+internal data class WidgetMoment(val wallClock: Instant, val elapsedRealtime: Duration? = null)
 
 /**
  * 让桌面上的课程小组件跟上课表、登录状态和主题，它们一变就重绘。时间走到下一节课开始、下课或零点时，
@@ -77,11 +85,17 @@ class ClassWidgets(
     private val context: Context,
     timetable: TimetableRepository,
     session: ZzuSession,
-    themes: ThemeRepository,
+    private val themes: ThemeRepository,
     @ApplicationScope private val scope: CoroutineScope,
 ) {
     /** 各种课程小组件，只用来查找、更新桌面上的实例。 */
     private val widgets: List<GlanceAppWidget> = listOf(NextClassWidget(), NextClassTimeWidget(), TodayClassesWidget())
+
+    private val receivers: List<KClass<out GlanceAppWidgetReceiver>> = listOf(
+        NextClassWidgetReceiver::class,
+        NextClassTimeWidgetReceiver::class,
+        TodayClassesWidgetReceiver::class,
+    )
 
     private val inputs: Flow<Inputs> = combine(
         timetable.restoredSchedule,
@@ -103,9 +117,13 @@ class ClassWidgets(
     /** 取当前要画的内容：已有发布的就直接用，冷启动首帧还没发布完时现算一份。 */
     internal suspend fun currentContent(): ClassWidgetContent = latest.value ?: contentOf(inputs.first())
 
+    /** 系统小组件面板预览用的示例内容，随当前保存的主题和 [localizedContext] 的语言渲染。 */
+    internal suspend fun previewContent(localizedContext: Context): ClassWidgetContent =
+        previewWidgetContent(localizedContext, themes.settings.first())
+
     /**
      * 进程启动时调用一次：此后课表、冲突置顶、登录状态或主题一变就重绘小组件；
-     * 每次进入前台也刷新一轮，补上后台冻结或闹钟漂移期间落下的更新。
+     * 每次进入前台也刷新一轮，补上后台冻结或闹钟漂移期间落下的更新，并在需要时同步系统面板里的小组件预览。
      */
     fun syncOnChanges(isForeground: Flow<Boolean>) {
         val foregroundTurns = isForeground.distinctUntilChanged()
@@ -114,6 +132,38 @@ class ClassWidgets(
         scope.launch {
             combine(inputs, foregroundTurns) { current, _ -> current }
                 .collect { publish(it) }
+        }
+        scope.launch {
+            updatePreviews(onlyMissing = true)
+            themes.settings
+                .distinctUntilChangedBy { it.colorSettings() }
+                .drop(1)
+                .collect { updatePreviews() }
+        }
+    }
+
+    /**
+     * 在 Android 15 及以上向系统添加面板发布小组件预览。
+     * 系统限制更新频率，常规启动只补齐尚未生成的预览（[onlyMissing] 为 true）；改了配色、语言、小时制或升级应用时才重推。
+     */
+    internal suspend fun updatePreviews(onlyMissing: Boolean = false) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return
+        val appWidgetManager = AppWidgetManager.getInstance(context)
+        val glanceManager = GlanceAppWidgetManager(context)
+        for (receiver in receivers) {
+            if (onlyMissing && appWidgetManager.hasHomeScreenPreview(ComponentName(context, receiver.java))) {
+                continue
+            }
+            try {
+                val result = glanceManager.setWidgetPreviews(receiver)
+                if (result == GlanceAppWidgetManager.SET_WIDGET_PREVIEWS_RESULT_RATE_LIMITED) {
+                    log.w { "Rate-limited while updating widget preview for ${receiver.simpleName}" }
+                }
+            } catch (cause: CancellationException) {
+                throw cause
+            } catch (cause: Exception) {
+                log.w(cause) { "Could not update widget preview for ${receiver.simpleName}: $cause" }
+            }
         }
     }
 
@@ -179,6 +229,12 @@ class ClassWidgets(
         }
     }
 
+    @RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
+    private fun AppWidgetManager.hasHomeScreenPreview(provider: ComponentName): Boolean {
+        val info = installedProviders.firstOrNull { it.provider == provider } ?: return false
+        return info.generatedPreviewCategories and AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN != 0
+    }
+
     private fun alarmManager(): AlarmManager = checkNotNull(context.getSystemService<AlarmManager>())
 
     private data class Inputs(
@@ -187,3 +243,12 @@ class ClassWidgets(
         val theme: ThemeSettings,
     )
 }
+
+private fun ThemeSettings.colorSettings() = listOf(
+    mode,
+    isMonetEnabled,
+    isWallpaperColorEnabled,
+    seedColor,
+    paletteStyle,
+    effectiveColorSpec,
+)

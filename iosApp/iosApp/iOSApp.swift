@@ -11,7 +11,11 @@ struct iOSApp: App {
     var body: some Scene {
         WindowGroup {
             // 安全区与键盘避让都由 Compose 的 WindowInsets 处理。
-            ComposeView().ignoresSafeArea()
+            ComposeView()
+                .ignoresSafeArea()
+                .onOpenURL { url in
+                    MainViewControllerKt.handleOpenUrl(urlString: url.absoluteString)
+                }
         }
     }
 }

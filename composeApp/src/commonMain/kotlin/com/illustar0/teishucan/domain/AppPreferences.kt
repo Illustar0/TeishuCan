@@ -2,11 +2,31 @@ package com.illustar0.teishucan.domain
 
 import kotlinx.serialization.Serializable
 
+private const val AppUrlScheme = "teishucan://"
+
 /** 冷启动进入应用时默认打开的主分页。 */
 enum class StartDestination {
     Home,
     Timetable,
-    Services,
+    Services;
+
+    companion object {
+        /** 解析 `teishucan://<page>` 跳转链接，无法识别的地址返回 `null`。 */
+        fun fromUrl(urlString: String): StartDestination? {
+            if (!urlString.startsWith(AppUrlScheme, ignoreCase = true)) return null
+            val host = urlString
+                .substring(AppUrlScheme.length)
+                .substringBefore('/')
+                .substringBefore('?')
+                .lowercase()
+            return when (host) {
+                "home" -> Home
+                "timetable" -> Timetable
+                "services" -> Services
+                else -> null
+            }
+        }
+    }
 }
 
 enum class ExternalLinkMode {

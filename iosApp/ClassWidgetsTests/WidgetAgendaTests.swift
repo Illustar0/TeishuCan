@@ -349,4 +349,196 @@ struct WidgetAgendaTests {
         let fittedThree = agenda.today.lessonsFittingAllDay(limit: 3).map(\.lesson.title)
         #expect(fittedThree == ["数据结构", "大学物理B", "编译原理"])
     }
+
+    @Test("App Group 解析按默认组、ALTAppGroups、Mach-O 内嵌签名的顺序回退并优先匹配应用组名")
+    func appGroupResolution_followsFallbackOrderAndPrefersAppMarker() {
+        let direct = AppGroupContainer.resolve(
+            openContainer: { $0 == AppGroupContainer.defaultGroupId ? "/default" : nil },
+            altAppGroups: {
+                Issue.record("ALTAppGroups should not run when default container opens")
+                return []
+            },
+            machOAppGroups: {
+                Issue.record("Mach-O fallback should not run when default container opens")
+                return []
+            }
+        )
+        #expect(direct?.groupId == AppGroupContainer.defaultGroupId)
+        #expect(direct?.container == "/default")
+
+        let teamGroup = "group.com.illustar0.teishucan.TEAM999"
+        let fromAlt = AppGroupContainer.resolve(
+            openContainer: { $0 == teamGroup ? "/alt" : nil },
+            altAppGroups: { ["group.com.other.shared", teamGroup] },
+            machOAppGroups: {
+                Issue.record("Mach-O fallback should not run when ALTAppGroups succeeds")
+                return []
+            }
+        )
+        #expect(fromAlt?.groupId == teamGroup)
+        #expect(fromAlt?.container == "/alt")
+
+        var tried: [String] = []
+        let certGroup = "group.com.certvendor.shared"
+        let fromMachO = AppGroupContainer.resolve(
+            openContainer: { id -> String? in
+                tried.append(id)
+                return id == certGroup ? "/cert" : nil
+            },
+            altAppGroups: { ["  ", "group.dead.one"] },
+            machOAppGroups: { ["group.dead.one", AppGroupContainer.defaultGroupId, certGroup] }
+        )
+        #expect(fromMachO?.groupId == certGroup)
+        #expect(tried == [AppGroupContainer.defaultGroupId, "group.dead.one", certGroup])
+    }
+
+    @Test("Mach-O 签名解析能提取单架构与胖二进制的 App Group，并忽略未被引用的魔数字节")
+    func machOAppGroupExtraction_parsesThinAndFatBinariesSafely() {
+        let thin = Self.makeThinMachO64(
+            cpuType: 0x0100_000C,
+            groups: ["group.com.illustar0.teishucan.XYZ", "group.extra"]
+        )
+        #expect(
+            AppGroupContainer.extractMachOAppGroups(readSlice: Self.sliceReader(for: thin))
+                == ["group.com.illustar0.teishucan.XYZ", "group.extra"]
+        )
+
+        let x86Slice = Self.makeThinMachO64(cpuType: 0x0100_0007, groups: ["group.wrong.x86"])
+        let arm64Slice = Self.makeThinMachO64(cpuType: 0x0100_000C, groups: ["group.arm64.right"])
+        let fat = Self.makeFatBinary(slices: [(0x0100_0007, x86Slice), (0x0100_000C, arm64Slice)])
+        #expect(
+            AppGroupContainer.extractMachOAppGroups(readSlice: Self.sliceReader(for: fat))
+                == ["group.arm64.right"]
+        )
+
+        let decoy = Self.makeUnsignedMachO64(trailing: Self.makeEntitlementsBlob(groups: ["group.decoy"]))
+        #expect(AppGroupContainer.extractMachOAppGroups(readSlice: Self.sliceReader(for: decoy)).isEmpty)
+        #expect(AppGroupContainer.extractMachOAppGroups(readSlice: Self.sliceReader(for: Data([1, 2, 3]))).isEmpty)
+    }
+
+    private static func sliceReader(for data: Data) -> (_ offset: UInt64, _ size: Int) -> Data? {
+        { offset, size in
+            guard size >= 0,
+                  let start = Int(exactly: offset),
+                  let end = start.addingReportingOverflow(size).partialValue as Int?,
+                  end >= start,
+                  end <= data.count
+            else {
+                return nil
+            }
+            return data.subdata(in: start..<end)
+        }
+    }
+
+    private static func makeEntitlementsBlob(groups: [String]) -> Data {
+        let items = groups.map { "<string>\($0)</string>" }.joined()
+        let xml = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+        <plist version="1.0"><dict><key>com.apple.security.application-groups</key><array>\(items)</array></dict></plist>
+        """
+        let payload = Data(xml.utf8)
+        var out = Data()
+        out.appendUInt32BE(0xFADE_7171)
+        out.appendUInt32BE(UInt32(8 + payload.count))
+        out.append(payload)
+        return out
+    }
+
+    private static func makeThinMachO64(cpuType: UInt32, groups: [String]) -> Data {
+        let dummyCmdSize: UInt32 = 24
+        let sigCmdSize: UInt32 = 16
+        let cmdsSize = dummyCmdSize + sigCmdSize
+        let sigOffset = 32 + cmdsSize + 16
+
+        let entBlob = makeEntitlementsBlob(groups: groups)
+        let superSize = UInt32(12 + 16 + 8 + entBlob.count)
+        var superBlob = Data()
+        superBlob.appendUInt32BE(0xFADE_0CC0)
+        superBlob.appendUInt32BE(superSize)
+        superBlob.appendUInt32BE(2)
+        superBlob.appendUInt32BE(0)
+        superBlob.appendUInt32BE(28)
+        superBlob.appendUInt32BE(5)
+        superBlob.appendUInt32BE(36)
+        superBlob.appendUInt32BE(0xFADE_0C02)
+        superBlob.appendUInt32BE(8)
+        superBlob.append(entBlob)
+
+        var binary = Data()
+        binary.appendUInt32LE(0xFEED_FACF)
+        binary.appendUInt32LE(cpuType)
+        binary.appendUInt32LE(0)
+        binary.appendUInt32LE(2)
+        binary.appendUInt32LE(2)
+        binary.appendUInt32LE(cmdsSize)
+        binary.appendUInt32LE(0)
+        binary.appendUInt32LE(0)
+        binary.appendUInt32LE(0x1B)
+        binary.appendUInt32LE(dummyCmdSize)
+        binary.append(Data(count: Int(dummyCmdSize) - 8))
+        binary.appendUInt32LE(0x1D)
+        binary.appendUInt32LE(sigCmdSize)
+        binary.appendUInt32LE(sigOffset)
+        binary.appendUInt32LE(UInt32(superBlob.count))
+        binary.append(Data(count: 16))
+        binary.append(superBlob)
+        return binary
+    }
+
+    private static func makeUnsignedMachO64(trailing: Data) -> Data {
+        var binary = Data()
+        binary.appendUInt32LE(0xFEED_FACF)
+        binary.appendUInt32LE(0x0100_000C)
+        binary.appendUInt32LE(0)
+        binary.appendUInt32LE(2)
+        binary.appendUInt32LE(1)
+        binary.appendUInt32LE(24)
+        binary.appendUInt32LE(0)
+        binary.appendUInt32LE(0)
+        binary.appendUInt32LE(0x1B)
+        binary.appendUInt32LE(24)
+        binary.append(Data(count: 16))
+        binary.append(trailing)
+        return binary
+    }
+
+    private static func makeFatBinary(slices: [(UInt32, Data)]) -> Data {
+        let headerSize = 8 + slices.count * 20
+        var nextOffset = ((headerSize + 63) / 64) * 64
+        var offsets: [Int] = []
+        for (_, bytes) in slices {
+            offsets.append(nextOffset)
+            nextOffset = ((nextOffset + bytes.count + 63) / 64) * 64
+        }
+        var fat = Data()
+        fat.appendUInt32BE(0xCAFE_BABE)
+        fat.appendUInt32BE(UInt32(slices.count))
+        for (index, (cpuType, bytes)) in slices.enumerated() {
+            fat.appendUInt32BE(cpuType)
+            fat.appendUInt32BE(0)
+            fat.appendUInt32BE(UInt32(offsets[index]))
+            fat.appendUInt32BE(UInt32(bytes.count))
+            fat.appendUInt32BE(6)
+        }
+        for (index, (_, bytes)) in slices.enumerated() {
+            if offsets[index] > fat.count {
+                fat.append(Data(count: offsets[index] - fat.count))
+            }
+            fat.append(bytes)
+        }
+        return fat
+    }
+}
+
+private extension Data {
+    mutating func appendUInt32LE(_ value: UInt32) {
+        var le = value.littleEndian
+        Swift.withUnsafeBytes(of: &le) { append(contentsOf: $0) }
+    }
+
+    mutating func appendUInt32BE(_ value: UInt32) {
+        var be = value.bigEndian
+        Swift.withUnsafeBytes(of: &be) { append(contentsOf: $0) }
+    }
 }

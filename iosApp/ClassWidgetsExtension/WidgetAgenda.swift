@@ -64,6 +64,16 @@ struct EvaluatedDay: Equatable, Sendable {
         lessons.filter { $0.progress != .finished }
     }
 
+    /// 已经下课的节数。
+    var finishedCount: Int {
+        lessons.count - unfinished.count
+    }
+
+    /// 今天本来有课，而且已经全部上完。
+    var hasFinishedAllLessons: Bool {
+        !lessons.isEmpty && unfinished.isEmpty
+    }
+
     /// 正在上或接下来要上的第一节课。
     var focus: EvaluatedLesson? {
         unfinished.first
@@ -102,12 +112,33 @@ struct FocusedLesson: Equatable, Sendable {
     let isTomorrow: Bool
 }
 
+/// “今日课程”小组件当前要展示的内容：先看今天还没上完的课，上完后切到明天，今明都没课则显示空闲提示。
+enum TodaySchedule: Equatable, Sendable {
+    /// 今天还有课没上完；同时附上明天的课。
+    case remainingToday(today: EvaluatedDay, tomorrow: EvaluatedDay)
+    /// 今天的课已经上完（或今天本来没课），列表改列明天的课。
+    case switchedToTomorrow(today: EvaluatedDay, tomorrow: EvaluatedDay)
+    /// 今明两天都没有还没上完的课。
+    case allClear(today: EvaluatedDay)
+}
+
 struct KnownAgenda: Equatable, Sendable {
     let today: EvaluatedDay
     let tomorrow: EvaluatedDay
 
     var date: Date { today.date }
     var weekNumber: Int? { today.weekNumber }
+
+    /// 按今天和明天还有没有课，决定“今日课程”当前展示哪一天。
+    var todaySchedule: TodaySchedule {
+        if !today.unfinished.isEmpty {
+            return .remainingToday(today: today, tomorrow: tomorrow)
+        }
+        if !tomorrow.unfinished.isEmpty {
+            return .switchedToTomorrow(today: today, tomorrow: tomorrow)
+        }
+        return .allClear(today: today)
+    }
 
     /// 供“下一节课 · 时间”、“今日课程”和锁屏小组件使用：保留正在上的课，今天全上完才切到明天。
     var focus: FocusedLesson? {

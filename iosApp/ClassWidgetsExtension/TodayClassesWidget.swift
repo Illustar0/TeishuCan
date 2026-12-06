@@ -33,61 +33,59 @@ private struct TodayClassesWidgetView: View {
                     )
                 }
             case .known(let agenda):
-                TodayKnownContent(agenda: agenda, colors: colors, l10n: l10n)
+                TodayKnownContent(schedule: agenda.todaySchedule, colors: colors, l10n: l10n)
             }
         }
     }
 }
 
 private struct TodayKnownContent: View {
-    let agenda: KnownAgenda
+    let schedule: TodaySchedule
     let colors: ResolvedWidgetColors
     let l10n: WidgetLocalization
 
     var body: some View {
-        if let focus = agenda.focus {
-            if !focus.isTomorrow {
-                let finishedCount = agenda.today.lessons.filter { $0.progress == .finished }.count
-                let caption = finishedCount > 0 ? l10n.classesDone(finishedCount) : nil
-                TodayCardLayout(
-                    date: agenda.date,
-                    weekNumber: agenda.weekNumber,
-                    colors: colors,
-                    l10n: l10n,
-                    summary: {
-                        Text(l10n.classesLeft(agenda.today.unfinished.count))
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(colors.primary)
-                            .widgetAccentable()
-                            .lineLimit(2)
-                    },
-                    list: {
-                        TodayLessonList(day: agenda.today, caption: caption, colors: colors, l10n: l10n)
-                    }
-                )
-            } else {
-                let todaySummaryKey = agenda.today.lessons.isEmpty ? "widget_no_classes_today" : "widget_today_done"
-                let caption = l10n.formatted("widget_tomorrow_weekday", l10n.shortWeekday(focus.day.date))
-                TodayCardLayout(
-                    date: agenda.date,
-                    weekNumber: agenda.weekNumber,
-                    colors: colors,
-                    l10n: l10n,
-                    summary: {
-                        Text(l10n.string(todaySummaryKey))
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(colors.label)
-                            .lineLimit(2)
-                    },
-                    list: {
-                        TodayLessonList(day: focus.day, caption: caption, colors: colors, l10n: l10n)
-                    }
-                )
-            }
-        } else {
+        switch schedule {
+        case .remainingToday(let today, _):
+            let caption = today.finishedCount > 0 ? l10n.classesDone(today.finishedCount) : nil
             TodayCardLayout(
-                date: agenda.date,
-                weekNumber: agenda.weekNumber,
+                date: today.date,
+                weekNumber: today.weekNumber,
+                colors: colors,
+                l10n: l10n,
+                summary: {
+                    Text(l10n.classesLeft(today.unfinished.count))
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(colors.primary)
+                        .widgetAccentable()
+                        .lineLimit(2)
+                },
+                list: {
+                    TodayLessonList(day: today, caption: caption, colors: colors, l10n: l10n)
+                }
+            )
+        case .switchedToTomorrow(let today, let tomorrow):
+            let todaySummaryKey = today.hasFinishedAllLessons ? "widget_today_done" : "widget_no_classes_today"
+            let caption = l10n.formatted("widget_tomorrow_weekday", l10n.shortWeekday(tomorrow.date))
+            TodayCardLayout(
+                date: today.date,
+                weekNumber: today.weekNumber,
+                colors: colors,
+                l10n: l10n,
+                summary: {
+                    Text(l10n.string(todaySummaryKey))
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(colors.label)
+                        .lineLimit(2)
+                },
+                list: {
+                    TodayLessonList(day: tomorrow, caption: caption, colors: colors, l10n: l10n)
+                }
+            )
+        case .allClear(let today):
+            TodayCardLayout(
+                date: today.date,
+                weekNumber: today.weekNumber,
                 colors: colors,
                 l10n: l10n,
                 summary: {

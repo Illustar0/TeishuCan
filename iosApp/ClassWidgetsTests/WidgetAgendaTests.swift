@@ -251,4 +251,65 @@ struct WidgetAgendaTests {
         let wrongVersion = json.replacingOccurrences(of: "\"version\": 1", with: "\"version\": 99")
         #expect(WidgetSnapshotStore.decode(Data(wrongVersion.utf8)) == nil)
     }
+
+    @Test("今日课程在今天还有课、切到明天、今明都没课之间切换，并区分今天已上完和今天本来没课")
+    func todaySchedule_switchesBetweenTodayTomorrowAndAllClear() throws {
+        let snapshot = makeSampleSnapshot()
+
+        // 10:32 第一节已下课、第二节正在上：继续显示今天，并附上明天的课。
+        guard case .known(let duringClassAgenda) = ClassWidgetTimeline.state(
+            from: snapshot,
+            at: campusDate(2026, 12, 3, 10, 32)
+        ) else {
+            Issue.record("Expected known agenda during class")
+            return
+        }
+        guard case .remainingToday(let activeToday, let upcomingTomorrow) = duringClassAgenda.todaySchedule else {
+            Issue.record("Expected remainingToday schedule")
+            return
+        }
+        #expect(activeToday.finishedCount == 1)
+        #expect(activeToday.unfinished.count == 3)
+        #expect(activeToday.hasFinishedAllLessons == false)
+        #expect(upcomingTomorrow.unfinished.first?.lesson.title == "概率论与数理统计")
+
+        // 21:10 今天 4 节课全部上完、明天上午有课：切到明天，并标明今天上过课。
+        guard case .known(let nightAgenda) = ClassWidgetTimeline.state(
+            from: snapshot,
+            at: campusDate(2026, 12, 3, 21, 10)
+        ) else {
+            Issue.record("Expected known agenda at night")
+            return
+        }
+        guard case .switchedToTomorrow(let finishedToday, let targetTomorrow) = nightAgenda.todaySchedule else {
+            Issue.record("Expected switchedToTomorrow schedule")
+            return
+        }
+        #expect(finishedToday.hasFinishedAllLessons == true)
+        #expect(targetTomorrow.unfinished.count == 1)
+
+        // 周五 10:00 今天唯一一节课已下课，周六也没课：不再有课可列，但仍标明今天上过课。
+        let friSatSnapshot = WidgetSnapshot(
+            version: snapshot.version,
+            isSignedOut: false,
+            languageTag: "zh-Hans",
+            colors: snapshot.colors,
+            days: [
+                snapshot.days[1],
+                WidgetDay(date: "2026-12-05", weekNumber: 13, dayParts: standardParts, lessons: []),
+            ]
+        )
+        guard case .known(let friDoneAgenda) = ClassWidgetTimeline.state(
+            from: friSatSnapshot,
+            at: campusDate(2026, 12, 4, 10, 0)
+        ) else {
+            Issue.record("Expected known agenda on Friday morning")
+            return
+        }
+        guard case .allClear(let friday) = friDoneAgenda.todaySchedule else {
+            Issue.record("Expected allClear schedule when Friday is done and Saturday is empty")
+            return
+        }
+        #expect(friday.hasFinishedAllLessons == true)
+    }
 }

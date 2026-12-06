@@ -28,6 +28,7 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.illustar0.teishucan.domain.AgendaDay
+import com.illustar0.teishucan.domain.ClassAgenda
 import com.illustar0.teishucan.domain.PeriodMark
 import com.illustar0.teishucan.platform.platformClassTimeSkeleton
 import com.illustar0.teishucan.platform.platformLocalizedFormatter
@@ -101,15 +102,28 @@ internal fun SignedOutNotice() {
     }
 }
 
-/** “下一节课”类小组件在课表还没获取时的样子。 */
+/**
+ * “下一节课”类小组件的内容：没登录、课表还没获取、今明两天都没有课时显示对应的提示，
+ * 否则交给 [shownDay] 画出要展示的那一天，今天的课已经上完时 isTomorrow 为 true。
+ */
 @Composable
-internal fun NextClassNotFetchedNotice() {
-    NextClassHeadline(widgetString(R.string.widget_not_fetched))
+internal fun NextClassContent(
+    content: ClassWidgetContent,
+    shownDay: @Composable (day: AgendaDay, isTomorrow: Boolean) -> Unit,
+) {
+    val agenda = content.agenda
+    when {
+        content.isSignedOut -> SignedOutNotice()
+        agenda is ClassAgenda.NotFetched -> NextClassHeadline(widgetString(R.string.widget_not_fetched))
+        agenda is ClassAgenda.Known -> {
+            val day = agenda.shownDay
+            if (day == null) NoNextClassNotice() else shownDay(day, day == agenda.tomorrow)
+        }
+    }
 }
 
-/** “下一节课”类小组件在今明两天都没有课时的样子。 */
 @Composable
-internal fun NoNextClassNotice() {
+private fun NoNextClassNotice() {
     NextClassHeadline(widgetString(R.string.widget_no_classes)) {
         Text(text = widgetString(R.string.widget_no_classes_two_days), style = metaTextStyle(), maxLines = 1)
         Text(

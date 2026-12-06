@@ -25,7 +25,6 @@ import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.padding
 import androidx.glance.text.Text
 import com.illustar0.teishucan.domain.AgendaDay
-import com.illustar0.teishucan.domain.ClassAgenda
 import com.illustar0.teishucan.domain.LessonProgress
 import com.illustar0.teishucan.shared.R
 
@@ -44,15 +43,7 @@ internal class NextClassWidget : ClassWidget() {
 
     @Composable
     override fun Content(content: ClassWidgetContent) {
-        val agenda = content.agenda
-        when {
-            content.isSignedOut -> SignedOutNotice()
-            agenda is ClassAgenda.NotFetched -> NextClassNotFetchedNotice()
-            agenda is ClassAgenda.Known -> {
-                val day = agenda.shownDay
-                if (day == null) NoNextClassNotice() else NextClassCard(day, isTomorrow = day == agenda.tomorrow)
-            }
-        }
+        NextClassContent(content) { day, isTomorrow -> NextClassCard(day, isTomorrow) }
     }
 }
 

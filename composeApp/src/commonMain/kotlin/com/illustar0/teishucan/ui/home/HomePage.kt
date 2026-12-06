@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.semantics
@@ -109,11 +110,15 @@ private val LeadIconEndOverhang = 50.dp
 private val LeadIconBottomOverhang = 38.dp
 private val LeadIconTextGap = 8.dp
 
-/** 引导卡片用到的 Miuix 符号图标在 24 dp 画布左右各留 3 dp 空白，图形不会画进这一段。 */
-private val LeadIconGlyphInset = LeadIconSize * (3f / 24f)
+/** Miuix 符号图标在 24 dp 画布左右各留 3 dp 空白，图形不会画进这一段。 */
+private const val MiuixSymbolGlyphInset = 3f / 24f
 
-/** 让文字和节次条避开图标图形留在卡片内的部分，再留出 [LeadIconTextGap]。 */
-private val LeadIconClearance = LeadIconSize - LeadIconEndOverhang - LeadIconGlyphInset + LeadIconTextGap
+/**
+ * 让文字和节次条避开图标图形留在卡片内的部分，再留出 [LeadIconTextGap]。
+ * [glyphInset] 是图形左边离画布左边的距离占画布宽度的比例。
+ */
+private fun leadIconClearance(glyphInset: Float): Dp =
+    LeadIconSize - LeadIconEndOverhang - LeadIconSize * glyphInset + LeadIconTextGap
 
 /** 足够高，让图标上沿留在卡片内。 */
 private val LeadCardMinHeight = LeadIconSize - LeadIconBottomOverhang
@@ -257,7 +262,8 @@ private fun HomeScaffold(
 
 @Composable
 private fun LeadCard(
-    icon: VariableSymbol,
+    icon: Painter,
+    iconGlyphInset: Float,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -281,7 +287,7 @@ private fun LeadCard(
                 contentAlignment = Alignment.BottomEnd,
             ) {
                 Icon(
-                    painter = rememberSymbolPainter(icon),
+                    painter = icon,
                     contentDescription = null,
                     modifier = Modifier.size(LeadIconSize),
                     tint = MiuixTheme.colorScheme.primary.copy(alpha = LeadIconAlpha),
@@ -291,7 +297,7 @@ private fun LeadCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = LeadCardMinHeight)
-                    .padding(start = 16.dp, end = LeadIconClearance, top = 16.dp, bottom = 16.dp),
+                    .padding(start = 16.dp, end = leadIconClearance(iconGlyphInset), top = 16.dp, bottom = 16.dp),
                 content = content,
             )
         }
@@ -300,7 +306,11 @@ private fun LeadCard(
 
 @Composable
 private fun LoginPromptCard(onClick: () -> Unit) {
-    LeadCard(icon = MiuixIcons.Symbol.ContactsCircle, onClick = onClick) {
+    LeadCard(
+        icon = rememberSymbolPainter(MiuixIcons.Symbol.ContactsCircle),
+        iconGlyphInset = MiuixSymbolGlyphInset,
+        onClick = onClick,
+    ) {
         LeadTitle(stringResource(Res.string.home_login_title))
         Spacer(modifier = Modifier.height(2.dp))
         LeadDescription(
@@ -312,7 +322,7 @@ private fun LoginPromptCard(onClick: () -> Unit) {
 
 @Composable
 private fun NextClassCard(upcomingClass: UpcomingClass) {
-    LeadCard(icon = MiuixIcons.Symbol.Months) {
+    LeadCard(icon = rememberSymbolPainter(MiuixIcons.Symbol.Months), iconGlyphInset = MiuixSymbolGlyphInset) {
         when (upcomingClass) {
             UpcomingClass.NotFetched -> NoNextClass(stringResource(Res.string.home_not_fetched))
             UpcomingClass.None -> NoNextClass(stringResource(Res.string.home_next_class_none))

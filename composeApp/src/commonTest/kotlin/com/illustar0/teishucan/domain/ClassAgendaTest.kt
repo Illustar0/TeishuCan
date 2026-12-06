@@ -159,6 +159,44 @@ class ClassAgendaTest {
         assertEquals(PeriodMark.Focus, today.markOf(2))
     }
 
+    @Test
+    fun markOf_afterEarlierOverlappingClassEnds_marksFocusedAndLaterClasses() {
+        val finishedEarly = lesson(
+            classId = 5,
+            thursday,
+            start = LocalTime(8, 0),
+            end = LocalTime(9, 40),
+            startPeriod = 1,
+            periodSpan = 3,
+        )
+        val ongoingFocus = lesson(
+            classId = 6,
+            thursday,
+            start = LocalTime(8, 55),
+            end = LocalTime(10, 55),
+            startPeriod = 2,
+            periodSpan = 1,
+        )
+        val upcomingLater = lesson(
+            classId = 7,
+            thursday,
+            start = LocalTime(10, 10),
+            end = LocalTime(11, 50),
+            startPeriod = 3,
+            periodSpan = 2,
+        )
+
+        val today = knownAgendaAt(
+            thursday.atTime(10, 0),
+            termWith(finishedEarly, ongoingFocus, upcomingLater),
+        ).today
+
+        assertEquals(
+            listOf(PeriodMark.Finished, PeriodMark.Focus, PeriodMark.Later, PeriodMark.Later),
+            (1..4).map(today::markOf),
+        )
+    }
+
     private fun knownAgendaAt(now: LocalDateTime, term: TimetableTerm): ClassAgenda.Known =
         assertIs<ClassAgenda.Known>(listOf(term).classAgendaAt(now, emptyList()))
 
@@ -168,6 +206,7 @@ class ClassAgendaTest {
         start: LocalTime,
         end: LocalTime,
         startPeriod: Int = 1,
+        periodSpan: Int = 2,
     ) = TimetableEntry(
         classId = classId,
         day = date.dayOfWeek,
@@ -177,7 +216,7 @@ class ClassAgendaTest {
         endTime = end,
         title = "Course $classId",
         teacher = "",
-        periodSpan = 2,
+        periodSpan = periodSpan,
     )
 
     private fun termWith(

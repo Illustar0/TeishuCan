@@ -52,14 +52,12 @@ data class AgendaDay(
     val dayParts: List<IntRange>
         get() = dayPartsThrough(lessons.maxOfOrNull { it.entry.lastPeriod } ?: 0, units)
 
-    /** 第 [period] 节在节次条上的样子。几门课占了同一节时，看先开始的那门。 */
-    fun markOf(period: Int): PeriodMark {
-        val lesson = lessons.find { period in it.entry.startPeriod..it.entry.lastPeriod } ?: return PeriodMark.Free
-        return when {
-            lesson == focus -> PeriodMark.Focus
-            lesson.progress == LessonProgress.Finished -> PeriodMark.Finished
-            else -> PeriodMark.Later
-        }
+    /** 第 [period] 节在节次条上的样子。几门课占了同一节时，先看 [focus]，再看其他还没上完的课。 */
+    fun markOf(period: Int): PeriodMark = when {
+        focus?.let { period in it.entry } == true -> PeriodMark.Focus
+        unfinished.any { period in it.entry } -> PeriodMark.Later
+        lessons.any { period in it.entry } -> PeriodMark.Finished
+        else -> PeriodMark.Free
     }
 }
 
@@ -133,6 +131,8 @@ fun List<TimetableTerm>.classAgendaAt(now: LocalDateTime, conflictChoices: List<
         weekNumber = terms.firstNotNullOfOrNull { term -> term.weeks.find { today in it.dates }?.number },
     )
 }
+
+private operator fun TimetableEntry.contains(period: Int): Boolean = period in startPeriod..lastPeriod
 
 private fun TimetableEntry.progressAt(now: LocalDateTime): LessonProgress = when {
     now >= endsAt -> LessonProgress.Finished

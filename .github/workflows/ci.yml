@@ -61,6 +61,17 @@ jobs:
       - name: Test on iOS simulator
         run: ./gradlew :composeApp:iosSimulatorArm64Test
 
+      - name: Test iOS widgets
+        run: |
+          sim_id="$(xcrun simctl list devices available -j | jq -r '.devices | to_entries | map(select(.key | contains("iOS"))) | sort_by(.key) | last | .value[] | select(.isAvailable) | .udid' | head -n 1)"
+          if [ -z "$sim_id" ]; then
+            echo "::error::No available iOS simulator found."
+            exit 1
+          fi
+          xcodebuild -project iosApp/iosApp.xcodeproj -scheme ClassWidgetsTests \
+            -destination "platform=iOS Simulator,id=$sim_id" \
+            -derivedDataPath "$RUNNER_TEMP/TestDerivedData" test
+
       # 测试跑完就保存，不等 job 结束：后面的构建被新推送取消时，下载和编译的结果也能留下来。
       - uses: actions/cache/save@v6
         if: steps.konan-cache.outputs.cache-hit != 'true'

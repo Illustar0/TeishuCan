@@ -83,27 +83,34 @@ private struct TodayKnownContent: View {
                 }
             )
         case .allClear(let today):
+            let summaryKey = today.hasFinishedAllLessons ? "widget_today_done" : "widget_no_classes"
+            let notice = emptyDayNotice(for: today, l10n: l10n)
             TodayCardLayout(
                 date: today.date,
                 weekNumber: today.weekNumber,
                 colors: colors,
                 l10n: l10n,
                 summary: {
-                    Text(l10n.string("widget_no_classes"))
+                    Text(l10n.string(summaryKey))
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(colors.label)
                         .lineLimit(2)
                 },
                 list: {
                     CenteredNoticeView(
-                        message: l10n.string("widget_no_classes_two_days"),
-                        detail: l10n.string("widget_enjoy_life"),
+                        message: notice.message,
+                        detail: notice.detail,
                         colors: colors
                     )
                 }
             )
         }
     }
+}
+
+private func emptyDayNotice(for today: EvaluatedDay, l10n: WidgetLocalization) -> (message: String, detail: String) {
+    let messageKey = today.hasFinishedAllLessons ? "widget_no_classes_tomorrow" : "widget_no_classes_two_days"
+    return (l10n.string(messageKey), l10n.string("widget_enjoy_life"))
 }
 
 private struct TodayCardLayout<Summary: View, ListContent: View>: View {

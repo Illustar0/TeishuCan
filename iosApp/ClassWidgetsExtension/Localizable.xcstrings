@@ -558,6 +558,23 @@
         }
       }
     },
+    "widget_no_classes_tomorrow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No classes tomorrow"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "明天没有课"
+          }
+        }
+      }
+    },
     "widget_no_classes_two_days" : {
       "extractionState" : "manual",
       "localizations" : {

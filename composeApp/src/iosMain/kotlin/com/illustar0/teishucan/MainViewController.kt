@@ -34,8 +34,6 @@ import dev.zacsweers.metro.createGraph
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.launch
 import platform.Foundation.NSNotificationCenter
 import platform.UIKit.UIApplication
 import platform.UIKit.UIApplicationDidEnterBackgroundNotification
@@ -56,12 +54,7 @@ fun startApplication() {
     val graph = createGraph<IosAppGraph>()
     appGraph = graph
     graph.notificationDelegate.install()
-    val isForeground = foregroundStates()
-    graph.bootstrap.start(fileLogWriter, isForeground)
-    // iOS 不能在提醒阶段切换时唤醒应用，每次回到前台补排一轮，滚动续上待发通知。
-    graph.applicationScope.launch {
-        isForeground.filter { it }.collect { graph.classReminders.sync() }
-    }
+    graph.bootstrap.start(fileLogWriter, foregroundStates())
 }
 
 /**

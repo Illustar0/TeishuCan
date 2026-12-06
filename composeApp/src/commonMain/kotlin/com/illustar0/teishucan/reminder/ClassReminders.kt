@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -88,10 +89,19 @@ class ClassReminders(
         log.i { "Dismissed class reminder for ${id.tag}" }
     }
 
-    /** 进程启动时调用一次，在提醒设置、已划掉记录、课表或冲突置顶变化时自动重新对齐通知。 */
-    fun syncOnChanges() {
+    /**
+     * 进程启动时调用一次：在提醒设置、已划掉记录、课表或冲突置顶变化时自动重新对齐通知；
+     * 每次进入前台也补排一轮，接上后台冻结或无法唤醒期间落下的提醒。
+     */
+    fun syncOnChanges(isForeground: Flow<Boolean>) {
         if (!engine.isSupported) return
-        scope.launch { inputs.collect { sync(it) } }
+        val foregroundTurns = isForeground.distinctUntilChanged()
+            .runningFold(0) { turns, foreground -> if (foreground) turns + 1 else turns }
+            .distinctUntilChanged()
+        scope.launch {
+            combine(inputs, foregroundTurns) { current, _ -> current }
+                .collect { sync(it) }
+        }
     }
 
     /** 按此刻的时间与课表对齐通知排程，会先等会话恢复。 */

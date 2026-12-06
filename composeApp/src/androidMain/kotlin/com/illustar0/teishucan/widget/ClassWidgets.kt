@@ -39,6 +39,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -102,9 +103,18 @@ class ClassWidgets(
     /** 取当前要画的内容：已有发布的就直接用，冷启动首帧还没发布完时现算一份。 */
     internal suspend fun currentContent(): ClassWidgetContent = latest.value ?: contentOf(inputs.first())
 
-    /** 进程启动时调用一次，此后课表、冲突置顶、登录状态或主题一变就重绘小组件。 */
-    fun syncOnChanges() {
-        scope.launch { inputs.collect { publish(it) } }
+    /**
+     * 进程启动时调用一次：此后课表、冲突置顶、登录状态或主题一变就重绘小组件；
+     * 每次进入前台也刷新一轮，补上后台冻结或闹钟漂移期间落下的更新。
+     */
+    fun syncOnChanges(isForeground: Flow<Boolean>) {
+        val foregroundTurns = isForeground.distinctUntilChanged()
+            .runningFold(0) { turns, foreground -> if (foreground) turns + 1 else turns }
+            .distinctUntilChanged()
+        scope.launch {
+            combine(inputs, foregroundTurns) { current, _ -> current }
+                .collect { publish(it) }
+        }
     }
 
     /** 按此刻的时间重绘小组件，并排上下一次刷新的闹钟。 */

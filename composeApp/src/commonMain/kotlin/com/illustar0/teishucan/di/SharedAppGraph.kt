@@ -53,7 +53,7 @@ class AppBootstrap(
         appLogs.start(fileLogWriter)
         appLogs.installCrashHandler()
         diagnostics.syncOnChanges()
-        classReminders.syncOnChanges()
+        classReminders.syncOnChanges(isForeground)
         refresher.refreshOnForeground(isForeground)
         updates.checkOnForeground(isForeground)
     }

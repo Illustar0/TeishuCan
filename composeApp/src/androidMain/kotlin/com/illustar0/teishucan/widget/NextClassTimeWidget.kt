@@ -1,6 +1,5 @@
 package com.illustar0.teishucan.widget
 
-import android.os.SystemClock
 import android.widget.RemoteViews
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
@@ -27,8 +26,7 @@ import com.illustar0.teishucan.domain.ScheduleUnit
 import com.illustar0.teishucan.domain.TimetableEntry
 import com.illustar0.teishucan.domain.labelOf
 import com.illustar0.teishucan.shared.R
-import kotlin.time.Clock
-import kotlinx.datetime.LocalDateTime
+import kotlin.time.Duration
 import kotlinx.datetime.toInstant
 
 /** 大号时刻后面小字“下课”的不透明度。 */
@@ -44,7 +42,7 @@ private val UnitBaselineLift = 7.dp
 internal class NextClassTimeWidget : ClassWidget() {
     @Composable
     override fun Content(content: ClassWidgetContent) {
-        NextClassContent(content) { day, isTomorrow -> NextClassTimeCard(day, isTomorrow) }
+        NextClassContent(content) { day, isTomorrow -> NextClassTimeCard(day, isTomorrow, content.moment) }
     }
 }
 
@@ -53,11 +51,11 @@ class NextClassTimeWidgetReceiver : ClassWidgetReceiver() {
 }
 
 /**
- * 上课前显示开始时刻和距上课的倒计时，上课时换成下课时刻和距下课的倒计时。
+ * 上课前显示开始时刻和距上课的倒计时，上课时换成下课时刻和距下课的倒计时，倒计时从 [moment] 这一刻起算。
  * 明天的课不倒计时，只标上“明天”。
  */
 @Composable
-private fun NextClassTimeCard(day: AgendaDay, isTomorrow: Boolean) {
+private fun NextClassTimeCard(day: AgendaDay, isTomorrow: Boolean, moment: WidgetMoment) {
     val lesson = checkNotNull(day.focus) { "The shown day has no class to focus on" }
     val entry = lesson.entry
     val isOngoing = lesson.progress == LessonProgress.Ongoing
@@ -70,10 +68,14 @@ private fun NextClassTimeCard(day: AgendaDay, isTomorrow: Boolean) {
                 style = widgetTextStyle(12.sp, color = colors.primary),
                 maxLines = 1,
             )
-            isOngoing -> Countdown(R.string.widget_in_class_countdown, until = entry.endsAt, color = colors.primary)
+            isOngoing -> Countdown(
+                format = R.string.widget_in_class_countdown,
+                until = moment.elapsedRealtimeAt(entry.endsAt.toInstant(CampusZone)),
+                color = colors.primary,
+            )
             else -> Countdown(
                 format = R.string.widget_next_countdown,
-                until = entry.startsAt,
+                until = moment.elapsedRealtimeAt(entry.startsAt.toInstant(CampusZone)),
                 color = colors.content.withAlpha(LabelAlpha),
             )
         }
@@ -99,17 +101,16 @@ private fun NextClassTimeCard(day: AgendaDay, isTomorrow: Boolean) {
 }
 
 /**
- * 一行倒计时，[format] 里的 %s 换成距 [until] 还有多久，由桌面自己走秒，不用应用每秒推送。
- * 计时器以开机以来的时间为准，所以把此刻到 [until] 的间隔换算过去；改了时钟或重启后，
- * [ClassWidgetRefreshReceiver] 会重画一次。
+ * 一行倒计时，[format] 里的 %s 换成离 [until] 还有多久，由桌面自己走秒，不用应用每秒推送。
+ * 系统计时器按开机时长走，所以 [until] 也用开机时长表示。改了时钟或重启后，
+ * [ClassWidgetRefreshReceiver] 会按新的时刻重画一次。
+ * HyperOS 4 的 Rust + Flutter 桌面不按开机时长走这种计时器，显示的时间会多出约开机时长，应用这边补不了。
  */
 @Composable
-private fun Countdown(@StringRes format: Int, until: LocalDateTime, color: DayNightColor) {
+private fun Countdown(@StringRes format: Int, until: Duration, color: DayNightColor) {
     val context = LocalContext.current
-    val remaining = until.toInstant(CampusZone) - Clock.System.now()
     val views = RemoteViews(context.packageName, R.layout.widget_countdown).apply {
-        val base = SystemClock.elapsedRealtime() + remaining.inWholeMilliseconds
-        setChronometer(R.id.widget_countdown, base, context.getString(format), true)
+        setChronometer(R.id.widget_countdown, until.inWholeMilliseconds, context.getString(format), true)
         setChronometerCountDown(R.id.widget_countdown, true)
         setTextColor(R.id.widget_countdown, color, context)
     }

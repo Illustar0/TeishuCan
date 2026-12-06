@@ -1,11 +1,14 @@
 import ComposeApp
 import SwiftUI
+import WidgetKit
 
 @main
 struct iOSApp: App {
     init() {
-        // 在首个场景创建前完成共享层的单次启动初始化。
-        MainViewControllerKt.startApplication()
+        // 在首个场景创建前完成共享层的单次启动初始化，并注入 WidgetKit 刷新回调。
+        MainViewControllerKt.startApplication {
+            WidgetCenter.shared.reloadAllTimelines()
+        }
     }
 
     var body: some Scene {

@@ -3,6 +3,7 @@ package com.illustar0.teishucan.di
 import com.illustar0.teishucan.platform.UpdateDelivery
 import com.illustar0.teishucan.reminder.ClassReminderNotificationDelegate
 import com.illustar0.teishucan.resources.Res
+import com.illustar0.teishucan.widget.IosClassWidgets
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
@@ -16,6 +17,7 @@ private const val HttpIdleTimeoutSeconds = 30.0
 @DependencyGraph(AppScope::class)
 interface IosAppGraph : SharedAppGraph {
     val notificationDelegate: ClassReminderNotificationDelegate
+    val classWidgets: IosClassWidgets
 
     @Provides
     @SingleIn(AppScope::class)

@@ -33,6 +33,8 @@ import com.illustar0.teishucan.ui.StartupState
 import com.illustar0.teishucan.ui.TeishuCanApp
 import com.illustar0.teishucan.ui.component.SafariUriHandler
 import com.illustar0.teishucan.ui.theme.TeishuCanTheme
+import com.illustar0.teishucan.ui.theme.rememberDayNightColors
+import com.illustar0.teishucan.widget.widgetPaletteOf
 import dev.zacsweers.metro.createGraph
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
 import kotlinx.coroutines.flow.Flow
@@ -49,7 +51,7 @@ private lateinit var appGraph: IosAppGraph
 private val requestedDestination = MutableStateFlow<StartDestination?>(null)
 
 /** 由宿主在 `App.init` 中调用一次，赶在首个界面与冷启动通知回调到来前完成日志、依赖图与后台任务初始化。 */
-fun startApplication() {
+fun startApplication(reloadWidgets: () -> Unit = {}) {
     check(!::appGraph.isInitialized) { "startApplication() must be called only once" }
     val fileLogWriter = FileLogWriter()
     // 赶在构建依赖图之前挂载：单例一构造就可能在后台记日志，比如恢复保存的会话。
@@ -57,8 +59,10 @@ fun startApplication() {
     if (configureFirebaseIfAvailable()) installCrashReporting()
     val graph = createGraph<IosAppGraph>()
     appGraph = graph
+    val isForeground = foregroundStates()
     graph.notificationDelegate.install()
-    graph.bootstrap.start(fileLogWriter, foregroundStates())
+    graph.bootstrap.start(fileLogWriter, isForeground)
+    graph.classWidgets.syncOnChanges(isForeground, reloadWidgets)
 }
 
 /** 宿主收到 `teishucan://` 跳转链接时调用，切到对应的主分页。 */
@@ -111,6 +115,14 @@ private fun IosApp(graph: IosAppGraph) {
     val useInAppBrowser = ready.appPreferences.externalLinkMode == ExternalLinkMode.InAppCustomTabs
     val uriHandler = remember(defaultUriHandler, useInAppBrowser) {
         SafariUriHandler(defaultUriHandler, useInAppBrowser = useInAppBrowser)
+    }
+
+    val (widgetLightColors, widgetDarkColors) = ready.themeSettings.rememberDayNightColors()
+    val widgetPalette = remember(widgetLightColors, widgetDarkColors) {
+        widgetPaletteOf(widgetLightColors, widgetDarkColors)
+    }
+    LaunchedEffect(widgetPalette) {
+        graph.classWidgets.updatePalette(widgetPalette)
     }
 
     // 让状态栏文字、系统弹窗与应用内 Safari 跟随应用主题；跟随系统时恢复 `Unspecified`，

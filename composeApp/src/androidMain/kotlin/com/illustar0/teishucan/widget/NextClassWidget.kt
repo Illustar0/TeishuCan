@@ -118,6 +118,10 @@ private fun CourseName(name: String, isTomorrow: Boolean) {
     val colors = LocalWidgetColors.current
     val text = if (isTomorrow) {
         buildSpannedString {
+            // HyperOS 4 的 Rust + Flutter 桌面会丢掉从第一个字符开始的文字颜色。
+            // 先垫一个 U+2060（WORD JOINER），这样颜色就从第二个字符开始。
+            // 小米我操你妈
+            append('\u2060')
             color(colors.primary.resolve(context).toArgb()) { append(context.getString(R.string.widget_tomorrow)) }
             append(" ").append(name)
         }

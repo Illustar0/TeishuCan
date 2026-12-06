@@ -593,6 +593,23 @@
         }
       }
     },
+    "widget_no_classes_today_single_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No classes today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天没有课"
+          }
+        }
+      }
+    },
     "widget_no_classes_tomorrow" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -931,6 +948,23 @@
         }
       }
     },
+    "widget_tomorrow_first_class" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@ %3$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@ %3$@"
+          }
+        }
+      }
+    },
     "widget_tomorrow_weekday" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -944,6 +978,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "明天 · %@"
+          }
+        }
+      }
+    },
+    "widget_tomorrow_weekday_date" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tomorrow · %1$@ %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "明天 · %1$@ %2$@"
           }
         }
       }

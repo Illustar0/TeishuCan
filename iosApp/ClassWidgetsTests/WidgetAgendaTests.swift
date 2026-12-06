@@ -312,4 +312,41 @@ struct WidgetAgendaTests {
         }
         #expect(friday.hasFinishedAllLessons == true)
     }
+
+    @Test("全天课程放不下时，先留住还没上完的课，有空余再补上刚下课的课")
+    func lessonsFittingAllDay_keepsUnfinishedLessonsFirst() throws {
+        let crowdedLessons = [
+            makeLesson(title: "早读", startHour: 7, startMinute: 20, endHour: 7, endMinute: 50, startPeriod: 1, endPeriod: 1),
+            makeLesson(title: "高等数学", startHour: 8, startMinute: 0, endHour: 9, endMinute: 40, startPeriod: 1, endPeriod: 2),
+            makeLesson(title: "数据结构", startHour: 10, startMinute: 10, endHour: 11, endMinute: 50, startPeriod: 3, endPeriod: 4),
+            makeLesson(title: "大学物理B", startHour: 14, startMinute: 0, endHour: 15, endMinute: 40, startPeriod: 5, endPeriod: 6),
+            makeLesson(title: "编译原理", startHour: 16, startMinute: 0, endHour: 17, endMinute: 40, startPeriod: 7, endPeriod: 8),
+            makeLesson(title: "大学英语（三）", startHour: 19, startMinute: 0, endHour: 20, endMinute: 40, startPeriod: 9, endPeriod: 10),
+        ]
+        let snapshot = WidgetSnapshot(
+            version: WidgetSnapshotStore.supportedVersion,
+            isSignedOut: false,
+            languageTag: "zh-Hans",
+            colors: makeSampleSnapshot().colors,
+            days: [
+                WidgetDay(date: "2026-12-03", weekNumber: 13, dayParts: standardParts, lessons: crowdedLessons),
+                WidgetDay(date: "2026-12-04", weekNumber: 13, dayParts: standardParts, lessons: []),
+            ]
+        )
+
+        // 10:32 前两节已下课、后四节还没上完：最多放 5 行时，省掉最早的“早读”，留住“高等数学”和后面 4 节课。
+        guard case .known(let agenda) = ClassWidgetTimeline.state(
+            from: snapshot,
+            at: campusDate(2026, 12, 3, 10, 32)
+        ) else {
+            Issue.record("Expected known agenda")
+            return
+        }
+        let fittedFive = agenda.today.lessonsFittingAllDay(limit: 5).map(\.lesson.title)
+        #expect(fittedFive == ["高等数学", "数据结构", "大学物理B", "编译原理", "大学英语（三）"])
+
+        // 最多放 3 行时（少于还没上完的 4 节），从当前正在上的课起按时间取前 3 节。
+        let fittedThree = agenda.today.lessonsFittingAllDay(limit: 3).map(\.lesson.title)
+        #expect(fittedThree == ["数据结构", "大学物理B", "编译原理"])
+    }
 }

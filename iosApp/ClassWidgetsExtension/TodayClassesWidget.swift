@@ -1,10 +1,11 @@
 import SwiftUI
 import WidgetKit
 
-/// “今日课程”小组件：支持小号（2×2）与中号（4×2）两种尺寸。
+/// “今日课程”小组件：支持小号（2×2）、中号（4×2）和大号（4×4）三种尺寸。
 /// - 小号：顶部放日期与剩余节数，下面紧凑列出今天还没上完的课。
 /// - 中号：左栏展示星期、日期、周次与剩余节数，右栏按时间列出今天还没上完的课。
-/// 今天的课全部结束后自动切换到明天的课表。
+/// - 大号：顶部展示日期、周次、剩余节数与全天节次条，下面列出今天全天的课（已下课的变淡保留），底部附上明天第一节课。
+/// 今天的课全部结束后，三种尺寸都会切到明天的课表。
 struct TodayClassesWidget: Widget {
     static let kind = "TodayClassesWidget"
 
@@ -14,7 +15,7 @@ struct TodayClassesWidget: Widget {
         }
         .configurationDisplayName(Text("widget_today_classes"))
         .description(Text("widget_today_classes_description"))
-        .supportedFamilies([.systemSmall, .systemMedium])
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
 
@@ -58,6 +59,22 @@ private struct TodayClassesWidgetView: View {
                 )
                 notice
             }
+        case .systemLarge:
+            VStack(alignment: .leading, spacing: 0) {
+                TodayLargeHeader(
+                    date: date,
+                    weekNumber: nil,
+                    trailing: nil,
+                    isTrailingAccented: false,
+                    colors: colors,
+                    l10n: l10n
+                )
+                Rectangle()
+                    .fill(colors.divider)
+                    .frame(height: 0.5)
+                    .padding(.top, 10)
+                notice
+            }
         default:
             TodayCardLayout(date: date, weekNumber: nil, colors: colors, l10n: l10n, summary: { EmptyView() }) {
                 notice
@@ -74,6 +91,8 @@ private struct TodayClassesWidgetView: View {
         switch family {
         case .systemSmall:
             TodaySmallContent(schedule: schedule, colors: colors, l10n: l10n)
+        case .systemLarge:
+            TodayLargeContent(schedule: schedule, colors: colors, l10n: l10n)
         default:
             TodayMediumContent(schedule: schedule, colors: colors, l10n: l10n)
         }
@@ -288,11 +307,11 @@ private struct TodayMediumContent: View {
                         .lineLimit(2)
                 },
                 list: {
-                    TodayLessonList(day: today, caption: caption, colors: colors, l10n: l10n)
+                    TodayLessonList(lessons: today.unfinished, caption: caption, colors: colors, l10n: l10n)
                 }
             )
         case .switchedToTomorrow(let today, let tomorrow):
-            let todaySummaryKey = today.hasFinishedAllLessons ? "widget_today_done" : "widget_no_classes_today"
+            let summaryKey = today.hasFinishedAllLessons ? "widget_today_done" : "widget_no_classes_today"
             let caption = l10n.formatted("widget_tomorrow_weekday", l10n.shortWeekday(tomorrow.date))
             TodayCardLayout(
                 date: today.date,
@@ -300,13 +319,13 @@ private struct TodayMediumContent: View {
                 colors: colors,
                 l10n: l10n,
                 summary: {
-                    Text(l10n.string(todaySummaryKey))
+                    Text(l10n.string(summaryKey))
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(colors.label)
                         .lineLimit(2)
                 },
                 list: {
-                    TodayLessonList(day: tomorrow, caption: caption, colors: colors, l10n: l10n)
+                    TodayLessonList(lessons: tomorrow.unfinished, caption: caption, colors: colors, l10n: l10n)
                 }
             )
         case .allClear(let today):
@@ -324,11 +343,7 @@ private struct TodayMediumContent: View {
                         .lineLimit(2)
                 },
                 list: {
-                    CenteredNoticeView(
-                        message: notice.message,
-                        detail: notice.detail,
-                        colors: colors
-                    )
+                    CenteredNoticeView(message: notice.message, detail: notice.detail, colors: colors)
                 }
             )
         }
@@ -386,34 +401,289 @@ private struct TodayCardLayout<Summary: View, ListContent: View>: View {
     }
 }
 
-/// 按小组件实际可用高度自动挑选能完整放下的最多行数，避免末行被裁成半截。
-private struct TodayLessonList: View {
-    let day: EvaluatedDay
-    let caption: String?
+// MARK: - 大号（4×4）：全天课表 + 节次条 + 明天第一节课
+
+private struct TodayLargeContent: View {
+    let schedule: TodaySchedule
     let colors: ResolvedWidgetColors
     let l10n: WidgetLocalization
 
-    private let rowSpacing: CGFloat = 7
+    var body: some View {
+        switch schedule {
+        case .remainingToday(let today, let tomorrow):
+            TodayLargeScaffold(
+                day: today,
+                stripTarget: today.focus,
+                trailing: l10n.classesLeft(today.unfinished.count),
+                isTrailingAccented: true,
+                colors: colors,
+                l10n: l10n
+            ) {
+                TodayLargeRemainingBody(today: today, tomorrow: tomorrow, colors: colors, l10n: l10n)
+            }
+        case .switchedToTomorrow(let today, let tomorrow):
+            let summaryKey = today.hasFinishedAllLessons
+                ? "widget_today_done_single_line"
+                : "widget_no_classes_today_single_line"
+            TodayLargeScaffold(
+                day: today,
+                stripTarget: nil,
+                trailing: l10n.string(summaryKey),
+                isTrailingAccented: false,
+                colors: colors,
+                l10n: l10n
+            ) {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(
+                            l10n.formatted(
+                                "widget_tomorrow_weekday_date",
+                                l10n.shortWeekday(tomorrow.date),
+                                l10n.monthDay(tomorrow.date)
+                            )
+                        )
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(colors.primary)
+                        .widgetAccentable()
+                        .lineLimit(1)
+
+                        Spacer(minLength: 4)
+
+                        Text(l10n.classesCount(tomorrow.unfinished.count))
+                            .font(.system(size: 10.5, weight: .medium))
+                            .monospacedDigit()
+                            .foregroundStyle(colors.caption)
+                            .lineLimit(1)
+                    }
+                    .padding(.bottom, 8)
+
+                    TodayLessonList(
+                        lessons: tomorrow.unfinished,
+                        caption: nil,
+                        maxRows: 6,
+                        rowSpacing: 8,
+                        colors: colors,
+                        l10n: l10n
+                    )
+                }
+            }
+        case .allClear(let today):
+            let summaryKey = today.hasFinishedAllLessons ? "widget_today_done_single_line" : "widget_no_classes"
+            let notice = emptyDayNotice(for: today, l10n: l10n)
+            TodayLargeScaffold(
+                day: today,
+                stripTarget: nil,
+                trailing: l10n.string(summaryKey),
+                isTrailingAccented: false,
+                colors: colors,
+                l10n: l10n
+            ) {
+                CenteredNoticeView(message: notice.message, detail: notice.detail, colors: colors)
+            }
+        }
+    }
+}
+
+private struct TodayLargeScaffold<Body: View>: View {
+    let day: EvaluatedDay
+    let stripTarget: EvaluatedLesson?
+    let trailing: String
+    let isTrailingAccented: Bool
+    let colors: ResolvedWidgetColors
+    let l10n: WidgetLocalization
+    @ViewBuilder let content: () -> Body
 
     var body: some View {
-        let total = day.unfinished.count
+        VStack(alignment: .leading, spacing: 0) {
+            TodayLargeHeader(
+                date: day.date,
+                weekNumber: day.weekNumber,
+                trailing: trailing,
+                isTrailingAccented: isTrailingAccented,
+                colors: colors,
+                l10n: l10n
+            )
+
+            PeriodStripView(day: day, target: stripTarget, colors: colors)
+                .padding(.top, 9)
+                .padding(.bottom, 10)
+
+            Rectangle()
+                .fill(colors.divider)
+                .frame(height: 0.5)
+
+            content()
+                .padding(.top, 10)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+    }
+}
+
+private struct TodayLargeHeader: View {
+    let date: Date
+    let weekNumber: Int?
+    let trailing: String?
+    let isTrailingAccented: Bool
+    let colors: ResolvedWidgetColors
+    let l10n: WidgetLocalization
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 7) {
+                Text(l10n.monthDay(date))
+                    .font(.system(size: 22, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(colors.content)
+                    .lineLimit(1)
+
+                Text(l10n.weekdayAndWeek(date: date, weekNumber: weekNumber))
+                    .font(.system(size: 12, weight: .medium))
+                    .monospacedDigit()
+                    .foregroundStyle(colors.label)
+                    .lineLimit(1)
+            }
+
+            Spacer(minLength: 4)
+
+            if let trailing {
+                if isTrailingAccented {
+                    Text(trailing)
+                        .font(.system(size: 12, weight: .semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(colors.primary)
+                        .widgetAccentable()
+                        .lineLimit(1)
+                } else {
+                    Text(trailing)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(colors.label)
+                        .lineLimit(1)
+                }
+            }
+        }
+    }
+}
+
+private struct TodayLargeRemainingBody: View {
+    let today: EvaluatedDay
+    let tomorrow: EvaluatedDay
+    let colors: ResolvedWidgetColors
+    let l10n: WidgetLocalization
+
+    private let rowSpacing: CGFloat = 8
+
+    var body: some View {
+        let focus = today.focus
         ViewThatFits(in: .vertical) {
-            if total >= 4 {
-                listContent(limit: 4)
+            if let firstTomorrow = tomorrow.unfinished.first, today.lessons.count <= 5 {
+                VStack(alignment: .leading, spacing: 0) {
+                    allDayRows(today.lessons, focus: focus)
+                    Spacer(minLength: 8)
+                    TomorrowFirstLessonFooter(
+                        tomorrow: tomorrow,
+                        firstLesson: firstTomorrow.lesson,
+                        colors: colors,
+                        l10n: l10n
+                    )
+                }
             }
-            if total >= 3 {
-                listContent(limit: 3)
+
+            allDayRows(today.lessons, focus: focus)
+
+            if today.lessons.count > 5 {
+                allDayRows(today.lessonsFittingAllDay(limit: 5), focus: focus)
             }
-            if total >= 2 {
-                listContent(limit: 2)
+            if today.lessons.count > 4 {
+                allDayRows(today.lessonsFittingAllDay(limit: 4), focus: focus)
             }
+            if today.lessons.count > 3 {
+                allDayRows(today.lessonsFittingAllDay(limit: 3), focus: focus)
+            }
+            if today.lessons.count > 2 {
+                allDayRows(today.lessonsFittingAllDay(limit: 2), focus: focus)
+            }
+            allDayRows(today.lessonsFittingAllDay(limit: 1), focus: focus)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private func allDayRows(_ items: [EvaluatedLesson], focus: EvaluatedLesson?) -> some View {
+        VStack(alignment: .leading, spacing: rowSpacing) {
+            ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                TodayLessonRow(
+                    item: item,
+                    isFocus: item == focus,
+                    colors: colors,
+                    l10n: l10n
+                )
+            }
+        }
+    }
+}
+
+private struct TomorrowFirstLessonFooter: View {
+    let tomorrow: EvaluatedDay
+    let firstLesson: WidgetLesson
+    let colors: ResolvedWidgetColors
+    let l10n: WidgetLocalization
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Rectangle()
+                .fill(colors.divider)
+                .frame(height: 0.5)
+
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(l10n.formatted("widget_tomorrow_weekday", l10n.shortWeekday(tomorrow.date)))
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(colors.label)
+                    .lineLimit(1)
+                    .fixedSize()
+
+                Spacer(minLength: 4)
+
+                Text(
+                    l10n.tomorrowFirstLessonSummary(
+                        count: tomorrow.unfinished.count,
+                        lesson: firstLesson
+                    )
+                )
+                .font(.system(size: 11.5, weight: .medium))
+                .monospacedDigit()
+                .foregroundStyle(colors.meta)
+                .lineLimit(1)
+            }
+        }
+    }
+}
+
+// MARK: - 中号与大号共用的课程行与自适应列表
+
+/// 按小组件实际可用高度自动挑选能完整放下的最多行数，避免末行被裁成半截。
+private struct TodayLessonList: View {
+    let lessons: [EvaluatedLesson]
+    let caption: String?
+    var maxRows: Int = 4
+    var rowSpacing: CGFloat = 7
+    let colors: ResolvedWidgetColors
+    let l10n: WidgetLocalization
+
+    var body: some View {
+        let upper = min(maxRows, lessons.count)
+        ViewThatFits(in: .vertical) {
+            if upper >= 6 { listContent(limit: 6) }
+            if upper >= 5 { listContent(limit: 5) }
+            if upper >= 4 { listContent(limit: 4) }
+            if upper >= 3 { listContent(limit: 3) }
+            if upper >= 2 { listContent(limit: 2) }
             listContent(limit: 1)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     private func listContent(limit: Int) -> some View {
-        let visibleLessons = Array(day.unfinished.prefix(limit))
+        let visibleLessons = Array(lessons.prefix(limit))
         return VStack(alignment: .leading, spacing: 0) {
             if let caption {
                 Text(caption)
@@ -443,11 +713,13 @@ private struct TodayLessonRow: View {
     let colors: ResolvedWidgetColors
     let l10n: WidgetLocalization
 
+    private var isFinished: Bool {
+        item.progress == .finished
+    }
+
     var body: some View {
         HStack(spacing: 8) {
-            RoundedRectangle(cornerRadius: 1.5, style: .continuous)
-                .fill(colors.periodColor(for: isFocus ? .focus : .later))
-                .widgetAccentable()
+            barView
                 .frame(width: 3, height: 32)
 
             VStack(alignment: .leading, spacing: 1) {
@@ -496,6 +768,19 @@ private struct TodayLessonRow: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .opacity(isFinished ? 0.45 : 1)
+    }
+
+    @ViewBuilder
+    private var barView: some View {
+        let mark: PeriodMark = isFinished ? .finished : (isFocus ? .focus : .later)
+        let shape = RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+            .fill(colors.periodColor(for: mark))
+        if isFinished {
+            shape
+        } else {
+            shape.widgetAccentable()
         }
     }
 }

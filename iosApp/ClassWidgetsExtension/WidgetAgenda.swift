@@ -84,6 +84,18 @@ struct EvaluatedDay: Equatable, Sendable {
         lessons.first { $0.progress == .upcoming }
     }
 
+    /// 课程太多、小组件放不下整天时，先留住还没上完的课，还有空行再补上刚下课的几节。
+    func lessonsFittingAllDay(limit: Int) -> [EvaluatedLesson] {
+        guard limit > 0 else { return [] }
+        guard lessons.count > limit else { return lessons }
+        let pending = unfinished
+        if pending.count >= limit {
+            return Array(pending.prefix(limit))
+        }
+        let finished = lessons.filter { $0.progress == .finished }
+        return Array(finished.suffix(limit - pending.count)) + pending
+    }
+
     /// 第 `period` 节在节次条上的状态，突出显示 `target`。几门课占同一节时优先看 `target` 和未结束的课。
     func mark(of period: Int, target: EvaluatedLesson?) -> PeriodMark {
         if let target, target.lesson.contains(period: period) {
@@ -114,7 +126,7 @@ struct FocusedLesson: Equatable, Sendable {
 
 /// “今日课程”小组件当前要展示的内容：先看今天还没上完的课，上完后切到明天，今明都没课则显示空闲提示。
 enum TodaySchedule: Equatable, Sendable {
-    /// 今天还有课没上完；同时附上明天的课。
+    /// 今天还有课没上完；同时附上明天的课，供大号在底部展示明天第一节课。
     case remainingToday(today: EvaluatedDay, tomorrow: EvaluatedDay)
     /// 今天的课已经上完（或今天本来没课），列表改列明天的课。
     case switchedToTomorrow(today: EvaluatedDay, tomorrow: EvaluatedDay)

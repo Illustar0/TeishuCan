@@ -140,6 +140,21 @@ struct WidgetLocalization {
         formatted("widget_classes_count", Int64(count))
     }
 
+    func weekdayAndWeek(date: Date, weekNumber: Int?) -> String {
+        let weekday = shortWeekday(date)
+        guard let weekNumber else { return weekday }
+        return "\(weekday) · \(formatted("widget_week_number", Int64(weekNumber)))"
+    }
+
+    func tomorrowFirstLessonSummary(count: Int, lesson: WidgetLesson) -> String {
+        formatted(
+            "widget_tomorrow_first_class",
+            classesCount(count),
+            clockTime(lesson.startsAt),
+            lesson.title
+        )
+    }
+
     func clockTime(_ date: Date) -> String {
         timeFormatter.string(from: date)
     }

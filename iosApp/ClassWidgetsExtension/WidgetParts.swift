@@ -60,6 +60,7 @@ enum WidgetPreviewData {
         let moment = previewDate.addingTimeInterval(13 * 3600 + 42 * 60)
 
         func makeLesson(
+            on baseDate: Date = previewDate,
             startHour: Int,
             startMinute: Int,
             endHour: Int,
@@ -69,8 +70,8 @@ enum WidgetPreviewData {
             titleKey: String,
             roomKey: String
         ) -> WidgetLesson {
-            let start = previewDate.addingTimeInterval(TimeInterval(startHour * 3600 + startMinute * 60))
-            let end = previewDate.addingTimeInterval(TimeInterval(endHour * 3600 + endMinute * 60))
+            let start = baseDate.addingTimeInterval(TimeInterval(startHour * 3600 + startMinute * 60))
+            let end = baseDate.addingTimeInterval(TimeInterval(endHour * 3600 + endMinute * 60))
             return WidgetLesson(
                 title: l10n.string(titleKey),
                 location: l10n.string(roomKey),
@@ -114,6 +115,22 @@ enum WidgetPreviewData {
                 roomKey: "widget_preview_room_probability"
             ),
         ]
+        let nextLessons = [
+            makeLesson(
+                on: nextDate,
+                startHour: 8, startMinute: 0, endHour: 9, endMinute: 40,
+                startPeriod: 1, endPeriod: 2,
+                titleKey: "widget_preview_course_calculus",
+                roomKey: "widget_preview_room_calculus"
+            ),
+            makeLesson(
+                on: nextDate,
+                startHour: 10, startMinute: 10, endHour: 11, endMinute: 50,
+                startPeriod: 3, endPeriod: 4,
+                titleKey: "widget_preview_course_physics",
+                roomKey: "widget_preview_room_physics"
+            ),
+        ]
         let snapshot = WidgetSnapshot(
             version: WidgetSnapshotStore.supportedVersion,
             isSignedOut: false,
@@ -125,7 +142,7 @@ enum WidgetPreviewData {
                     date: CampusClock.isoDateString(for: nextDate),
                     weekNumber: 8,
                     dayParts: standardParts,
-                    lessons: []
+                    lessons: nextLessons
                 ),
             ]
         )

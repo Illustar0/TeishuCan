@@ -63,6 +63,7 @@ import com.illustar0.teishucan.resources.home_remaining_electricity
 import com.illustar0.teishucan.resources.home_support_summary
 import com.illustar0.teishucan.resources.home_support_title
 import com.illustar0.teishucan.resources.home_support_url
+import com.illustar0.teishucan.resources.ic_lucide_calendar_days
 import com.illustar0.teishucan.ui.component.PeriodStrip
 import com.illustar0.teishucan.ui.component.PeriodStripDefaults
 import com.illustar0.teishucan.ui.component.RefreshContainer
@@ -76,6 +77,7 @@ import com.illustar0.teishucan.ui.theme.blurSource
 import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
 import com.illustar0.zzu.Decimal
 import kotlinx.datetime.LocalTime
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -91,7 +93,6 @@ import top.yukonga.miuix.kmp.icon.symbol.ContactsBook
 import top.yukonga.miuix.kmp.icon.symbol.ContactsCircle
 import top.yukonga.miuix.kmp.icon.symbol.Favorites
 import top.yukonga.miuix.kmp.icon.symbol.Info
-import top.yukonga.miuix.kmp.icon.symbol.Months
 import top.yukonga.miuix.kmp.icon.symbol.Next
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.symbol.SymbolWeights
@@ -112,6 +113,9 @@ private val LeadIconTextGap = 8.dp
 
 /** Miuix 符号图标在 24 dp 画布左右各留 3 dp 空白，图形不会画进这一段。 */
 private const val MiuixSymbolGlyphInset = 3f / 24f
+
+/** lucide calendar-days 的方框连同描边在 24 dp 画布左右各留 2 dp 空白。 */
+private const val CalendarDaysGlyphInset = 2f / 24f
 
 /**
  * 让文字和节次条避开图标图形留在卡片内的部分，再留出 [LeadIconTextGap]。
@@ -322,7 +326,7 @@ private fun LoginPromptCard(onClick: () -> Unit) {
 
 @Composable
 private fun NextClassCard(upcomingClass: UpcomingClass) {
-    LeadCard(icon = rememberSymbolPainter(MiuixIcons.Symbol.Months), iconGlyphInset = MiuixSymbolGlyphInset) {
+    LeadCard(icon = painterResource(Res.drawable.ic_lucide_calendar_days), iconGlyphInset = CalendarDaysGlyphInset) {
         when (upcomingClass) {
             UpcomingClass.NotFetched -> NoNextClass(stringResource(Res.string.home_not_fetched))
             UpcomingClass.None -> NoNextClass(stringResource(Res.string.home_next_class_none))

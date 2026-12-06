@@ -328,6 +328,7 @@ private struct TodayMediumContent: View {
                     TodayLessonList(
                         lessons: tomorrow.unfinished,
                         caption: caption,
+                        isCaptionAccented: true,
                         trailingCaption: l10n.classesCount(tomorrow.unfinished.count),
                         colors: colors,
                         l10n: l10n
@@ -670,6 +671,7 @@ private struct TomorrowFirstLessonFooter: View {
 private struct TodayLessonList: View {
     let lessons: [EvaluatedLesson]
     let caption: String?
+    var isCaptionAccented: Bool = false
     var trailingCaption: String? = nil
     var maxRows: Int = 4
     var rowSpacing: CGFloat = 7
@@ -695,9 +697,7 @@ private struct TodayLessonList: View {
             if caption != nil || trailingCaption != nil {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     if let caption {
-                        Text(caption)
-                            .font(.system(size: 10.5, weight: .medium))
-                            .foregroundStyle(colors.caption)
+                        captionLabel(caption)
                             .lineLimit(1)
                     }
                     Spacer(minLength: 4)
@@ -722,6 +722,20 @@ private struct TodayLessonList: View {
                     )
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func captionLabel(_ text: String) -> some View {
+        if isCaptionAccented {
+            Text(text)
+                .font(.system(size: 10.5, weight: .semibold))
+                .foregroundStyle(colors.primary)
+                .widgetAccentable()
+        } else {
+            Text(text)
+                .font(.system(size: 10.5, weight: .medium))
+                .foregroundStyle(colors.caption)
         }
     }
 }

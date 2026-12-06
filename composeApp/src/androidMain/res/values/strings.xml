@@ -15,4 +15,11 @@
     <string name="widget_not_fetched">Not loaded</string>
     <string name="widget_signed_out_title">Sign in to view campus data</string>
     <string name="widget_signed_out_summary">Tap to sign in with ZZU CAS</string>
+    <string name="widget_next_class_time">Next Class · Time</string>
+    <string name="widget_next_countdown">Next · in %s</string>
+    <string name="widget_in_class_countdown">In class · %s left</string>
+    <string name="widget_class_ends">ends</string>
+    <string name="widget_period">Period %1$s</string>
+    <string name="widget_period_range">Periods %1$s–%2$s</string>
+    <string name="widget_location_periods">%1$s · %2$s</string>
 </resources>

@@ -41,7 +41,9 @@ import com.illustar0.teishucan.ui.component.LocalizedFormatter
 /** 小组件内容四周的留白。 */
 internal val WidgetPadding = 14.dp
 
-private const val LabelAlpha = 0.6f
+/** 小标签和地点图标这类次要内容的不透明度。 */
+internal const val LabelAlpha = 0.6f
+
 private const val MetaAlpha = 0.8f
 
 private const val FreePeriodAlpha = 0.08f
@@ -88,7 +90,7 @@ internal fun labelTextStyle(): TextStyle = widgetTextStyle(12.sp, alpha = LabelA
 @Composable
 internal fun metaTextStyle(fontSize: TextUnit = 13.sp): TextStyle = widgetTextStyle(fontSize, alpha = MetaAlpha)
 
-/** 一段原生的 RemoteViews [views]，横向占满，用来放 Glance 画不出来的东西，比如分段着色的文字。 */
+/** 一段原生的 RemoteViews [views]，横向占满，用来放 Glance 画不出来的东西，比如分段着色的文字、走秒的计时器。 */
 @Composable
 internal fun RemoteViewsSlot(views: RemoteViews, modifier: GlanceModifier = GlanceModifier) {
     Column(modifier) {

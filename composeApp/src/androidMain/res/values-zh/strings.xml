@@ -15,4 +15,11 @@
     <string name="widget_not_fetched">未获取</string>
     <string name="widget_signed_out_title">未登录，无法获取数据</string>
     <string name="widget_signed_out_summary">点击以登录郑州大学统一身份认证</string>
+    <string name="widget_next_class_time">下一节课 · 时间</string>
+    <string name="widget_next_countdown">下一节 · 还有 %s</string>
+    <string name="widget_in_class_countdown">上课中 · 还剩 %s</string>
+    <string name="widget_class_ends">下课</string>
+    <string name="widget_period">第 %1$s 节</string>
+    <string name="widget_period_range">第 %1$s–%2$s 节</string>
+    <string name="widget_location_periods">%1$s · %2$s</string>
 </resources>

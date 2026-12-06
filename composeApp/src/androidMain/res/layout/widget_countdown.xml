@@ -2,11 +2,15 @@
 <!--
   “下一节课 · 时间”小组件顶上那行倒计时。桌面自己让计时器走秒，不用应用每秒推送；
   数字用等宽字形，走秒时整行不会左右晃。字体和字重照 Glance 的 Medium 文字设置。
+  小组件窄、倒计时又带着小时的时候整行放不下，字号会自动缩小，最小 10sp，再放不下才省略末尾。
 -->
 <Chronometer xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_countdown"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:autoSizeMaxTextSize="12sp"
+    android:autoSizeMinTextSize="10sp"
+    android:autoSizeTextType="uniform"
     android:ellipsize="end"
     android:fontFeatureSettings="tnum"
     android:maxLines="1"

@@ -3,7 +3,6 @@ package com.illustar0.teishucan.platform
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -12,6 +11,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import com.illustar0.teishucan.resources.Res
 import com.illustar0.teishucan.resources.app_name
 import com.illustar0.teishucan.ui.settings.AppLanguage
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import org.jetbrains.compose.resources.stringResource
 import platform.Foundation.NSBundle
 import platform.Foundation.NSUserDefaults
@@ -24,13 +26,15 @@ private const val AppleLanguagesKey = "AppleLanguages"
 /** 主屏幕图标的圆角比例，近似 iOS 的连续圆角遮罩。 */
 private const val AppIconCornerPercent = 22
 
+private val mutableSelectedAppLanguage = MutableStateFlow(readSelectedAppLanguage())
+
 /**
- * 应用内选择的界面语言。
+ * 应用内选定的界面语言。
  *
  * Compose 在 iOS 上从 `NSLocale.preferredLanguages` 读当前语言，改写 [AppleLanguagesKey] 后它立即跟着变；
- * 宿主界面以此为 key 整体重建，让已经组合过的文字和日期格式也换成新语言。
+ * 宿主界面与后台任务共同订阅它，切换语言后已组合的界面和后台输出随之更新。
  */
-internal val selectedAppLanguage = mutableStateOf(readSelectedAppLanguage())
+internal val selectedAppLanguage: StateFlow<AppLanguage> = mutableSelectedAppLanguage.asStateFlow()
 
 /** 只看本应用自己的偏好域：全局域里的 AppleLanguages 是系统语言列表，不代表用户为本应用选过语言。 */
 private fun readSelectedAppLanguage(): AppLanguage {
@@ -49,7 +53,7 @@ internal actual fun applyPlatformAppLanguage(language: AppLanguage) {
     } else {
         defaults.setObject(listOf(language.languageTag), AppleLanguagesKey)
     }
-    selectedAppLanguage.value = language
+    mutableSelectedAppLanguage.value = language
 }
 
 @Composable

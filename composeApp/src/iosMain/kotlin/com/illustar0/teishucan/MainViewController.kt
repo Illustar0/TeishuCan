@@ -103,6 +103,7 @@ private fun IosApp(graph: IosAppGraph) {
     val ready = state as? StartupState.Ready ?: return
     val account by viewModel.account.collectAsStateWithLifecycle()
     val pendingDestination by requestedDestination.collectAsStateWithLifecycle()
+    val appLanguage by selectedAppLanguage.collectAsStateWithLifecycle()
     val themeMode = ready.themeSettings.mode
     val isDark = themeMode.isDark(isSystemInDarkTheme())
     val hostViewController = LocalUIViewController.current
@@ -120,7 +121,7 @@ private fun IosApp(graph: IosAppGraph) {
     }
 
     // 切换界面语言后整体重建，已组合的文字与日期格式随之换成新语言。
-    key(selectedAppLanguage.value) {
+    key(appLanguage) {
         TeishuCanTheme(settings = ready.themeSettings, isDark = isDark) {
             ToastHost {
                 CompositionLocalProvider(

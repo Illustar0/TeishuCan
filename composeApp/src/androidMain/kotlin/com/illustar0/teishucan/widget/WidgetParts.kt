@@ -1,5 +1,6 @@
 package com.illustar0.teishucan.widget
 
+import android.widget.RemoteViews
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
@@ -13,6 +14,7 @@ import androidx.glance.ColorFilter
 import androidx.glance.GlanceModifier
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
+import androidx.glance.appwidget.AndroidRemoteViews
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -20,6 +22,7 @@ import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
@@ -84,6 +87,18 @@ internal fun labelTextStyle(): TextStyle = widgetTextStyle(12.sp, alpha = LabelA
 /** 时间、地点这类说明文字。 */
 @Composable
 internal fun metaTextStyle(fontSize: TextUnit = 13.sp): TextStyle = widgetTextStyle(fontSize, alpha = MetaAlpha)
+
+/** 一段原生的 RemoteViews [views]，横向占满，用来放 Glance 画不出来的东西，比如分段着色的文字。 */
+@Composable
+internal fun RemoteViewsSlot(views: RemoteViews, modifier: GlanceModifier = GlanceModifier) {
+    Column(modifier) {
+        AndroidRemoteViews(remoteViews = views, modifier = GlanceModifier.fillMaxWidth())
+        // HyperOS 4 的 Rust + Flutter 桌面会把紧跟在 AndroidRemoteViews 后面那个元素的文字、字号、背景等设置
+        // 错套到上面那段 View 上。垫一个什么都不设置的空 Box，套过来的也是空的。
+        // 小米我操你妈
+        Box {}
+    }
+}
 
 /** 没登录时的提示，措辞和应用首页一样。 */
 @Composable

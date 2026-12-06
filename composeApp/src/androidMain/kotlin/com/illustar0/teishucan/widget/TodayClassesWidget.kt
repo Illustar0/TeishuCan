@@ -3,15 +3,15 @@ package com.illustar0.teishucan.widget
 import androidx.annotation.PluralsRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.glance.ColorFilter
 import androidx.glance.GlanceModifier
-import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.SizeMode
+import androidx.glance.appwidget.cornerRadius
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -21,6 +21,7 @@ import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.width
 import androidx.glance.text.Text
@@ -58,13 +59,13 @@ private const val EndTimeAlpha = 0.5f
 private const val TagAlpha = 0.14f
 
 /**
- * 估算的每节课的高度：课程名 14sp 和地点 12sp 各一行，按 1.3 倍行高约 34dp（字体没有放大时）。
+ * 每节课一行的高度（字体没有放大时）：课程名 14sp 和地点 12sp 各一行，按 1.3 倍行高约 34dp，再留一点余量。
  * 列表据此只画放得下的几节，免得最后一节只露出半截。
  */
-private val EstimatedLessonHeight = 34.dp
+private val LessonHeight = 36.dp
 
 /** 估算的列表顶上那行 10.5sp 小字的高度。 */
-private val EstimatedCaptionHeight = 13.dp
+private val EstimatedCaptionHeight = 14.dp
 
 /** Glance 的一列最多只能放 10 个元素。 */
 private const val MaxLessonRows = 10
@@ -229,9 +230,13 @@ private fun lessonRowsThatFit(hasCaption: Boolean): Int {
     val fontScale = LocalContext.current.resources.configuration.fontScale
     val captionHeight = if (hasCaption) EstimatedCaptionHeight * fontScale + CaptionGap else 0.dp
     val available = LocalSize.current.height - WidgetPadding * 2 - captionHeight
-    val rows = (available + LessonGap) / (EstimatedLessonHeight * fontScale + LessonGap)
+    val rows = (available + LessonGap) / (lessonHeight() + LessonGap)
     return rows.toInt().coerceIn(1, MaxLessonRows)
 }
+
+/** 每节课一行的高度，随系统的字体大小缩放。 */
+@Composable
+private fun lessonHeight(): Dp = LessonHeight * LocalContext.current.resources.configuration.fontScale
 
 /** 一节课：左边一道竖条，接着是上下课时刻，然后是课程名和地点；正在上的课在名字后面标上“上课中”。 */
 @Composable
@@ -244,11 +249,12 @@ private fun LessonRow(
     val colors = LocalWidgetColors.current
     val entry = lesson.entry
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        // 竖条和节次条上同一节课的颜色一致。
+        // 竖条和节次条上同一节课的颜色一致。高度直接定死，不用 fillMaxHeight：这一行的高度随内容，
+        // HyperOS 4 的 Rust + Flutter 桌面却会让占满高度的竖条把这一行撑到外面整个列表那么高。
         TintedShape(
             shape = R.drawable.widget_pill,
             color = colors.periodColor(if (isFocus) PeriodMark.Focus else PeriodMark.Later),
-            modifier = GlanceModifier.width(LessonBarWidth).fillMaxHeight(),
+            modifier = GlanceModifier.width(LessonBarWidth).height(lessonHeight()),
         )
         Spacer(GlanceModifier.width(LessonGap))
         Column(modifier = GlanceModifier.width(LessonTimeWidth)) {
@@ -284,12 +290,14 @@ private fun LessonRow(
 @Composable
 private fun InClassTag() {
     val primary = LocalWidgetColors.current.primary
-    val tagColor = ColorFilter.tint(primary.withAlpha(TagAlpha).provider)
     // 间隔放在外层的留白里：背景会连留白一起涂满，不能直接加在标签上。
     Box(modifier = GlanceModifier.padding(start = 6.dp)) {
+        // 用纯色底加圆角，不用着色的圆角图形。Glance 会把图形背景拆成一张占满标签的图片垫在底下，
+        // HyperOS 4 的桌面又会把这种大小随内容、里面却占满的元素撑开。代价是 Android 12 以前没有圆角。
         Box(
             modifier = GlanceModifier
-                .background(ImageProvider(R.drawable.widget_tag), colorFilter = tagColor)
+                .background(primary.withAlpha(TagAlpha).provider)
+                .cornerRadius(6.dp)
                 .padding(horizontal = 6.dp, vertical = 1.dp),
         ) {
             Text(

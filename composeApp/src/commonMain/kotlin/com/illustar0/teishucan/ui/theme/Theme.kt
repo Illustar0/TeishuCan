@@ -13,6 +13,7 @@ import com.illustar0.teishucan.domain.ThemeSettings
 import com.illustar0.teishucan.platform.PlatformCapabilities
 import com.illustar0.teishucan.platform.platformWallpaperSeedColor
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
+import top.yukonga.miuix.kmp.theme.Colors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeColorSpec
 import top.yukonga.miuix.kmp.theme.ThemeController
@@ -49,7 +50,7 @@ private fun ColorSpec.toMiuix(): ThemeColorSpec = when (this) {
 
 /**
  * 按这些主题设置配出的 Miuix 主题，[isDark] 只在跟随系统时决定深浅。
- * [wallpaperColor] 是系统壁纸的主色，设备不支持壁纸取色时为 null。
+ * [wallpaperColor] 是系统壁纸的主色，设备不支持壁纸取色时为 `null`。
  */
 internal fun ThemeSettings.themeController(wallpaperColor: Color?, isDark: Boolean): ThemeController {
     // keyColor 为 null 时 Miuix 会忽略 paletteStyle 和 colorSpec，因此开启壁纸取色时也显式传入壁纸主色。
@@ -61,6 +62,17 @@ internal fun ThemeSettings.themeController(wallpaperColor: Color?, isDark: Boole
         paletteStyle = paletteStyle.toMiuix(),
         isDark = isDark,
     )
+}
+
+/**
+ * 按当前主题设置同时配出浅色与深色两套颜色，供桌面小组件等需要一次备齐双模式颜色的场景使用。
+ * 应用固定为浅色或深色时，返回的两套颜色相同。
+ */
+@Composable
+internal fun ThemeSettings.rememberDayNightColors(wallpaperColor: Color? = null): Pair<Colors, Colors> {
+    val light = remember(this, wallpaperColor) { themeController(wallpaperColor, isDark = false) }
+    val dark = remember(this, wallpaperColor) { themeController(wallpaperColor, isDark = true) }
+    return light.currentColors() to dark.currentColors()
 }
 
 @Composable

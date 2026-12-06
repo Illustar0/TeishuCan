@@ -16,7 +16,7 @@ import androidx.glance.color.isNightMode
 import androidx.glance.unit.ColorProvider
 import com.illustar0.teishucan.domain.ThemeSettings
 import com.illustar0.teishucan.platform.PlatformCapabilities
-import com.illustar0.teishucan.ui.theme.themeController
+import com.illustar0.teishucan.ui.theme.rememberDayNightColors
 import top.yukonga.miuix.kmp.theme.Colors
 
 /**
@@ -62,10 +62,8 @@ internal fun WidgetTheme(theme: ThemeSettings, content: @Composable () -> Unit) 
     } else {
         null
     }
-    // 传入了深浅色和主色，Miuix 就不会去读 Glance 里没有的系统配置。
-    val light = remember(theme, wallpaperColor) { theme.themeController(wallpaperColor, isDark = false) }
-    val dark = remember(theme, wallpaperColor) { theme.themeController(wallpaperColor, isDark = true) }
-    val colors = WidgetColors(light.currentColors(), dark.currentColors())
+    val (light, dark) = theme.rememberDayNightColors(wallpaperColor)
+    val colors = remember(light, dark) { WidgetColors(light, dark) }
     CompositionLocalProvider(LocalWidgetColors provides colors, content = content)
 }
 

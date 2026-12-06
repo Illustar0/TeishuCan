@@ -26,7 +26,6 @@ import dev.zacsweers.metro.SingleIn
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -44,9 +43,6 @@ import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 
 private val log = Logger.withTag("TeishuCan.ClassWidget")
-
-/** 没有精确闹钟权限时，刷新最多推迟多久。Android 12 起系统不接受更短的时间窗。 */
-private val InexactRefreshWindow = 10.minutes
 
 /** 课程小组件要展示的内容，几种小组件共用这一份。[agenda] 是按 [moment] 这一刻算出来的。 */
 internal data class ClassWidgetContent(
@@ -136,11 +132,11 @@ class ClassWidgets(
         val operation = ClassWidgetRefreshReceiver.refreshIntent(context)
         val triggerAtMillis = at.toEpochMilliseconds()
         // 屏幕关着时没人看得到小组件，不必唤醒设备；设备醒来时，过了时刻的闹钟会马上送达。
+        // 允许在空闲时触发，不然开启省电模式后系统会把闹钟推迟一整年。
         if (AlarmManagerCompat.canScheduleExactAlarms(alarmManager)) {
-            AlarmManagerCompat.setExact(alarmManager, AlarmManager.RTC, triggerAtMillis, operation)
+            AlarmManagerCompat.setExactAndAllowWhileIdle(alarmManager, AlarmManager.RTC, triggerAtMillis, operation)
         } else {
-            val windowMillis = InexactRefreshWindow.inWholeMilliseconds
-            alarmManager.setWindow(AlarmManager.RTC, triggerAtMillis, windowMillis, operation)
+            AlarmManagerCompat.setAndAllowWhileIdle(alarmManager, AlarmManager.RTC, triggerAtMillis, operation)
         }
     }
 

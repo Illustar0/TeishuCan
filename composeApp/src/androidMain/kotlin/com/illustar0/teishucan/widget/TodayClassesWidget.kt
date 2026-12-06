@@ -132,7 +132,12 @@ private fun TodayClasses(agenda: ClassAgenda.Known) {
                 weekNumber = agenda.weekNumber,
                 summary = { Summary(todaySummary) },
             ) {
-                LessonList(shownDay, caption = tomorrowCaption, trailingCaption = tomorrowCount)
+                LessonList(
+                    day = shownDay,
+                    caption = tomorrowCaption,
+                    isCaptionHighlighted = true,
+                    trailingCaption = tomorrowCount,
+                )
             }
         }
     }
@@ -199,22 +204,32 @@ private fun Summary(text: String, isHighlighted: Boolean = false) {
 
 /**
  * [day] 还没上完的课，按开始时刻排列，放不下的不画。第一节是正在上或接下来要上的那节，竖条用主色。
- * [caption] 写在列表顶上。
+ * [caption] 写在列表顶上，切到明天时传 [isCaptionHighlighted] 用主色标出。
  */
 @Composable
-private fun LessonList(day: AgendaDay, caption: String?, trailingCaption: String? = null) {
+private fun LessonList(
+    day: AgendaDay,
+    caption: String?,
+    isCaptionHighlighted: Boolean = false,
+    trailingCaption: String? = null,
+) {
     val hasCaption = caption != null || trailingCaption != null
     val rowCount = lessonRowsThatFit(hasCaption = hasCaption)
     val time = rememberClassTimeFormatter()
     Column(modifier = GlanceModifier.fillMaxSize()) {
         if (hasCaption) {
+            val captionStyle = if (isCaptionHighlighted) {
+                widgetTextStyle(10.5.sp, isBold = true, color = LocalWidgetColors.current.primary)
+            } else {
+                widgetTextStyle(10.5.sp, alpha = CaptionAlpha)
+            }
             Row(
                 modifier = GlanceModifier.fillMaxWidth().padding(bottom = CaptionGap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 WidgetText(
                     text = caption.orEmpty(),
-                    style = widgetTextStyle(10.5.sp, alpha = CaptionAlpha),
+                    style = captionStyle,
                     maxLines = 1,
                     modifier = GlanceModifier.defaultWeight(),
                 )

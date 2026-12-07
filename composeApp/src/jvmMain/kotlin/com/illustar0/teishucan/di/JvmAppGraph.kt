@@ -12,21 +12,22 @@ import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
 import io.ktor.client.HttpClient
-import io.ktor.client.engine.java.Java
-import java.time.Duration
+import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.plugins.HttpTimeout
 
-private val HttpConnectTimeout: Duration = Duration.ofSeconds(15)
+private const val HttpConnectTimeoutMs = 15_000L
+private const val HttpSocketTimeoutMs = 30_000L
 
 /** 桌面端的依赖图。课前提醒、系统日历、系统密码管理器和诊断上报还没有桌面实现，一律不可用。 */
 @DependencyGraph(AppScope::class)
 interface JvmAppGraph : SharedAppGraph {
     @Provides
     @SingleIn(AppScope::class)
-    fun provideHttpClient(): HttpClient = HttpClient(Java) {
+    fun provideHttpClient(): HttpClient = HttpClient(OkHttp) {
         followRedirects = true
-        engine {
-            // Java 引擎不支持数据包之间的空闲超时，这里只限制建立连接的时间。
-            config { connectTimeout(HttpConnectTimeout) }
+        install(HttpTimeout) {
+            connectTimeoutMillis = HttpConnectTimeoutMs
+            socketTimeoutMillis = HttpSocketTimeoutMs
         }
     }
 

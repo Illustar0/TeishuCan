@@ -49,11 +49,20 @@ internal data class SavedClassReminders(
 @SingleIn(AppScope::class)
 @Inject
 class ClassReminders(
-    private val engine: PlatformFeature<ClassReminderEngine>,
+    engine: PlatformFeature<ClassReminderEngine>,
     timetable: TimetableRepository,
     stores: JsonDataStoreFactory,
     @ApplicationScope private val scope: CoroutineScope,
 ) {
+    private val engine = (engine as? PlatformFeature.Available)?.api
+
+    /**
+     * 当前平台能否安排上课提醒。
+     *
+     * 不能时，[syncOnChanges] 和 [sync] 什么也不做；检查、申请和打开系统权限的三个方法不能调用。
+     */
+    val isSupported: Boolean = this.engine != null
+
     private val store = stores.create(
         name = "class_reminders.json",
         defaultValue = SavedClassReminders(),
@@ -95,20 +104,28 @@ class ClassReminders(
      * 每次进入前台也补排一轮，接上后台冻结或无法唤醒期间落下的提醒。
      */
     fun syncOnChanges(isForeground: Flow<Boolean>) {
-        if (engine !is PlatformFeature.Available) return
+        if (!isSupported) return
         scope.launch {
-            inputs.repeatOnForeground(isForeground).collect { sync(engine.api, it) }
+            inputs.repeatOnForeground(isForeground).collect { sync(it) }
         }
     }
 
     /** 按此刻的时间与课表对齐通知排程，会先等会话恢复。 */
     suspend fun sync() {
-        if (engine !is PlatformFeature.Available) return
-        sync(engine.api, inputs.first())
+        if (!isSupported) return
+        sync(inputs.first())
     }
 
-    private suspend fun sync(engine: ClassReminderEngine, inputs: SyncInputs) = syncLock.withLock {
-        engine.syncSchedule(
+    suspend fun checkMissingAccess(): List<ClassReminderAccess> = requireEngine().checkMissingAccess()
+
+    suspend fun requestNotificationPermission(): Boolean = requireEngine().requestNotificationPermission()
+
+    fun openAccessSettings(access: ClassReminderAccess) {
+        requireEngine().openAccessSettings(access)
+    }
+
+    private suspend fun sync(inputs: SyncInputs) = syncLock.withLock {
+        requireEngine().syncSchedule(
             isEnabled = inputs.saved.isEnabled,
             leadTime = inputs.saved.leadTime,
             occurrences = inputs.occurrences,
@@ -116,6 +133,9 @@ class ClassReminders(
             now = Clock.System.now(),
         )
     }
+
+    private fun requireEngine(): ClassReminderEngine =
+        checkNotNull(engine) { "This platform cannot schedule class reminders" }
 
     /** 写入失败时保持原样：错过一次设置不值得让应用崩溃。 */
     private suspend fun update(transform: (SavedClassReminders) -> SavedClassReminders) {

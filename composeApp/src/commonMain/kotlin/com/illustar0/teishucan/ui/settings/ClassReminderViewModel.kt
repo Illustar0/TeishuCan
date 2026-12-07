@@ -4,9 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.illustar0.teishucan.domain.ClassReminderLeadTime
-import com.illustar0.teishucan.platform.PlatformFeature
 import com.illustar0.teishucan.reminder.ClassReminderAccess
-import com.illustar0.teishucan.reminder.ClassReminderEngine
 import com.illustar0.teishucan.reminder.ClassReminders
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
@@ -34,15 +32,12 @@ data class ClassReminderSettingsState(
 @Inject
 @ViewModelKey
 @ContributesIntoMap(AppScope::class)
-class ClassReminderViewModel(
-    private val reminders: ClassReminders,
-    private val engine: PlatformFeature<ClassReminderEngine>,
-) : ViewModel() {
+class ClassReminderViewModel(private val reminders: ClassReminders) : ViewModel() {
     /** 系统设置只在页面可见时检查，读到之前为 null。 */
     private val missingAccess = MutableStateFlow<List<ClassReminderAccess>?>(null)
     private var lastLocaleTag: String? = null
 
-    val isSupported: Boolean = engine is PlatformFeature.Available
+    val isSupported: Boolean = reminders.isSupported
 
     /** 开关和系统设置都读出之前为 null，免得开关先关后开地闪一下。 */
     val state: StateFlow<ClassReminderSettingsState?> = combine(
@@ -59,9 +54,9 @@ class ClassReminderViewModel(
     fun setEnabled(isEnabled: Boolean) {
         viewModelScope.launch {
             reminders.setEnabled(isEnabled)
-            if (isEnabled && engine is PlatformFeature.Available) {
-                engine.api.requestNotificationPermission()
-                refreshEnvironment(engine.api, lastLocaleTag.orEmpty())
+            if (isEnabled) {
+                reminders.requestNotificationPermission()
+                refreshEnvironment(lastLocaleTag.orEmpty())
             }
         }
     }
@@ -71,7 +66,7 @@ class ClassReminderViewModel(
     }
 
     fun openAccessSettings(access: ClassReminderAccess) {
-        if (engine is PlatformFeature.Available) engine.api.openAccessSettings(access)
+        reminders.openAccessSettings(access)
     }
 
     /**
@@ -79,12 +74,13 @@ class ClassReminderViewModel(
      * 使正在进行的提醒与通知渠道名称立刻生效，不必等下一次定时唤醒。
      */
     fun checkEnvironment(localeTag: String) {
-        if (engine !is PlatformFeature.Available) return
-        viewModelScope.launch { refreshEnvironment(engine.api, localeTag) }
+        // 设置页每次回到前台都会调用，平台不支持提醒时没有可检查的。
+        if (!reminders.isSupported) return
+        viewModelScope.launch { refreshEnvironment(localeTag) }
     }
 
-    private suspend fun refreshEnvironment(engine: ClassReminderEngine, localeTag: String) {
-        val missing = engine.checkMissingAccess()
+    private suspend fun refreshEnvironment(localeTag: String) {
+        val missing = reminders.checkMissingAccess()
         val previousMissing = missingAccess.value
         val previousLocaleTag = lastLocaleTag
         missingAccess.value = missing

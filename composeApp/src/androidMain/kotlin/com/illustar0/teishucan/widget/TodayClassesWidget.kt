@@ -1,6 +1,5 @@
 package com.illustar0.teishucan.widget
 
-import android.widget.RemoteViews
 import androidx.annotation.PluralsRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -303,11 +302,18 @@ private fun LessonRow(
             modifier = GlanceModifier.width(LessonBarWidth).height(lessonHeight()),
         )
         Spacer(GlanceModifier.width(LessonGap))
-        LessonTime(
-            startText = time.format(entry.startTime),
-            endText = time.format(entry.endTime),
-            modifier = GlanceModifier.width(timeWidth),
-        )
+        Column(modifier = GlanceModifier.width(timeWidth)) {
+            WidgetText(
+                text = time.format(entry.startTime),
+                style = widgetTextStyle(13.sp, isBold = true),
+                maxLines = 1,
+            )
+            WidgetText(
+                text = time.format(entry.endTime),
+                style = widgetTextStyle(10.5.sp, alpha = EndTimeAlpha),
+                maxLines = 1,
+            )
+        }
         Spacer(GlanceModifier.width(LessonGap))
         Column(modifier = GlanceModifier.defaultWeight()) {
             // 这一行不占满宽度，课程名又带着权重：名字短时标签紧跟在后面，名字太长时先截短名字，标签总能露出来。
@@ -327,24 +333,6 @@ private fun LessonRow(
             }
         }
     }
-}
-
-/** 一节课的开始时刻 [startText] 和下课时刻 [endText]，占满给定的时刻栏宽度。 */
-@Composable
-private fun LessonTime(
-    startText: String,
-    endText: String,
-    modifier: GlanceModifier = GlanceModifier,
-) {
-    val context = LocalContext.current
-    val content = LocalWidgetColors.current.content
-    val views = RemoteViews(context.packageName, R.layout.widget_lesson_time).apply {
-        setTextViewText(R.id.widget_lesson_start_time, startText)
-        setTextColor(R.id.widget_lesson_start_time, content, context)
-        setTextViewText(R.id.widget_lesson_end_time, endText)
-        setTextColor(R.id.widget_lesson_end_time, content.withAlpha(EndTimeAlpha), context)
-    }
-    RemoteViewsSlot(views, modifier)
 }
 
 /** 课程名后面的“上课中”标签。 */

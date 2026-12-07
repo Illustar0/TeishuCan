@@ -206,12 +206,16 @@ kotlin {
     }
 }
 
-// 为 iosMain 生成 files/aboutlibraries.json 并打入 Compose 资源；Android 端许可证清单在拥有完整依赖图的 :androidApp 中生成。
+// 为 iosMain 和 jvmMain 生成 files/aboutlibraries.json 并打入 Compose 资源；Android 端许可证清单在拥有完整依赖图的 :androidApp 中生成。
 val iosLicensesDir = layout.buildDirectory.dir("generated/aboutLibraries/ios")
+val jvmLicensesDir = layout.buildDirectory.dir("generated/aboutLibraries/jvm")
 
 // AboutLibraries 仅扫描 *CompileClasspath 配置，无法识别 Kotlin/Native 的 klib 配置；
 // 取涵盖双端 iOS 公共依赖的 metadataIosMainCompileClasspath（变体名为去掉后缀的 metadataIosMain）。
 val iosLicensesVariant = "metadataIosMain"
+
+// JVM 目标的依赖就在 jvmCompileClasspath 里，按默认的 jvm 变体收集即可。
+val jvmLicensesVariant = "jvm"
 
 aboutLibraries {
     library {
@@ -221,11 +225,14 @@ aboutLibraries {
         mergePlatformArtifacts = true
     }
     collect {
-        filterVariants.add(iosLicensesVariant)
+        filterVariants.addAll(iosLicensesVariant, jvmLicensesVariant)
     }
     exports {
         create(iosLicensesVariant) {
             outputFile = iosLicensesDir.map { it.file("files/aboutlibraries.json") }
+        }
+        create(jvmLicensesVariant) {
+            outputFile = jvmLicensesDir.map { it.file("files/aboutlibraries.json") }
         }
     }
 }
@@ -235,12 +242,18 @@ val exportIosLicenses = tasks.named<AboutLibrariesTask>("exportLibraryDefinition
     variant.set(iosLicensesVariant)
 }
 
+val exportJvmLicenses = tasks.named<AboutLibrariesTask>("exportLibraryDefinitionsJvm")
+
 compose.resources {
     packageOfResClass = "com.illustar0.teishucan.resources"
     generateResClass = always
     customDirectory(
         sourceSetName = "iosMain",
         directoryProvider = exportIosLicenses.map { iosLicensesDir.get() },
+    )
+    customDirectory(
+        sourceSetName = "jvmMain",
+        directoryProvider = exportJvmLicenses.map { jvmLicensesDir.get() },
     )
 }
 

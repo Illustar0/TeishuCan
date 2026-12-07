@@ -133,3 +133,53 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     uses: ./.github/workflows/package.yml
     secrets: inherit
+
+  # 只给 main 的构建打 DMG 并上传；GitHub 的 macos-latest 是 Apple 芯片，DMG 只带 arm64 的运行时和原生库。
+  desktop:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: macos-latest
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # versionCode 与 versionName 由 Gradle 根据完整的提交历史和 tag 计算。
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-build
+
+      # 仓库没有 Developer ID 证书，Nucleus 会在交给 electron-builder 打包前给 .app 做 ad-hoc 签名；
+      # electron-builder 需要的 Node.js 由插件自己下载。
+      - name: Build DMG
+        env:
+          # 和 APK 一样，main 上分发的构建都标记为官方构建。
+          TEISHUCAN_OFFICIAL_BUILD: true
+        run: ./gradlew :desktopApp:packageDmg
+
+      - name: Collect DMG
+        run: |
+          shopt -s nullglob
+          dmgs=(desktopApp/build/compose/binaries/main/dmg/*.dmg)
+          if [ "${#dmgs[@]}" -ne 1 ]; then
+            echo "::error::Expected 1 DMG but found ${#dmgs[@]}: ${dmgs[*]}."
+            exit 1
+          fi
+          version="$(sed -n 's/^versionName=//p' composeApp/build/generated/appBuildInfo/version.properties)"
+          mkdir -p dist
+          cp "${dmgs[0]}" "dist/TeishuCan-$version-macos-arm64.dmg"
+
+      # Apple 芯片不运行签名无效的程序，挂载 DMG 检查打进去的 .app 签名是否完好。
+      - name: Verify app signature
+        run: |
+          mount_point="$RUNNER_TEMP/dmg"
+          hdiutil attach -nobrowse -readonly -mountpoint "$mount_point" dist/*.dmg
+          codesign --verify --deep --strict --verbose=2 "$mount_point/TeishuCan.app"
+          hdiutil detach "$mount_point"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: dist/*.dmg
+          archive: false
+          if-no-files-found: error

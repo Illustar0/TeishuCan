@@ -9,9 +9,7 @@ import dev.zacsweers.metro.SingleIn
 import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.dialogs.FileKitShareSettings
-import io.github.vinceglb.filekit.dialogs.openFileSaver
 import io.github.vinceglb.filekit.dialogs.shareFile
-import io.github.vinceglb.filekit.writeString
 import okio.Path
 
 private val log = Logger.withTag("TeishuCan.Export")
@@ -25,17 +23,7 @@ class AndroidDocumentExporter(private val context: Context) : DocumentExporter {
         suggestedName: String,
         extension: String,
         content: String,
-    ): Boolean {
-        val baseName = suggestedName.removeSuffix(".$extension")
-        val target = FileKit.openFileSaver(
-            suggestedName = baseName,
-            defaultExtension = extension,
-            allowedExtensions = setOf(extension),
-        ) ?: return false
-        target.writeString(content)
-        log.i { "Saved exported text document ($extension)" }
-        return true
-    }
+    ): Boolean = saveTextDocumentWithFileKit(suggestedName, extension, content)
 
     override suspend fun shareFile(path: Path) {
         FileKit.shareFile(

@@ -74,6 +74,7 @@ fun runDesktopApplication(args: Array<String>) {
     nucleusApplication(args) {
         // Nucleus 先取单实例锁再组合这里，重复启动的实例到不了这一步，不会碰共享的日志和数据文件。
         val graph = remember { startApplication(isForeground = isWindowFocused) }
+        onDeepLink { uri -> StartDestination.fromUrl(uri.toString())?.let { requestedDestination.value = it } }
         MainWindow(
             graph = graph,
             onCloseRequest = ::exitApplication,

@@ -29,6 +29,7 @@ nucleus.application {
         targetFormats(TargetFormat.Dmg)
         packageName = "TeishuCan"
         packageVersion = projectVersion.versionCore
+        protocol("TeishuCan", "teishucan")
 
         macOS {
             bundleID = "com.illustar0.teishucan"

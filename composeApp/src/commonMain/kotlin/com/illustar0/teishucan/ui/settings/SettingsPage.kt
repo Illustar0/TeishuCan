@@ -264,6 +264,7 @@ fun SettingsRoute(
         onAppLanguageChange = ::applyAppLanguage,
         classReminder = classReminder,
         meterCount = meterCount,
+        isDiagnosticsSupported = settingsViewModel.isDiagnosticsSupported,
         cacheSizeText = formattedCacheSize,
         onClearCache = settingsViewModel::clearCache,
         onLoginClick = onLoginClick,
@@ -288,6 +289,7 @@ fun SettingsPage(
     onAppLanguageChange: (AppLanguage) -> Unit,
     classReminder: ClassReminderSettingsState?,
     meterCount: Int?,
+    isDiagnosticsSupported: Boolean,
     cacheSizeText: String?,
     onClearCache: () -> Unit,
     onLoginClick: () -> Unit,
@@ -369,6 +371,7 @@ fun SettingsPage(
             }
             item(key = "data") {
                 DataSettingsSection(
+                    isDiagnosticsSupported = isDiagnosticsSupported,
                     isDiagnosticsEnabled = appPreferences.isDiagnosticsEnabled,
                     cacheSizeText = cacheSizeText,
                     onDiagnosticsChange = { isEnabled ->
@@ -687,27 +690,30 @@ private fun GeneralSettingsSection(
 
 @Composable
 private fun DataSettingsSection(
+    isDiagnosticsSupported: Boolean,
     isDiagnosticsEnabled: Boolean,
     cacheSizeText: String?,
     onDiagnosticsChange: (Boolean) -> Unit,
     onClearCache: () -> Unit,
 ) {
     SettingsSection(title = Res.string.settings_section_data) {
-        // 非官方构建从不上报，开关锁定为关，不改动已保存的偏好。
-        val isOfficialBuild = GeneratedAppBuildInfo.IS_OFFICIAL_BUILD
-        SwitchPreference(
-            checked = isDiagnosticsEnabled && isOfficialBuild,
-            onCheckedChange = onDiagnosticsChange,
-            title = stringResource(Res.string.settings_diagnostics),
-            summary = stringResource(
-                if (isOfficialBuild) {
-                    Res.string.settings_diagnostics_summary
-                } else {
-                    Res.string.settings_diagnostics_summary_local_build
-                },
-            ),
-            enabled = isOfficialBuild,
-        )
+        if (isDiagnosticsSupported) {
+            // 非官方构建从不上报，开关锁定为关，不改动已保存的偏好。
+            val isOfficialBuild = GeneratedAppBuildInfo.IS_OFFICIAL_BUILD
+            SwitchPreference(
+                checked = isDiagnosticsEnabled && isOfficialBuild,
+                onCheckedChange = onDiagnosticsChange,
+                title = stringResource(Res.string.settings_diagnostics),
+                summary = stringResource(
+                    if (isOfficialBuild) {
+                        Res.string.settings_diagnostics_summary
+                    } else {
+                        Res.string.settings_diagnostics_summary_local_build
+                    },
+                ),
+                enabled = isOfficialBuild,
+            )
+        }
         ValueArrowPreference(
             title = stringResource(Res.string.settings_clear_cache),
             summary = stringResource(Res.string.settings_clear_cache_summary),
@@ -1002,6 +1008,7 @@ private fun SettingsPagePreview() {
                 missingAccess = emptyList(),
             ),
             meterCount = 2,
+            isDiagnosticsSupported = true,
             cacheSizeText = "4.2 MB",
             onClearCache = {},
             onLoginClick = {},

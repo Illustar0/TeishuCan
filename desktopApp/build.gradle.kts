@@ -1,3 +1,4 @@
+import dev.nucleusframework.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -19,8 +20,22 @@ kotlin {
     }
 }
 
+val projectVersion = computeProjectVersion()
+
 nucleus.application {
     mainClass = "com.illustar0.teishucan.MainKt"
+
+    nativeDistributions {
+        targetFormats(TargetFormat.Dmg)
+        packageName = "TeishuCan"
+        packageVersion = projectVersion.versionCore
+
+        macOS {
+            bundleID = "com.illustar0.teishucan"
+            // 由 iosApp 的 AppIcon.png 按 macOS 图标网格生成：824px 圆角主体居中放在 1024px 画布上。
+            iconFile = project.file("packaging/macos/TeishuCan.icns")
+        }
+    }
 }
 
 detekt {

@@ -113,7 +113,12 @@ kotlin {
 
     jvm {
         compilerOptions {
-            jvmTarget.set(JvmTarget.JVM_21)
+            // 桌面端通过 FFM 调用系统框架，FFM 从 JDK 22 起才是正式 API；打包带的运行时是 JDK 25。
+            jvmTarget.set(JvmTarget.JVM_25)
+        }
+        // 和 Nucleus 给应用加的启动参数一致，允许 FFM 调用原生函数。
+        testRuns.named("test") {
+            executionTask.configure { jvmArgs("--enable-native-access=ALL-UNNAMED") }
         }
     }
 

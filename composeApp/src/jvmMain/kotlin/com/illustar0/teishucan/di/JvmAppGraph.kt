@@ -1,5 +1,8 @@
 package com.illustar0.teishucan.di
 
+import com.illustar0.teishucan.data.InMemorySessionStore
+import com.illustar0.teishucan.data.MacKeychainSessionStore
+import com.illustar0.teishucan.data.SessionStore
 import com.illustar0.teishucan.data.SystemCalendarGateway
 import com.illustar0.teishucan.platform.DiagnosticsBackend
 import com.illustar0.teishucan.platform.PlatformFeature
@@ -7,6 +10,7 @@ import com.illustar0.teishucan.platform.SystemPasswordManager
 import com.illustar0.teishucan.platform.UpdateDelivery
 import com.illustar0.teishucan.reminder.ClassReminderEngine
 import com.illustar0.teishucan.resources.Res
+import dev.nucleusframework.core.runtime.Platform
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
@@ -14,6 +18,7 @@ import dev.zacsweers.metro.SingleIn
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
+import kotlinx.coroutines.CoroutineDispatcher
 
 private const val HttpConnectTimeoutMs = 15_000L
 private const val HttpSocketTimeoutMs = 30_000L
@@ -30,6 +35,12 @@ interface JvmAppGraph : SharedAppGraph {
             socketTimeoutMillis = HttpSocketTimeoutMs
         }
     }
+
+    /** macOS 把登录会话存进钥匙串；其他桌面系统还没有安全存储，会话只留在内存里。 */
+    @Provides
+    @SingleIn(AppScope::class)
+    fun provideSessionStore(@IoDispatcher ioDispatcher: CoroutineDispatcher): SessionStore =
+        if (Platform.Current == Platform.MacOS) MacKeychainSessionStore(ioDispatcher) else InMemorySessionStore()
 
     /** 桌面端暂不在应用内安装更新，发现新版本时引导用户去 Release 页面。 */
     @Provides

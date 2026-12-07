@@ -191,6 +191,10 @@ kotlin {
             implementation(libs.ktor.client.darwin)
         }
 
+        jvmMain.dependencies {
+            implementation(libs.ktor.client.java)
+        }
+
         // iOS 适配器广泛调用 Apple 系统框架与 C/Objective-C 互操作 API，统一启用 opt-in；下属源集须与 iosMain 保持一致。
         matching { it.name.startsWith("ios") }.configureEach {
             languageSettings.optIn("kotlinx.cinterop.ExperimentalForeignApi")

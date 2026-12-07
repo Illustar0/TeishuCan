@@ -1,0 +1,53 @@
+package com.illustar0.teishucan.di
+
+import com.illustar0.teishucan.data.SystemCalendarGateway
+import com.illustar0.teishucan.platform.DiagnosticsBackend
+import com.illustar0.teishucan.platform.PlatformFeature
+import com.illustar0.teishucan.platform.SystemPasswordManager
+import com.illustar0.teishucan.platform.UpdateDelivery
+import com.illustar0.teishucan.reminder.ClassReminderEngine
+import com.illustar0.teishucan.resources.Res
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.DependencyGraph
+import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.java.Java
+import java.time.Duration
+
+private val HttpConnectTimeout: Duration = Duration.ofSeconds(15)
+
+/** 桌面端的依赖图。课前提醒、系统日历、系统密码管理器和诊断上报还没有桌面实现，一律不可用。 */
+@DependencyGraph(AppScope::class)
+interface JvmAppGraph : SharedAppGraph {
+    @Provides
+    @SingleIn(AppScope::class)
+    fun provideHttpClient(): HttpClient = HttpClient(Java) {
+        followRedirects = true
+        engine {
+            // Java 引擎不支持数据包之间的空闲超时，这里只限制建立连接的时间。
+            config { connectTimeout(HttpConnectTimeout) }
+        }
+    }
+
+    /** 桌面端暂不在应用内安装更新，发现新版本时引导用户去 Release 页面。 */
+    @Provides
+    fun provideUpdateDelivery(): UpdateDelivery = UpdateDelivery.ReleasePage
+
+    @Provides
+    fun provideClassReminderEngine(): PlatformFeature<ClassReminderEngine> = PlatformFeature.Unavailable
+
+    @Provides
+    fun provideDiagnosticsBackend(): PlatformFeature<DiagnosticsBackend> = PlatformFeature.Unavailable
+
+    @Provides
+    fun provideSystemCalendarGateway(): PlatformFeature<SystemCalendarGateway> = PlatformFeature.Unavailable
+
+    @Provides
+    fun provideSystemPasswordManager(): PlatformFeature<SystemPasswordManager> = PlatformFeature.Unavailable
+
+    /** 构建时由 aboutlibraries 插件导出，作为 jvmMain 的 Compose 资源打进 jar。 */
+    @Provides
+    fun provideOpenSourceLibrariesJsonLoader(): OpenSourceLibrariesJsonLoader =
+        OpenSourceLibrariesJsonLoader { Res.readBytes("files/aboutlibraries.json").decodeToString() }
+}

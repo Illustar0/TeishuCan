@@ -86,6 +86,14 @@ class ClassReminderTest {
     }
 
     @Test
+    fun reminderWindow_runsFromLeadBeforeStartUntilEnd() {
+        val window = occurrencesOf(morning).single().reminderWindow(ClassReminderLeadTime.Minutes45.duration)
+
+        assertEquals(at(7, 15), window.start)
+        assertEquals(at(9, 40), window.endExclusive)
+    }
+
+    @Test
     fun remindersAt_beforeLead_showsNothingUntilLead() {
         val schedule = occurrencesOf(morning).remindersAt(at(7, 29))
 

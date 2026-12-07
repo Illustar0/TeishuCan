@@ -2,8 +2,8 @@ package com.illustar0.teishucan.reminder
 
 import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.domain.ClassOccurrence
-import com.illustar0.teishucan.domain.ClassOccurrenceId
 import com.illustar0.teishucan.domain.ClassReminderLeadTime
+import com.illustar0.teishucan.domain.reminderWindow
 import com.illustar0.teishucan.platform.platformClassTimeFormatter
 import com.illustar0.teishucan.resources.Res
 import com.illustar0.teishucan.resources.class_reminder_status_at
@@ -65,25 +65,19 @@ class LocalNotificationReminderEngine : ClassReminderEngine {
     }
 
     override suspend fun syncSchedule(
-        isEnabled: Boolean,
         leadTime: ClassReminderLeadTime,
         occurrences: List<ClassOccurrence>,
-        dismissed: Set<ClassOccurrenceId>,
         now: Instant,
     ) {
         val pendingIds = pendingReminderIds()
         center.removePendingNotificationRequestsWithIdentifiers(pendingIds)
-        withdrawStaleDelivered(isEnabled, occurrences, dismissed, now)
-        if (!isEnabled) {
-            log.i { "Cleared ${pendingIds.size} pending class reminders: reminders disabled" }
-            return
-        }
+        withdrawStaleDelivered(leadTime, occurrences, now)
         val upcoming = occurrences
-            .filter { it.id !in dismissed && it.startsAt - leadTime.duration > now }
+            .filter { it.reminderWindow(leadTime.duration).start > now }
             .sortedBy { it.startsAt }
             .take(MaxPendingReminders)
         for (occurrence in upcoming) {
-            val request = reminderRequest(occurrence, remindAt = occurrence.startsAt - leadTime.duration)
+            val request = reminderRequest(occurrence, remindAt = occurrence.reminderWindow(leadTime.duration).start)
             center.addNotificationRequest(request) { error ->
                 if (error != null) log.w { "Could not schedule class reminder: ${error.localizedDescription}" }
             }
@@ -111,18 +105,13 @@ class LocalNotificationReminderEngine : ClassReminderEngine {
 
     /** iOS 本地通知不支持到点自动过期撤下，对齐时主动从通知中心清理已下课、被划掉或关闭提醒后的残留通知。 */
     private suspend fun withdrawStaleDelivered(
-        isEnabled: Boolean,
+        leadTime: ClassReminderLeadTime,
         occurrences: List<ClassOccurrence>,
-        dismissed: Set<ClassOccurrenceId>,
         now: Instant,
     ) {
-        val stillRelevant = if (isEnabled) {
-            occurrences
-                .filter { it.id !in dismissed && it.endsAt > now }
-                .mapTo(HashSet()) { it.id.notificationIdentifier }
-        } else {
-            emptySet()
-        }
+        val stillRelevant = occurrences
+            .filter { now < it.reminderWindow(leadTime.duration).endExclusive }
+            .mapTo(HashSet()) { it.id.notificationIdentifier }
         val stale = deliveredReminderIds().filterNot { it in stillRelevant }
         if (stale.isNotEmpty()) center.removeDeliveredNotificationsWithIdentifiers(stale)
     }

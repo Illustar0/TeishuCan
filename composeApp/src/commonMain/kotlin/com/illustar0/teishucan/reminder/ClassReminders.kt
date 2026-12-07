@@ -125,13 +125,10 @@ class ClassReminders(
     }
 
     private suspend fun sync(inputs: SyncInputs) = syncLock.withLock {
-        requireEngine().syncSchedule(
-            isEnabled = inputs.saved.isEnabled,
-            leadTime = inputs.saved.leadTime,
-            occurrences = inputs.occurrences,
-            dismissed = inputs.saved.dismissed,
-            now = Clock.System.now(),
-        )
+        val saved = inputs.saved
+        // 关掉提醒时一节课也不提醒，开着时去掉用户划掉的那几次。
+        val reminded = if (saved.isEnabled) inputs.occurrences.filterNot { it.id in saved.dismissed } else emptyList()
+        requireEngine().syncSchedule(leadTime = saved.leadTime, occurrences = reminded, now = Clock.System.now())
     }
 
     private fun requireEngine(): ClassReminderEngine =

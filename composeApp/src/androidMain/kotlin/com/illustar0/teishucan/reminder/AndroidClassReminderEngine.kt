@@ -17,9 +17,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.domain.ClassOccurrence
-import com.illustar0.teishucan.domain.ClassOccurrenceId
 import com.illustar0.teishucan.domain.ClassReminderLeadTime
-import com.illustar0.teishucan.domain.ClassReminderSchedule
 import com.illustar0.teishucan.domain.remindersAt
 import com.illustar0.teishucan.platform.AndroidActivityHolder
 import com.illustar0.teishucan.platform.PlatformCapabilities
@@ -78,19 +76,11 @@ class AndroidClassReminderEngine(private val context: Context) : ClassReminderEn
     }
 
     override suspend fun syncSchedule(
-        isEnabled: Boolean,
         leadTime: ClassReminderLeadTime,
         occurrences: List<ClassOccurrence>,
-        dismissed: Set<ClassOccurrenceId>,
         now: Instant,
     ) {
-        val schedule = if (isEnabled) {
-            occurrences
-                .filterNot { it.id in dismissed }
-                .remindersAt(now, leadTime.duration)
-        } else {
-            ClassReminderSchedule.None
-        }
+        val schedule = occurrences.remindersAt(now, leadTime.duration)
         notifications.show(schedule.reminders, now, leadTime.minutes)
         scheduleNextAlarm(schedule.nextChangeAt)
         log.i {

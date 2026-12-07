@@ -39,6 +39,9 @@ data class ClassOccurrence(val entry: TimetableEntry, val startsAt: Instant, val
         get() = ClassOccurrenceId(entry.classId, entry.startsAt)
 }
 
+/** 这次课的提醒从上课前 [lead] 开始，到下课为止。 */
+fun ClassOccurrence.reminderWindow(lead: Duration): OpenEndRange<Instant> = (startsAt - lead)..<endsAt
+
 /** 一次课的提醒所处的阶段，按时间先后排列。 */
 enum class ClassReminderStage {
     /** 上课前提前时长（大于 [ClassImminentLead] 时）至上课前 15 分钟：准备出发。 */
@@ -57,11 +60,7 @@ data class ClassReminder(val occurrence: ClassOccurrence, val stage: ClassRemind
  * 某一时刻要显示的 [reminders]，以及之后最早有提醒出现、换阶段或消失的时刻 [nextChangeAt]。
  * 之后再也没有课时 [nextChangeAt] 为 null。
  */
-data class ClassReminderSchedule(val reminders: List<ClassReminder>, val nextChangeAt: Instant?) {
-    companion object {
-        val None = ClassReminderSchedule(emptyList(), nextChangeAt = null)
-    }
-}
+data class ClassReminderSchedule(val reminders: List<ClassReminder>, val nextChangeAt: Instant?)
 
 /**
  * 这些学期里每一次已知的课，课程时刻按 [zone] 换算。
@@ -94,13 +93,14 @@ fun List<ClassOccurrence>.remindersAt(
 }
 
 private fun ClassOccurrence.stageAt(now: Instant, lead: Duration): ClassReminderStage? = when {
-    now < startsAt - lead -> null
+    now !in reminderWindow(lead) -> null
     now < startsAt - ClassImminentLead -> ClassReminderStage.Upcoming
     now < startsAt -> ClassReminderStage.Imminent
-    now < endsAt -> ClassReminderStage.Started
-    else -> null
+    else -> ClassReminderStage.Started
 }
 
 /** 提醒出现、每次换阶段和消失的时刻，与 [stageAt] 的分界一一对应。 */
-private fun ClassOccurrence.stageBoundaries(lead: Duration): Sequence<Instant> =
-    sequenceOf(startsAt - lead, startsAt - ClassImminentLead, startsAt, endsAt).distinct()
+private fun ClassOccurrence.stageBoundaries(lead: Duration): Sequence<Instant> {
+    val window = reminderWindow(lead)
+    return sequenceOf(window.start, startsAt - ClassImminentLead, startsAt, window.endExclusive).distinct()
+}

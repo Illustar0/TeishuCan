@@ -1,9 +1,24 @@
 package com.illustar0.teishucan.data.migration
 
+import com.illustar0.teishucan.data.Snapshot
+import com.illustar0.teishucan.data.StoreJson
+import com.illustar0.teishucan.data.TimetableCacheSnapshot
 import com.illustar0.teishucan.data.TimetableExportSettingsFileName
 import com.illustar0.teishucan.data.TimetableSnapshotFileName
+import com.illustar0.teishucan.domain.TimetableTerm
+import com.illustar0.teishucan.domain.TimetableWeek
+import com.illustar0.zzu.eas.Semester
+import com.illustar0.zzu.eas.SemesterId
+import com.illustar0.zzu.eas.SemesterSeason
+import com.illustar0.zzu.eas.Timetable
+import kotlinx.datetime.DayOfWeek
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.nullable
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -26,10 +41,11 @@ internal fun interface StoredFileMigration {
 /** 以文件名为键的全部迁移，由 [com.illustar0.teishucan.data.JsonDataStoreFactory] 在打开文件时查找。 */
 internal val StoredFileMigrations: Map<String, StoredFileMigration> = mapOf(
     TimetableExportSettingsFileName to StoredFileMigration(::stringifyNumericCalendarId),
-    TimetableSnapshotFileName to StoredFileMigration(::deleteRawTimetableSnapshot),
+    TimetableSnapshotFileName to StoredFileMigration(::migrateTimetableSnapshot),
 )
 
 private const val CalendarIdKey = "targetCalendarId"
+private const val SnapshotValueKey = "value"
 private const val RawTimetableSnapshotFileName = "timetable_raw_snapshot.json"
 private const val MigratingFileSuffix = ".migrating"
 
@@ -42,9 +58,87 @@ internal fun stringifyNumericCalendarId(fileSystem: FileSystem, path: Path) {
     fileSystem.replaceText(path, migrated.toString())
 }
 
-/** v1.0.x 在课表快照 [snapshot] 之外另存一份原始课表，现在原始课表已并入课表快照。 */
-internal fun deleteRawTimetableSnapshot(fileSystem: FileSystem, snapshot: Path) {
-    fileSystem.delete(snapshot.sibling(RawTimetableSnapshotFileName), mustExist = false)
+/**
+ * v1.0.x 把学期列表存在 [snapshot]，原始课表另存在旁边的 `timetable_raw_snapshot.json`；
+ * 现在两者合并为 [TimetableCacheSnapshot] 存在 [snapshot]，迁移完成后删掉旁边的旧文件。
+ */
+internal fun migrateTimetableSnapshot(fileSystem: FileSystem, snapshot: Path) {
+    val rawSnapshot = snapshot.sibling(RawTimetableSnapshotFileName)
+    upgradeLegacyTimetableFileIfNeeded(fileSystem, snapshot, rawSnapshot)
+    fileSystem.delete(rawSnapshot, mustExist = false)
+}
+
+private fun upgradeLegacyTimetableFileIfNeeded(
+    fileSystem: FileSystem,
+    snapshot: Path,
+    rawSnapshot: Path,
+) {
+    val stored = fileSystem.readJsonObjectOrNull(snapshot) ?: return
+    if (stored[SnapshotValueKey] !is JsonArray) return
+    val legacyTerms = decodeLegacyTermsSnapshotOrNull(stored) ?: return
+    val legacyRaw = readLegacyRawSnapshotOrNull(fileSystem, rawSnapshot)
+    val upgraded = upgradeLegacyTimetableSnapshotOrNull(legacyTerms, legacyRaw) ?: return
+    val encoded = StoreJson.encodeToString(Snapshot.serializer(TimetableCacheSnapshot.serializer()), upgraded)
+    fileSystem.replaceText(snapshot, encoded)
+}
+
+private fun decodeLegacyTermsSnapshotOrNull(stored: JsonObject): Snapshot<List<TimetableTerm>>? = try {
+    val serializer = Snapshot.serializer(ListSerializer(TimetableTerm.serializer()))
+    StoreJson.decodeFromJsonElement(serializer, stored)
+} catch (_: IllegalArgumentException) {
+    null
+}
+
+private fun readLegacyRawSnapshotOrNull(
+    fileSystem: FileSystem,
+    rawSnapshot: Path,
+): Snapshot<Map<String, Timetable>>? {
+    if (!fileSystem.exists(rawSnapshot)) return null
+    return try {
+        val text = fileSystem.source(rawSnapshot).buffer().use { it.readUtf8() }
+        val serializer = Snapshot.serializer(MapSerializer(String.serializer(), Timetable.serializer())).nullable
+        StoreJson.decodeFromString(serializer, text)
+    } catch (_: IllegalArgumentException) {
+        null
+    }
+}
+
+private fun upgradeLegacyTimetableSnapshotOrNull(
+    legacyTerms: Snapshot<List<TimetableTerm>>,
+    legacyRaw: Snapshot<Map<String, Timetable>>?,
+): Snapshot<TimetableCacheSnapshot>? {
+    val matchingRaw = legacyRaw
+        ?.takeIf { it.signInId == legacyTerms.signInId }
+        ?.value
+        .orEmpty()
+    val semesters = legacyTerms.value.map { term ->
+        matchingRaw[term.id]?.semester ?: term.toLegacySemesterOrNull() ?: return null
+    }
+    val validIds = semesters.mapTo(HashSet()) { it.id.value.toString() }
+    val timetables = matchingRaw.filterKeys(validIds::contains)
+    val isComplete = legacyTerms.value.all { !it.isLoaded || it.id in timetables }
+    return Snapshot(
+        signInId = legacyTerms.signInId,
+        fetchedAt = legacyTerms.fetchedAt.takeIf { isComplete },
+        value = TimetableCacheSnapshot(semesters = semesters, timetables = timetables),
+    )
+}
+
+private fun TimetableTerm.toLegacySemesterOrNull(): Semester? {
+    val numericId = id.toLongOrNull() ?: return null
+    val firstDay = weeks.firstOrNull()?.dates?.firstOrNull()?.dayOfWeek
+    return Semester(
+        id = SemesterId(numericId),
+        code = "$schoolYear-$number",
+        nameZh = "$schoolYear-$number",
+        schoolYear = schoolYear,
+        season = if (number == "2") SemesterSeason.SPRING else SemesterSeason.AUTUMN,
+        startDate = startDate,
+        endDate = endDate,
+        startsWeekOnSunday = firstDay == DayOfWeek.SUNDAY,
+        isCountedInTerm = true,
+        weekIndices = weeks.map(TimetableWeek::number),
+    )
 }
 
 /** 读出 [path] 里的 JSON 对象；文件不存在或内容无法解析时返回 null，交给 DataStore 照常处理。 */

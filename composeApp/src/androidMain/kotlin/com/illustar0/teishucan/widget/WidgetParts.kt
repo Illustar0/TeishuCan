@@ -5,8 +5,6 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
@@ -15,22 +13,15 @@ import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.appwidget.AndroidRemoteViews
 import androidx.glance.background
-import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
-import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
-import androidx.glance.layout.height
 import androidx.glance.layout.padding
-import androidx.glance.layout.size
-import androidx.glance.layout.width
 import androidx.glance.layout.wrapContentSize
 import com.illustar0.teishucan.domain.AgendaDay
-import com.illustar0.teishucan.domain.AgendaLesson
 import com.illustar0.teishucan.domain.ClassAgenda
-import com.illustar0.teishucan.domain.PeriodMark
 import com.illustar0.teishucan.platform.platformClassTimeSkeleton
 import com.illustar0.teishucan.platform.platformLocalizedFormatter
 import com.illustar0.teishucan.shared.R
@@ -41,32 +32,6 @@ internal val WidgetPadding = 14.dp
 
 /** 小标签和地点图标这类次要内容的不透明度。 */
 internal const val LabelAlpha = 0.6f
-
-private const val FreePeriodAlpha = 0.08f
-private const val FinishedPeriodAlpha = 0.32f
-private const val LaterPeriodAlpha = 0.42f
-
-/** 节次条的尺寸规格：单节高 [segmentHeight]、同组间距 [segmentGap]、分隔圆点直径 [dotSize] 与圆点两侧留白 [separatorGap]。 */
-internal data class PeriodStripSpec(
-    val segmentHeight: Dp,
-    val segmentGap: Dp,
-    val dotSize: Dp,
-    val separatorGap: Dp,
-)
-
-internal val RegularPeriodStripSpec = PeriodStripSpec(
-    segmentHeight = 6.dp,
-    segmentGap = 3.dp,
-    dotSize = 4.dp,
-    separatorGap = 6.dp,
-)
-
-internal val CompactPeriodStripSpec = PeriodStripSpec(
-    segmentHeight = 5.dp,
-    segmentGap = 2.dp,
-    dotSize = 3.dp,
-    separatorGap = 4.dp,
-)
 
 /** 按应用的语言取字符串。 */
 @Composable
@@ -172,70 +137,6 @@ private fun NextClassHeadline(headline: String, footer: @Composable () -> Unit =
         Spacer(GlanceModifier.defaultWeight())
         footer()
     }
-}
-
-/**
- * 在可用宽度 [availableWidth] 内排出 [groupSizes] 各段节次时，每一节胶囊的统一宽度。
- * 先扣掉全部组间圆点与组内间隔，再按总节数均分，无论一天是 10 节、11 节还是含午间加课，每一节都严格等宽。
- */
-internal fun periodSegmentWidth(
-    availableWidth: Dp,
-    groupSizes: List<Int>,
-    spec: PeriodStripSpec = RegularPeriodStripSpec,
-): Dp {
-    val activeGroups = groupSizes.filter { it > 0 }
-    val periodCount = activeGroups.sum()
-    if (periodCount <= 0) return 0.dp
-    val separatorWidth = (spec.dotSize + spec.separatorGap * 2) * (activeGroups.size - 1)
-    val internalGaps = spec.segmentGap * (periodCount - activeGroups.size)
-    return ((availableWidth - separatorWidth - internalGaps) / periodCount).coerceAtLeast(0.dp)
-}
-
-/**
- * 节次条：[day] 的每一节画一小段，突出显示 [target] 这节课；按时段分组，组间用圆点隔开，每一节宽度严格相等。
- */
-@Composable
-internal fun PeriodStrip(
-    day: AgendaDay,
-    target: AgendaLesson?,
-    width: Dp,
-    modifier: GlanceModifier = GlanceModifier,
-    spec: PeriodStripSpec = RegularPeriodStripSpec,
-) {
-    val colors = LocalWidgetColors.current
-    val groups = day.dayParts.filter { !it.isEmpty() }
-    val periodWidth = periodSegmentWidth(width, groups.map(IntRange::count), spec)
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        groups.forEachIndexed { index, periods ->
-            if (index > 0) {
-                Box(GlanceModifier.padding(horizontal = spec.separatorGap)) {
-                    TintedShape(R.drawable.widget_dot, colors.separator, GlanceModifier.size(spec.dotSize))
-                }
-            }
-            // 每组单独成行，Glance 的单行最多只能放 10 个子元素。
-            Row {
-                for (period in periods) {
-                    // 间隔放在外层留白里：背景会连留白一起涂满，不能直接加在色块上。
-                    val gap = if (period == periods.first) 0.dp else spec.segmentGap
-                    Box(GlanceModifier.padding(start = gap)) {
-                        TintedShape(
-                            shape = R.drawable.widget_pill,
-                            color = colors.periodColor(day.markOf(period, target)),
-                            modifier = GlanceModifier.width(periodWidth).height(spec.segmentHeight),
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** 节次条上 [mark] 这种节次的颜色。 */
-internal fun WidgetColors.periodColor(mark: PeriodMark): DayNightColor = when (mark) {
-    PeriodMark.Free -> content.withAlpha(FreePeriodAlpha)
-    PeriodMark.Finished -> content.withAlpha(FinishedPeriodAlpha)
-    PeriodMark.Focus -> primary
-    PeriodMark.Later -> primary.withAlpha(LaterPeriodAlpha)
 }
 
 /** 涂成 [color] 的图形 [shape]。圆角在 Android 12 以前不起作用，所以用圆角图形，不用 cornerRadius。 */

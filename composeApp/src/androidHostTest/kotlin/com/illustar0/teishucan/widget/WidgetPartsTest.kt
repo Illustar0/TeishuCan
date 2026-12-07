@@ -3,6 +3,7 @@ package com.illustar0.teishucan.widget
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 private const val OnePeriod = 1
@@ -47,6 +48,15 @@ class WidgetPartsTest {
         )
         assertTrue(tenPeriodWidth > CompactPeriodStripSpec.segmentHeight)
         assertTrue(elevenPeriodWidth > CompactPeriodStripSpec.segmentHeight)
+    }
+
+    @Test
+    fun periodChunkSizeCoversCommonSchedulesAndFallsBackGracefullyOnCoprimeCounts() {
+        assertEquals(1, periodChunkSize(listOf(FourPeriods, ThreePeriods, OnePeriod)))
+        assertEquals(TwoPeriods, periodChunkSize(listOf(FourPeriods, FourPeriods, TwoPeriods)))
+        assertEquals(TwoPeriods, periodChunkSize(listOf(FourPeriods, TwoPeriods, FourPeriods, TwoPeriods)))
+        assertNull(periodChunkSize(listOf(FourPeriods, FourPeriods, ThreePeriods)))
+        assertNull(periodChunkSize(listOf(FourPeriods, OnePeriod, FourPeriods, TwoPeriods)))
     }
 
     @Test

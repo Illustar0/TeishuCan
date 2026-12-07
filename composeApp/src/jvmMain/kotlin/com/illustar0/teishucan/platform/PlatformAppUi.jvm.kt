@@ -9,20 +9,26 @@ import com.illustar0.teishucan.resources.app_name
 import com.illustar0.teishucan.resources.ic_launcher_foreground
 import com.illustar0.teishucan.ui.settings.AppLanguage
 import java.util.Locale
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /** 进程启动时的系统语言，改回跟随系统时用它恢复。 */
 private val systemLocale: Locale = Locale.getDefault()
 
-/** 应用内选定的界面语言，只保存在内存里，重启后恢复跟随系统。 */
-private var selectedAppLanguage = AppLanguage.System
+private val mutableSelectedAppLanguage = MutableStateFlow(AppLanguage.System)
 
-internal actual fun currentPlatformAppLanguage(): AppLanguage = selectedAppLanguage
+/** 应用内选定的界面语言，只保存在内存里，重启后恢复跟随系统；宿主界面订阅它，切换后整体重建。 */
+internal val selectedAppLanguage: StateFlow<AppLanguage> = mutableSelectedAppLanguage.asStateFlow()
+
+internal actual fun currentPlatformAppLanguage(): AppLanguage = selectedAppLanguage.value
 
 internal actual fun applyPlatformAppLanguage(language: AppLanguage) {
-    selectedAppLanguage = language
+    // 先换默认语言再通知订阅方，界面重建时读到的已经是新语言。
     Locale.setDefault(if (language == AppLanguage.System) systemLocale else Locale.forLanguageTag(language.languageTag))
+    mutableSelectedAppLanguage.value = language
 }
 
 @Composable

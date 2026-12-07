@@ -4,6 +4,7 @@ import com.mikepenz.aboutlibraries.plugin.DuplicateRule
 import dev.detekt.gradle.Detekt
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
@@ -67,6 +68,18 @@ val generateAppBuildInfo = tasks.register("generateAppBuildInfo") {
 kotlin {
     compilerOptions {
         freeCompilerArgs.add("-Xexpect-actual-classes")
+    }
+
+    // 在默认层级上加一个源码集，存放 Android 和 JVM 共用、只依赖 java.* 的实现。
+    // withAndroidTarget() 认不出 Android KMP 库插件创建的目标，改按平台类型匹配。
+    @OptIn(ExperimentalKotlinGradlePluginApi::class)
+    applyDefaultHierarchyTemplate {
+        common {
+            group("jvmAndAndroid") {
+                withJvm()
+                withCompilations { it.platformType == KotlinPlatformType.androidJvm }
+            }
+        }
     }
 
     android {
@@ -237,6 +250,7 @@ detekt {
     source.setFrom(
         "src/commonMain/kotlin",
         "src/androidMain/kotlin",
+        "src/jvmAndAndroidMain/kotlin",
         "src/iosMain/kotlin",
         "src/jvmMain/kotlin",
         "src/commonTest/kotlin",

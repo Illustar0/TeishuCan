@@ -17,6 +17,7 @@ import com.illustar0.teishucan.concurrency.RefreshQueue
 import com.illustar0.teishucan.data.CalendarAccessState
 import com.illustar0.teishucan.data.CampusZone
 import com.illustar0.teishucan.data.TimetableCalendarRepository
+import com.illustar0.teishucan.data.TimetableExportSettingsRepository
 import com.illustar0.teishucan.data.TimetableRepository
 import com.illustar0.teishucan.data.ZzuSession
 import com.illustar0.teishucan.data.campusDateTicks
@@ -99,6 +100,7 @@ class TimetableViewModel(
     session: ZzuSession,
     private val timetable: TimetableRepository,
     private val calendar: TimetableCalendarRepository,
+    private val exportSettings: TimetableExportSettingsRepository,
     private val documentExporter: DocumentExporter,
 ) : ViewModel() {
     @AssistedFactory
@@ -153,7 +155,7 @@ class TimetableViewModel(
 
     private val exportUiState: Flow<TimetableExportUiState> = combine(
         isExportSheetOpen,
-        calendar.settings,
+        exportSettings.settings,
         deviceCalendars,
         syncedStatus,
         combine(calendarAccess, permissionDeniedExplicitly, isExportBusy, ::Triple),
@@ -243,7 +245,7 @@ class TimetableViewModel(
     }
 
     fun updateExportSettings(transform: (TimetableExportSettings) -> TimetableExportSettings) {
-        viewModelScope.launch { calendar.updateSettings(transform) }
+        viewModelScope.launch { exportSettings.update(transform) }
     }
 
     fun refreshCalendarAccess() {
@@ -287,7 +289,7 @@ class TimetableViewModel(
 
             val currentState = state.value
             val term = currentState.term?.takeIf { currentState.status == TimetableStatus.Ready } ?: return@launch
-            val settings = calendar.settings.value
+            val settings = exportSettings.settings.value
             val lessons = term.lessonsForExport(currentState.conflictChoices, settings.onlyPinned)
             if (lessons.isEmpty()) return@launch
             val wasAlreadySynced = syncedStatus.value != null
@@ -329,7 +331,7 @@ class TimetableViewModel(
     fun exportIcs(suggestedFileName: String, calendarName: String) {
         val currentState = state.value
         val term = currentState.term?.takeIf { currentState.status == TimetableStatus.Ready } ?: return
-        val settings = calendar.settings.value
+        val settings = exportSettings.settings.value
         val lessonCount = term.lessonsForExport(currentState.conflictChoices, settings.onlyPinned).size
         if (lessonCount == 0) return
 

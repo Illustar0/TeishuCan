@@ -1,57 +1,29 @@
 package com.illustar0.teishucan.data
 
 import co.touchlab.kermit.Logger
-import com.illustar0.teishucan.di.ApplicationScope
 import com.illustar0.teishucan.domain.CalendarSyncRequest
 import com.illustar0.teishucan.domain.DeviceCalendar
 import com.illustar0.teishucan.domain.SyncedCalendarStatus
-import com.illustar0.teishucan.domain.TimetableExportSettings
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import okio.IOException
 
 private val log = Logger.withTag("TeishuCan.Calendar")
 
-internal const val TimetableExportSettingsFileName = "timetable_export_settings.json"
-
+/** 把学期课程同步到系统日历，同一时间只执行一次同步或删除。 */
 @SingleIn(AppScope::class)
 @Inject
 class TimetableCalendarRepository(
     private val gateway: SystemCalendarGateway,
-    stores: JsonDataStoreFactory,
-    @ApplicationScope scope: CoroutineScope,
+    private val exportSettings: TimetableExportSettingsRepository,
 ) {
-    private val settingsStore = stores.create(
-        name = TimetableExportSettingsFileName,
-        defaultValue = TimetableExportSettings(),
-        serializer = TimetableExportSettings.serializer(),
-    )
     private val syncMutex = Mutex()
 
     val isSupported: Boolean
         get() = gateway.isSupported
-
-    val settings: StateFlow<TimetableExportSettings> = settingsStore.data.stateIn(
-        scope = scope,
-        started = SharingStarted.Eagerly,
-        initialValue = TimetableExportSettings(),
-    )
-
-    suspend fun updateSettings(transform: (TimetableExportSettings) -> TimetableExportSettings) {
-        try {
-            settingsStore.update(transform)
-        } catch (cause: IOException) {
-            log.e(cause) { "Could not save timetable export settings: $cause" }
-        }
-    }
 
     suspend fun checkAccess(): CalendarAccessState =
         if (!gateway.isSupported) CalendarAccessState.Unsupported else gateway.checkAccess()
@@ -72,7 +44,7 @@ class TimetableCalendarRepository(
         try {
             val status = gateway.syncTerm(request)
             if (request.targetCalendarId != null && request.targetCalendarId != status.calendarId) {
-                updateSettings { it.copy(targetCalendarId = null) }
+                exportSettings.update { it.copy(targetCalendarId = null) }
             }
             status
         } catch (cause: CancellationException) {

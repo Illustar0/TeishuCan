@@ -1,8 +1,11 @@
 package com.illustar0.teishucan.di
 
+import com.illustar0.teishucan.platform.DiagnosticsBackend
+import com.illustar0.teishucan.platform.FirebaseDiagnosticsBackend
 import com.illustar0.teishucan.platform.PlatformFeature
 import com.illustar0.teishucan.platform.SystemPasswordManager
 import com.illustar0.teishucan.platform.UpdateDelivery
+import com.illustar0.teishucan.platform.isFirebaseConfigured
 import com.illustar0.teishucan.reminder.ClassReminderNotificationDelegate
 import com.illustar0.teishucan.resources.Res
 import com.illustar0.teishucan.widget.IosClassWidgets
@@ -33,6 +36,11 @@ interface IosAppGraph : SharedAppGraph {
     /** iOS 不允许应用安装自己下载的安装包，发现新版本时只能引导用户去 Release 页面。 */
     @Provides
     fun provideUpdateDelivery(): UpdateDelivery = UpdateDelivery.ReleasePage
+
+    /** 只有打包了 Firebase 配置文件的构建才会初始化 Firebase。 */
+    @Provides
+    fun provideDiagnosticsBackend(implementation: FirebaseDiagnosticsBackend): PlatformFeature<DiagnosticsBackend> =
+        if (isFirebaseConfigured()) PlatformFeature.Available(implementation) else PlatformFeature.Unavailable
 
     /** iOS 不允许应用主动拉起密码面板，存取密码都交给键盘上方的系统自动填充。 */
     @Provides

@@ -2,7 +2,6 @@ package com.illustar0.teishucan.platform
 
 import co.touchlab.kermit.Logger
 import dev.zacsweers.metro.AppScope
-import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import platform.Foundation.NSBundle
@@ -26,16 +25,13 @@ internal fun configureFirebaseIfAvailable(): Boolean {
     return true
 }
 
+/** [configureFirebaseIfAvailable] 是否已经初始化 Firebase。 */
+internal fun isFirebaseConfigured(): Boolean = FIRApp.defaultApp() != null
+
 @SingleIn(AppScope::class)
-@ContributesBinding(AppScope::class)
 @Inject
 class FirebaseDiagnosticsBackend : DiagnosticsBackend {
-    /** 只有打包了 Firebase 配置文件的构建才会初始化 Firebase。 */
-    override val isSupported: Boolean
-        get() = FIRApp.defaultApp() != null
-
     override fun setCollectionEnabled(isEnabled: Boolean) {
-        if (!isSupported) return
         FIRAnalytics.setAnalyticsCollectionEnabled(isEnabled)
         val crashlytics = FIRCrashlytics.crashlytics()
         crashlytics.setCrashlyticsCollectionEnabled(isEnabled)

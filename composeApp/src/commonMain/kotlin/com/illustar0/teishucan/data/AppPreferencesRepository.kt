@@ -5,6 +5,7 @@ import com.illustar0.teishucan.di.ApplicationScope
 import com.illustar0.teishucan.domain.AppPreferences
 import com.illustar0.teishucan.platform.DiagnosticsBackend
 import com.illustar0.teishucan.platform.GeneratedAppBuildInfo
+import com.illustar0.teishucan.platform.PlatformFeature
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -42,27 +43,27 @@ class AppPreferencesRepository(stores: JsonDataStoreFactory) {
 @SingleIn(AppScope::class)
 @Inject
 class DiagnosticsController(
-    private val backend: DiagnosticsBackend,
+    private val backend: PlatformFeature<DiagnosticsBackend>,
     private val preferences: AppPreferencesRepository,
     @ApplicationScope private val scope: CoroutineScope,
 ) {
     fun syncOnChanges() {
-        if (!backend.isSupported) return
+        if (backend !is PlatformFeature.Available) return
         // Firebase 会跨启动保留运行时设置的开关，必须显式关闭才能覆盖先前运行留下的开启状态。
         if (!GeneratedAppBuildInfo.IS_OFFICIAL_BUILD) {
-            applyCollectionEnabled(false)
+            backend.api.applyCollectionEnabled(false)
             return
         }
         scope.launch {
             preferences.preferences
                 .map { it.isDiagnosticsEnabled }
                 .distinctUntilChanged()
-                .collect(::applyCollectionEnabled)
+                .collect { backend.api.applyCollectionEnabled(it) }
         }
     }
 
-    private fun applyCollectionEnabled(isEnabled: Boolean) {
+    private fun DiagnosticsBackend.applyCollectionEnabled(isEnabled: Boolean) {
         log.i { "Turned diagnostics collection ${if (isEnabled) "on" else "off"}" }
-        backend.setCollectionEnabled(isEnabled)
+        setCollectionEnabled(isEnabled)
     }
 }

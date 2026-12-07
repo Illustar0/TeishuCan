@@ -112,7 +112,9 @@ private fun NextClassCard(day: AgendaDay, isTomorrow: Boolean) {
                 CardMeta(
                     text = location,
                     layout = R.layout.widget_card_location,
-                    modifier = GlanceModifier.padding(end = if (hasIcon) iconWidth + IconTextGap else 0.dp),
+                    modifier = GlanceModifier.padding(
+                        end = if (hasIcon) locationEndInset(iconWidth, WidgetPadding) else 0.dp,
+                    ),
                 )
             }
             PeriodStrip(
@@ -124,6 +126,10 @@ private fun NextClassCard(day: AgendaDay, isTomorrow: Boolean) {
         }
     }
 }
+
+/** 图标贴着卡片外沿摆放，内容列已有 [cardPadding] 右留白，只需补足图标探入内容区的宽度与间距。 */
+internal fun locationEndInset(iconWidth: Dp, cardPadding: Dp): Dp =
+    (iconWidth + IconTextGap - cardPadding).coerceAtLeast(0.dp)
 
 /**
  * 卡片上的课程名。明天的课在前面用主色标上“明天”，以免误以为是今天的课。

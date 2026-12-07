@@ -27,6 +27,12 @@ val projectVersion = computeProjectVersion()
 nucleus.application {
     mainClass = "com.illustar0.teishucan.MainKt"
 
+    buildTypes.release.proguard {
+        // ProGuard 不像 R8 那样自己读库里带的规则；打开后还会保留各库经 ServiceLoader 加载的实现。
+        consumerRules = true
+        configurationFiles.from(project.file("proguard-rules.pro"))
+    }
+
     nativeDistributions {
         targetFormats(TargetFormat.Dmg)
         packageName = "TeishuCan"

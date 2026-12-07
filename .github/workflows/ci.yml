@@ -27,7 +27,7 @@ jobs:
       - uses: ./.github/actions/setup-build
 
       - name: Check
-        run: ./gradlew --continue :composeApp:detekt :androidApp:detekt :androidApp:lintDebug :composeApp:testAndroidHostTest :androidApp:assembleDebug
+        run: ./gradlew --continue :composeApp:detekt :androidApp:detekt :androidApp:lintDebug :composeApp:testAndroidHostTest :composeApp:jvmTest :androidApp:assembleDebug
 
   ios:
     runs-on: macos-latest

@@ -5,3 +5,6 @@
 -keepnames class androidx.credentials.exceptions.**
 -keepnames class com.illustar0.teishucan.data.UpdateChecksumMismatchException
 -keepnames class com.illustar0.teishucan.platform.InvalidUpdateApkException
+-keepnames class androidx.datastore.core.CorruptionException
+-keepnames class kotlinx.serialization.SerializationException
+-keepnames class * extends kotlinx.serialization.SerializationException

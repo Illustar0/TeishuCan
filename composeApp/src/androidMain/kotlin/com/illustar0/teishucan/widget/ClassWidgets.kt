@@ -36,6 +36,7 @@ import kotlin.reflect.KClass
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -54,6 +55,12 @@ import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 
 private val log = Logger.withTag("TeishuCan.ClassWidget")
+
+/** 同一轮广播或发布内复用刚算出的快照，避免多处同时启动会话时重复读取状态与重设闹钟。 */
+private val FreshSnapshotWindow = 1.seconds
+
+internal fun isSnapshotFresh(cachedElapsed: Duration?, nowElapsed: Duration): Boolean =
+    cachedElapsed != null && nowElapsed - cachedElapsed in Duration.ZERO..FreshSnapshotWindow
 
 /** 课程小组件要展示的内容，几种小组件共用这一份。[agenda] 是按 [moment] 这一刻算出来的。 */
 internal data class ClassWidgetContent(
@@ -110,8 +117,25 @@ class ClassWidgets(
     /** 已发布的内容，供小组件会话存活期间跟随重组。 */
     internal val updates: Flow<ClassWidgetContent> = latest.filterNotNull()
 
-    /** 取当前要画的内容：已有发布的就直接用，冷启动首帧还没发布完时现算一份。 */
-    internal suspend fun currentContent(): ClassWidgetContent = latest.value ?: contentOf(inputs.first())
+    /**
+     * 取此刻要画的快照并确保排上下一次闹钟：刚算过不久就直接复用；
+     * 陈旧或尚未生成时按当前时刻重算一份，供系统单独更新某个小组件时同步状态，不反向惊动其他小组件。
+     */
+    internal suspend fun currentContent(): ClassWidgetContent = publishLock.withLock {
+        val nowElapsed = SystemClock.elapsedRealtime().milliseconds
+        val cached = latest.value
+        if (cached != null && isSnapshotFresh(cached.moment.elapsedRealtime, nowElapsed)) {
+            return@withLock cached
+        }
+        val content = contentOf(inputs.first())
+        if (placedWidgets().isEmpty()) {
+            clearSchedule()
+        } else {
+            latest.value = content
+            scheduleRefresh(content.agenda.nextChangeAt.toInstant(CampusZone))
+        }
+        content
+    }
 
     /** 系统小组件面板预览用的示例内容，随当前保存的主题和 [localizedContext] 的语言渲染。 */
     internal suspend fun previewContent(localizedContext: Context): ClassWidgetContent =

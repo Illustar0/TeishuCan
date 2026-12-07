@@ -116,7 +116,7 @@ private fun GlanceModifier.widgetBackground(color: ColorProvider): GlanceModifie
 abstract class ClassWidgetReceiver : GlanceAppWidgetReceiver() {
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         super.onUpdate(context, appWidgetManager, appWidgetIds)
-        launch(context) { it.refresh() }
+        launch(context) { it.currentContent() }
     }
 
     override fun onDisabled(context: Context) {

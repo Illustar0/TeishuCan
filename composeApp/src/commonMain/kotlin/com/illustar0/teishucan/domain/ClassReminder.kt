@@ -31,6 +31,15 @@ data class ClassOccurrenceId(val classId: Long, val startsAt: LocalDateTime) {
     /** 这次课在持久集合与平台系统提醒里的稳定标识。 */
     val tag: String
         get() = "$classId@$startsAt"
+
+    companion object {
+        /** 由 [tag] 还原出是哪次课；不是这种格式时返回 null。 */
+        fun fromTagOrNull(tag: String): ClassOccurrenceId? {
+            val classId = tag.substringBefore('@').toLongOrNull() ?: return null
+            val startsAt = LocalDateTime.Formats.ISO.parseOrNull(tag.substringAfter('@', "")) ?: return null
+            return ClassOccurrenceId(classId, startsAt)
+        }
+    }
 }
 
 /** [entry] 这一次课实际的开始时刻 [startsAt] 与结束时刻 [endsAt]。 */

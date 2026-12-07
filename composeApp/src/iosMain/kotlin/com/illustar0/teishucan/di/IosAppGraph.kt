@@ -10,6 +10,7 @@ import com.illustar0.teishucan.platform.UpdateDelivery
 import com.illustar0.teishucan.platform.isFirebaseConfigured
 import com.illustar0.teishucan.reminder.ClassReminderEngine
 import com.illustar0.teishucan.reminder.ClassReminderNotificationDelegate
+import com.illustar0.teishucan.reminder.IosNotificationCenter
 import com.illustar0.teishucan.reminder.LocalNotificationReminderEngine
 import com.illustar0.teishucan.resources.Res
 import com.illustar0.teishucan.widget.IosClassWidgets
@@ -42,9 +43,8 @@ interface IosAppGraph : SharedAppGraph {
     fun provideUpdateDelivery(): UpdateDelivery = UpdateDelivery.ReleasePage
 
     @Provides
-    fun provideClassReminderEngine(
-        implementation: LocalNotificationReminderEngine,
-    ): PlatformFeature<ClassReminderEngine> = PlatformFeature.Available(implementation)
+    fun provideClassReminderEngine(): PlatformFeature<ClassReminderEngine> =
+        PlatformFeature.Available(LocalNotificationReminderEngine(IosNotificationCenter()))
 
     /** 只有打包了 Firebase 配置文件的构建才会初始化 Firebase。 */
     @Provides

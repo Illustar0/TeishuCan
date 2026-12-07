@@ -1,5 +1,7 @@
 package com.illustar0.teishucan.di
 
+import com.illustar0.teishucan.platform.PlatformFeature
+import com.illustar0.teishucan.platform.SystemPasswordManager
 import com.illustar0.teishucan.platform.UpdateDelivery
 import com.illustar0.teishucan.reminder.ClassReminderNotificationDelegate
 import com.illustar0.teishucan.resources.Res
@@ -31,6 +33,10 @@ interface IosAppGraph : SharedAppGraph {
     /** iOS 不允许应用安装自己下载的安装包，发现新版本时只能引导用户去 Release 页面。 */
     @Provides
     fun provideUpdateDelivery(): UpdateDelivery = UpdateDelivery.ReleasePage
+
+    /** iOS 不允许应用主动拉起密码面板，存取密码都交给键盘上方的系统自动填充。 */
+    @Provides
+    fun provideSystemPasswordManager(): PlatformFeature<SystemPasswordManager> = PlatformFeature.Unavailable
 
     /** 构建时由 aboutlibraries 插件导出，作为 iosMain 的 Compose 资源打进框架。 */
     @Provides

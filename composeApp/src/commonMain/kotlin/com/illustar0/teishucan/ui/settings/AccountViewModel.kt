@@ -15,6 +15,7 @@ import com.illustar0.teishucan.domain.LoginResult
 import com.illustar0.teishucan.domain.campusReason
 import com.illustar0.teishucan.platform.PasswordCredentialData
 import com.illustar0.teishucan.platform.PickPasswordResult
+import com.illustar0.teishucan.platform.PlatformFeature
 import com.illustar0.teishucan.platform.SystemPasswordManager
 import com.illustar0.teishucan.resources.Res
 import com.illustar0.teishucan.resources.login_failed
@@ -90,7 +91,7 @@ data class PasswordManagerFeedback(val messageRes: StringResource, val isError: 
 @ContributesIntoMap(AppScope::class)
 class AccountViewModel(
     private val session: ZzuSession,
-    private val passwordManager: SystemPasswordManager,
+    private val passwordManager: PlatformFeature<SystemPasswordManager>,
 ) : ViewModel() {
     private val outcomes = Channel<ActionOutcome>(Channel.CONFLATED)
 
@@ -99,7 +100,7 @@ class AccountViewModel(
     val logoutFailure = PendingFailure()
 
     val isSystemPasswordManagerSupported: Boolean
-        get() = passwordManager.isSupported
+        get() = passwordManager is PlatformFeature.Available
 
     /**
      * 等待交给系统密码管理器保存的账号密码，没有时为 null。
@@ -135,7 +136,7 @@ class AccountViewModel(
     }
 
     fun chooseSavedPassword(onPicked: () -> Unit = {}) {
-        if (!passwordManager.isSupported) return
+        if (passwordManager !is PlatformFeature.Available) return
         val attempt = login ?: return
         if (!attempt.canSubmitCredentials) return
         attempt.failure = null
@@ -143,7 +144,7 @@ class AccountViewModel(
         attempt.isChoosingPassword = true
         viewModelScope.launch {
             val picked = try {
-                passwordManager.pickPassword()
+                passwordManager.api.pickPassword()
             } finally {
                 attempt.isChoosingPassword = false
             }
@@ -191,7 +192,7 @@ class AccountViewModel(
             return
         }
         attempt.account.setTextAndPlaceCursorAtEnd(account)
-        val shouldOfferPasswordSave = action == LoginAction.Login && passwordManager.isSupported
+        val shouldOfferPasswordSave = action == LoginAction.Login && passwordManager is PlatformFeature.Available
         submit(attempt, action, Res.string.login_failed, onFailure = { attempt.password.clearText() }) {
             val passwordSave = if (shouldOfferPasswordSave) PasswordCredentialData(account, password) else null
             when (val result = session.login(account, password)) {
@@ -233,7 +234,7 @@ class AccountViewModel(
             logoutFailure.capture {
                 session.logout()
                 pendingPasswordSave = null
-                passwordManager.clearCredentialState()
+                if (passwordManager is PlatformFeature.Available) passwordManager.api.clearCredentialState()
             }
         }
     }
@@ -253,7 +254,7 @@ class AccountViewModel(
 
     /** 交由系统密码管理器处理 [credential]，完成后确认消费（不论用户是否同意保存）。这期间又到来的新请求会保留。 */
     suspend fun savePendingPassword(credential: PasswordCredentialData) {
-        passwordManager.savePassword(credential)
+        if (passwordManager is PlatformFeature.Available) passwordManager.api.savePassword(credential)
         if (pendingPasswordSave === credential) pendingPasswordSave = null
     }
 

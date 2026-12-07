@@ -1,6 +1,10 @@
 package com.illustar0.teishucan.di
 
 import android.content.Context
+import android.os.Build
+import com.illustar0.teishucan.platform.AndroidSystemPasswordManager
+import com.illustar0.teishucan.platform.PlatformFeature
+import com.illustar0.teishucan.platform.SystemPasswordManager
 import com.illustar0.teishucan.widget.ClassWidgets
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.DependencyGraph
@@ -31,6 +35,17 @@ interface AndroidAppGraph : SharedAppGraph {
             socketTimeout = HttpSocketTimeoutMs
         }
     }
+
+    /** Android 14 起系统密码管理器才能主动拉起选择面板保存和填入密码。 */
+    @Provides
+    fun provideSystemPasswordManager(
+        implementation: AndroidSystemPasswordManager,
+    ): PlatformFeature<SystemPasswordManager> =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            PlatformFeature.Available(implementation)
+        } else {
+            PlatformFeature.Unavailable
+        }
 
     @DependencyGraph.Factory
     fun interface Factory {

@@ -17,10 +17,12 @@ sealed interface PickPasswordResult {
     data object Unavailable : PickPasswordResult
 }
 
-/** 调用系统密码管理器存取账号密码的平台接口；不支持主动拉起凭据面板的平台返回 [isSupported] 为 `false`，交由键盘自动填充处理。 */
+/**
+ * 调用系统密码管理器存取账号密码的平台接口。
+ *
+ * 不能主动拉起凭据面板的平台提供 [PlatformFeature.Unavailable]，存取密码交给键盘自动填充。
+ */
 interface SystemPasswordManager {
-    val isSupported: Boolean
-
     suspend fun pickPassword(): PickPasswordResult
 
     suspend fun savePassword(credential: PasswordCredentialData)

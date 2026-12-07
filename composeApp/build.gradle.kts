@@ -193,6 +193,7 @@ kotlin {
 
         jvmMain.dependencies {
             implementation(libs.ktor.client.okhttp)
+            implementation(libs.nucleus.application)
             implementation(libs.nucleus.share)
         }
 

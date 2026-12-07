@@ -47,6 +47,9 @@ class DiagnosticsController(
     private val preferences: AppPreferencesRepository,
     @ApplicationScope private val scope: CoroutineScope,
 ) {
+    /** 当前平台能否上报诊断数据。 */
+    val isSupported: Boolean = backend is PlatformFeature.Available
+
     fun syncOnChanges() {
         if (backend !is PlatformFeature.Available) return
         // Firebase 会跨启动保留运行时设置的开关，必须显式关闭才能覆盖先前运行留下的开启状态。

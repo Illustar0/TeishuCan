@@ -4,11 +4,10 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
+import com.illustar0.teishucan.data.DiagnosticsController
 import com.illustar0.teishucan.data.ElectricityRepository
 import com.illustar0.teishucan.data.OfflineCacheRepository
 import com.illustar0.teishucan.data.PortraitRepository
-import com.illustar0.teishucan.platform.DiagnosticsBackend
-import com.illustar0.teishucan.platform.PlatformFeature
 import com.illustar0.teishucan.ui.component.ActionOutcome
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
@@ -37,7 +36,7 @@ private val StateStopTimeout = 5.seconds
 class SettingsViewModel(
     electricity: ElectricityRepository,
     portraits: PortraitRepository,
-    diagnostics: PlatformFeature<DiagnosticsBackend>,
+    diagnostics: DiagnosticsController,
     private val offlineCache: OfflineCacheRepository,
 ) : ViewModel() {
     private val cacheSizeFlow = MutableStateFlow<Long?>(null)
@@ -45,7 +44,7 @@ class SettingsViewModel(
 
     val portrait: StateFlow<ImageBitmap?> = portraits.portrait
 
-    val isDiagnosticsSupported: Boolean = diagnostics is PlatformFeature.Available
+    val isDiagnosticsSupported: Boolean = diagnostics.isSupported
 
     val meterCount: StateFlow<Int?> = electricity.meters
         .map { it?.size }

@@ -1,5 +1,6 @@
 package com.illustar0.teishucan.platform
 
+import dev.nucleusframework.core.runtime.Platform
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 
 internal actual object PlatformCapabilities {
@@ -13,7 +14,7 @@ internal actual object PlatformCapabilities {
         get() = false
 
     actual val isNotificationPermissionRequired: Boolean
-        get() = false
+        get() = Platform.Current == Platform.MacOS
 
     actual val isLiveUpdateSupported: Boolean
         get() = false

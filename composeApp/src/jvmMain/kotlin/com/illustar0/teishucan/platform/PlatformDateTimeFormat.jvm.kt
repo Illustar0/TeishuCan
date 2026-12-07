@@ -36,6 +36,10 @@ internal actual fun rememberPlatformLocalizedFormatter(skeleton: String): Locali
 internal actual fun rememberPlatformClassTimeFormatter(): LocalizedFormatter =
     rememberPlatformLocalizedFormatter(ClassTimeSkeleton)
 
+/** 界面之外（如通知正文）按当前语言格式化上课时刻。 */
+internal fun platformClassTimeFormatter(): LocalizedFormatter =
+    JvmLocalizedFormatter(DateTimeFormatter.ofLocalizedPattern(ClassTimeSkeleton).withLocale(Locale.getDefault()))
+
 @Composable
 @ReadOnlyComposable
 internal actual fun platformLocalizedDayName(day: DayOfWeek, style: DayNameStyle): String {

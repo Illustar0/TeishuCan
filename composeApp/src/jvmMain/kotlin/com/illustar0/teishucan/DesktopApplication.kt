@@ -28,8 +28,10 @@ import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.data.FileLogWriter
 import com.illustar0.teishucan.di.JvmAppGraph
 import com.illustar0.teishucan.domain.AccountState
+import com.illustar0.teishucan.domain.StartDestination
 import com.illustar0.teishucan.platform.PlatformAppIcon
 import com.illustar0.teishucan.platform.selectedAppLanguage
+import com.illustar0.teishucan.reminder.MacClassReminderNotificationDelegate
 import com.illustar0.teishucan.resources.Res
 import com.illustar0.teishucan.resources.app_name
 import com.illustar0.teishucan.ui.MainViewModel
@@ -63,6 +65,9 @@ private val InitialWindowSize = DpSize(1100.dp, 760.dp)
 private val MinWindowSize = DpSize(380.dp, 600.dp)
 private val TitleBarIconSize = 18.dp
 
+/** 应用外要求打开的页面，主界面打开后清空。 */
+private val requestedDestination = MutableStateFlow<StartDestination?>(null)
+
 /** 桌面端入口，由 `:desktopApp` 的 `main` 调用；主窗口获得焦点时算作回到前台。 */
 fun runDesktopApplication(args: Array<String>) {
     val isWindowFocused = MutableStateFlow(false)
@@ -83,6 +88,11 @@ private fun startApplication(isForeground: Flow<Boolean>): JvmAppGraph {
     Logger.addLogWriter(fileLogWriter)
     val graph = createGraph<JvmAppGraph>()
     graph.bootstrap.start(fileLogWriter, isForeground)
+    MacClassReminderNotificationDelegate(
+        reminders = graph.classReminders,
+        scope = graph.applicationScope,
+        onReminderOpen = { requestedDestination.value = StartDestination.Timetable },
+    ).install()
     return graph
 }
 
@@ -124,6 +134,7 @@ private fun DecoratedWindowScope.MainWindowContent(graph: JvmAppGraph) {
     // 主题、偏好和会话就绪前暂不渲染主界面，避免首帧闪成错误的主题、起始页或登录态。
     val ready = startupState as? StartupState.Ready ?: return
     val account by viewModel.account.collectAsStateWithLifecycle()
+    val pendingDestination by requestedDestination.collectAsStateWithLifecycle()
     val appLanguage by selectedAppLanguage.collectAsStateWithLifecycle()
     val isDark = ready.themeSettings.mode.isDark(isSystemInDarkTheme())
 
@@ -143,8 +154,8 @@ private fun DecoratedWindowScope.MainWindowContent(graph: JvmAppGraph) {
                                 appPreferences = ready.appPreferences,
                                 onAppPreferencesUpdate = viewModel::updateAppPreferences,
                                 isSignedOut = account == AccountState.SignedOut,
-                                requestedDestination = null,
-                                onRequestedDestinationOpen = {},
+                                requestedDestination = pendingDestination,
+                                onRequestedDestinationOpen = { requestedDestination.value = null },
                             )
                         }
                     }

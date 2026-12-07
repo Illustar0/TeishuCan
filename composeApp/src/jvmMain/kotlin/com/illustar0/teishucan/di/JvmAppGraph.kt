@@ -9,8 +9,11 @@ import com.illustar0.teishucan.platform.PlatformFeature
 import com.illustar0.teishucan.platform.SystemPasswordManager
 import com.illustar0.teishucan.platform.UpdateDelivery
 import com.illustar0.teishucan.reminder.ClassReminderEngine
+import com.illustar0.teishucan.reminder.LocalNotificationReminderEngine
+import com.illustar0.teishucan.reminder.MacNotificationCenter
 import com.illustar0.teishucan.resources.Res
 import dev.nucleusframework.core.runtime.Platform
+import dev.nucleusframework.notification.NotificationCenter
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
@@ -23,7 +26,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 private const val HttpConnectTimeoutMs = 15_000L
 private const val HttpSocketTimeoutMs = 30_000L
 
-/** 桌面端的依赖图。课前提醒、系统日历、系统密码管理器和诊断上报还没有桌面实现，一律不可用。 */
+/** 桌面端的依赖图。系统日历、系统密码管理器和诊断上报还没有桌面实现，一律不可用。 */
 @DependencyGraph(AppScope::class)
 interface JvmAppGraph : SharedAppGraph {
     @Provides
@@ -46,8 +49,14 @@ interface JvmAppGraph : SharedAppGraph {
     @Provides
     fun provideUpdateDelivery(): UpdateDelivery = UpdateDelivery.ReleasePage
 
+    /** macOS 用系统通知提醒上课，只在打包好的 .app 里可用；`./gradlew run` 起的进程没有 bundle id，系统不给它发通知。 */
     @Provides
-    fun provideClassReminderEngine(): PlatformFeature<ClassReminderEngine> = PlatformFeature.Unavailable
+    fun provideClassReminderEngine(): PlatformFeature<ClassReminderEngine> =
+        if (NotificationCenter.isAvailable) {
+            PlatformFeature.Available(LocalNotificationReminderEngine(MacNotificationCenter()))
+        } else {
+            PlatformFeature.Unavailable
+        }
 
     @Provides
     fun provideDiagnosticsBackend(): PlatformFeature<DiagnosticsBackend> = PlatformFeature.Unavailable

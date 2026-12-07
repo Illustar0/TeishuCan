@@ -5,12 +5,15 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceModifier
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
+import androidx.glance.LocalSize
 import androidx.glance.appwidget.AndroidRemoteViews
 import androidx.glance.background
 import androidx.glance.layout.Box
@@ -27,8 +30,26 @@ import com.illustar0.teishucan.platform.platformLocalizedFormatter
 import com.illustar0.teishucan.shared.R
 import com.illustar0.teishucan.ui.component.LocalizedFormatter
 
-/** 小组件内容四周的留白。 */
+/** 小组件四周的留白；5 列桌面上的窄格位改用 [CompactWidgetPadding]，给文字和节次条多腾出一点横向空间。 */
 internal val WidgetPadding = 14.dp
+internal val CompactWidgetPadding = 12.dp
+internal val CompactCardMaxWidth = 150.dp
+
+/** 两行高卡片预备的几档宽度：覆盖窄屏兜底、5 列 2×2、4 列 2×2、5 列 3×2 与 4×2。 */
+internal val CardResponsiveWidths: List<Dp> = listOf(110.dp, 120.dp, 156.dp, 190.dp, 256.dp)
+
+internal val Dp.isCompactCardWidth: Boolean
+    get() = this < CompactCardMaxWidth
+
+internal fun cardPadding(width: Dp): Dp = if (width.isCompactCardWidth) CompactWidgetPadding else WidgetPadding
+
+internal fun cartesianSizes(widths: Iterable<Dp>, heights: Iterable<Dp>): Set<DpSize> = buildSet {
+    for (width in widths) {
+        for (height in heights) {
+            add(DpSize(width, height))
+        }
+    }
+}
 
 /** 小标签和地点图标这类次要内容的不透明度。 */
 internal const val LabelAlpha = 0.6f
@@ -75,7 +96,8 @@ internal fun RemoteViewsSlot(
 /** 没登录时的提示，措辞和应用首页一样。 */
 @Composable
 internal fun SignedOutNotice() {
-    Column(GlanceModifier.fillMaxSize().padding(WidgetPadding)) {
+    val padding = cardPadding(LocalSize.current.width)
+    Column(GlanceModifier.fillMaxSize().padding(padding)) {
         WidgetText(
             text = widgetString(R.string.widget_signed_out_title),
             style = widgetTextStyle(17.sp, isBold = true),
@@ -126,7 +148,8 @@ private fun NoNextClassNotice() {
 /** 没有课可展示时的版式：“下一节课”的小标签下面一行大字 [headline]，底部可以再放几行说明 [footer]。 */
 @Composable
 private fun NextClassHeadline(headline: String, footer: @Composable () -> Unit = {}) {
-    Column(GlanceModifier.fillMaxSize().padding(WidgetPadding)) {
+    val padding = cardPadding(LocalSize.current.width)
+    Column(GlanceModifier.fillMaxSize().padding(padding)) {
         WidgetText(text = widgetString(R.string.widget_next_class), style = labelTextStyle(), maxLines = 1)
         WidgetText(
             text = headline,

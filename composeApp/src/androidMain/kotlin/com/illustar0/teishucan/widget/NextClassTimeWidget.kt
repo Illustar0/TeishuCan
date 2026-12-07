@@ -78,10 +78,12 @@ internal data class TimeLineTypography(
     val unitBaselineLiftDp: Float,
 )
 
+internal val NextClassTimeResponsiveSizes = cartesianSizes(CardResponsiveWidths, listOf(110.dp))
+
 /** “下一节课 · 时间”：把开始时间放大，顶上一行倒计时，适合只关心几点出门的人。 */
 internal class NextClassTimeWidget : ClassWidget() {
-    // 时刻和“下课”要按小组件的实际宽度调整字号，免得窄格位下放不下。
-    override val sizeMode: SizeMode = SizeMode.Exact
+    // 高矮差异由中间的留白消化，只需按宽度分出几档，提前算好时刻与后缀的字号交给桌面。
+    override val sizeMode: SizeMode = SizeMode.Responsive(NextClassTimeResponsiveSizes)
 
     override val previewSizeMode: PreviewSizeMode = SquareWidgetPreviewSizes
 
@@ -110,12 +112,14 @@ private fun NextClassTimeCard(day: AgendaDay, isTomorrow: Boolean, moment: Widge
     val time = rememberClassTimeFormatter()
     val timeText = time.format(if (isOngoing) entry.endTime else entry.startTime)
     val unitText = if (isOngoing) widgetString(R.string.widget_class_ends) else null
-    val contentWidth = (LocalSize.current.width - WidgetPadding * 2).coerceAtLeast(0.dp)
+    val width = LocalSize.current.width
+    val padding = cardPadding(width)
+    val contentWidth = (width - padding * 2).coerceAtLeast(0.dp)
     val typography = fitTimeLineTypography(
         metrics = LocalContext.current.measureTimeLineMetrics(timeText, unitText),
         availableWidth = contentWidth.value,
     )
-    Column(modifier = GlanceModifier.fillMaxSize().padding(WidgetPadding)) {
+    Column(modifier = GlanceModifier.fillMaxSize().padding(padding)) {
         when {
             isTomorrow -> WidgetText(
                 text = widgetString(R.string.widget_tomorrow),

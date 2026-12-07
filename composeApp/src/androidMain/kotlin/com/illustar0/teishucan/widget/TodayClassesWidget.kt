@@ -73,10 +73,28 @@ private val EstimatedCaptionHeight = 14.dp
 /** Glance 的一列最多只能放 10 个元素。 */
 private const val MaxLessonRows = 10
 
+private val TodayMinResponsiveWidth = 250.dp
+
+/** 有无顶栏说明时分别能完整放下 1 至 8 节课的高度；右栏宽度随容器自动伸展，只需固定最小宽度。 */
+private val TodayResponsiveHeights: List<Dp> = listOf(
+    110.dp,
+    128.dp,
+    152.dp,
+    172.dp,
+    196.dp,
+    216.dp,
+    260.dp,
+    304.dp,
+    348.dp,
+    392.dp,
+)
+
+internal val TodayClassesResponsiveSizes = cartesianSizes(listOf(TodayMinResponsiveWidth), TodayResponsiveHeights)
+
 /** “今日课程”：左边是星期、日期和周次，右边按时间列出今天还没上完的课；今天的课上完了就换成明天的。 */
 internal class TodayClassesWidget : ClassWidget() {
-    // 列表要按小组件的实际高度算出放得下几节课。
-    override val sizeMode: SizeMode = SizeMode.Exact
+    // 提前按高度档位画好不同节数的列表交给桌面，拉高或缩矮时由桌面就地切换。
+    override val sizeMode: SizeMode = SizeMode.Responsive(TodayClassesResponsiveSizes)
 
     override val previewSizeMode: PreviewSizeMode = WideWidgetPreviewSizes
 
@@ -219,9 +237,14 @@ private fun LessonList(
     trailingCaption: String? = null,
 ) {
     val hasCaption = caption != null || trailingCaption != null
-    val rowCount = lessonRowsThatFit(hasCaption = hasCaption)
+    val fontScale = LocalContext.current.resources.configuration.fontScale
+    val rowCount = lessonRowsThatFit(
+        widgetHeight = LocalSize.current.height,
+        hasCaption = hasCaption,
+        fontScale = fontScale,
+    )
     val time = rememberClassTimeFormatter()
-    val timeWidth = lessonTimeColumnWidth(is24Hour, LocalContext.current.resources.configuration.fontScale)
+    val timeWidth = lessonTimeColumnWidth(is24Hour, fontScale)
     Column(modifier = GlanceModifier.fillMaxSize()) {
         if (hasCaption) {
             val captionStyle = if (isCaptionHighlighted) {
@@ -262,13 +285,12 @@ private fun LessonList(
     }
 }
 
-/** 按小组件的实际高度估算列表放得下几节课，至少一节。 */
-@Composable
-private fun lessonRowsThatFit(hasCaption: Boolean): Int {
-    val fontScale = LocalContext.current.resources.configuration.fontScale
+/** 按档位高度 [widgetHeight]、有无顶栏说明 [hasCaption] 与字体缩放 [fontScale] 算出能完整放下的节数，至少 1 节。 */
+internal fun lessonRowsThatFit(widgetHeight: Dp, hasCaption: Boolean, fontScale: Float): Int {
     val captionHeight = if (hasCaption) EstimatedCaptionHeight * fontScale + CaptionGap else 0.dp
-    val available = LocalSize.current.height - WidgetPadding * 2 - captionHeight
-    val rows = (available + LessonGap) / (lessonHeight() + LessonGap)
+    val available = widgetHeight - WidgetPadding * 2 - captionHeight
+    val scaledRowHeight = LessonHeight * fontScale
+    val rows = (available + LessonGap) / (scaledRowHeight + LessonGap)
     return rows.toInt().coerceIn(1, MaxLessonRows)
 }
 

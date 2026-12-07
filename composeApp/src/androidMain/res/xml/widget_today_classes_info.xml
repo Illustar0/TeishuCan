@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ClassWidgets 会在上课、下课和零点时刷新，用不着系统定时更新。 -->
+<!-- ClassWidgets 会在上课、下课和零点时刷新，用不着系统定时更新。至少占 4 列宽，可横向拉满 5 列或纵向拉高列出更多课。 -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:initialLayout="@layout/glance_default_loading_layout"
-    android:minWidth="250dp"
+    android:maxResizeHeight="560dp"
+    android:maxResizeWidth="530dp"
     android:minHeight="110dp"
+    android:minResizeHeight="110dp"
+    android:minResizeWidth="250dp"
+    android:minWidth="250dp"
     android:resizeMode="horizontal|vertical"
-    android:targetCellWidth="4"
     android:targetCellHeight="2"
+    android:targetCellWidth="4"
     android:updatePeriodMillis="0"
     android:widgetCategory="home_screen" />

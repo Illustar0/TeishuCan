@@ -24,6 +24,7 @@ val appBuildInfoKotlinDir = layout.buildDirectory.dir("generated/appBuildInfo/co
 val generateAppBuildInfo = tasks.register("generateAppBuildInfo") {
     val versionName = projectVersion.versionName
     val versionCode = projectVersion.versionCode
+    val versionCore = projectVersion.versionCore
     // 只有 CI 打包分发的构建会设置该变量；本地构建一律不上报诊断数据，以免开发数据混进正式版统计。
     val isOfficialBuild = providers.environmentVariable("TEISHUCAN_OFFICIAL_BUILD")
         .map { it == "true" }
@@ -38,8 +39,7 @@ val generateAppBuildInfo = tasks.register("generateAppBuildInfo") {
     outputs.dir(kotlinDir)
     outputs.file(versionPropertiesFile)
     doLast {
-        // Apple 的 CFBundleShortVersionString 只允许数字和点，取 SemVer 的 version core，如 1.1.0-dev.61+gd06cf44 取 1.1.0。
-        val versionCore = versionName.substringBefore('-').substringBefore('+')
+        // versionCore 供 Apple 的 CFBundleShortVersionString 使用，它只允许数字和点。
         versionPropertiesFile.get().asFile.writeText(
             """
             versionName=$versionName

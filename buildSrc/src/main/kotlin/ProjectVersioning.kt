@@ -5,7 +5,11 @@ import org.gradle.api.Project
 data class ProjectVersion(
     val versionCode: Int,
     val versionName: String,
-)
+) {
+    /** SemVer 的 version core，如 `1.1.0-dev.61+gd06cf44` 取 `1.1.0`；Apple 平台的版本号字段只允许数字和点。 */
+    val versionCore: String
+        get() = versionName.substringBefore('-').substringBefore('+')
+}
 
 private val GitDescriptionPattern = Regex("""(v\d+\.\d+\.\d+)-(\d+)-g([0-9a-f]+)(-dirty)?""")
 private val VersionTagPattern = Regex("""v(\d+)\.(\d+)\.(\d+)""")

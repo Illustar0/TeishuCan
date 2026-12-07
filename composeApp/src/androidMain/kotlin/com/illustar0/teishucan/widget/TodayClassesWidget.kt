@@ -1,5 +1,6 @@
 package com.illustar0.teishucan.widget
 
+import android.widget.RemoteViews
 import androidx.annotation.PluralsRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -51,7 +52,10 @@ private const val CaptionAlpha = 0.45f
 private val CaptionGap = 6.dp
 
 private val LessonBarWidth = 3.dp
-private val LessonTimeWidth = 40.dp
+private val LessonTimeWidth24Hour = 46.dp
+private val LessonTimeWidth12Hour = 64.dp
+private const val MinTimeColumnFontScale = 1f
+private const val MaxTimeColumnFontScale = 1.25f
 
 /** 一节课里竖条、时刻、课程名三列之间的间隔，也是上下两节课之间的间隔。 */
 private val LessonGap = 8.dp
@@ -85,7 +89,7 @@ internal class TodayClassesWidget : ClassWidget() {
             agenda is ClassAgenda.NotFetched -> TodayCard(agenda.date, weekNumber = null, summary = {}) {
                 CenteredNotice(widgetString(R.string.widget_not_fetched))
             }
-            agenda is ClassAgenda.Known -> TodayClasses(agenda)
+            agenda is ClassAgenda.Known -> TodayClasses(agenda, is24Hour = content.is24Hour)
         }
     }
 }
@@ -95,7 +99,7 @@ class TodayClassesWidgetReceiver : ClassWidgetReceiver() {
 }
 
 @Composable
-private fun TodayClasses(agenda: ClassAgenda.Known) {
+private fun TodayClasses(agenda: ClassAgenda.Known, is24Hour: Boolean) {
     val today = agenda.today
     when (val shownDay = agenda.shownDay) {
         null -> TodayCard(
@@ -118,7 +122,7 @@ private fun TodayClasses(agenda: ClassAgenda.Known) {
                 weekNumber = agenda.weekNumber,
                 summary = { Summary(classesLeft, isHighlighted = true) },
             ) {
-                LessonList(today, caption = classesDone)
+                LessonList(day = today, is24Hour = is24Hour, caption = classesDone)
             }
         }
         else -> {
@@ -134,6 +138,7 @@ private fun TodayClasses(agenda: ClassAgenda.Known) {
             ) {
                 LessonList(
                     day = shownDay,
+                    is24Hour = is24Hour,
                     caption = tomorrowCaption,
                     isCaptionHighlighted = true,
                     trailingCaption = tomorrowCount,
@@ -209,6 +214,7 @@ private fun Summary(text: String, isHighlighted: Boolean = false) {
 @Composable
 private fun LessonList(
     day: AgendaDay,
+    is24Hour: Boolean,
     caption: String?,
     isCaptionHighlighted: Boolean = false,
     trailingCaption: String? = null,
@@ -216,6 +222,7 @@ private fun LessonList(
     val hasCaption = caption != null || trailingCaption != null
     val rowCount = lessonRowsThatFit(hasCaption = hasCaption)
     val time = rememberClassTimeFormatter()
+    val timeWidth = lessonTimeColumnWidth(is24Hour, LocalContext.current.resources.configuration.fontScale)
     Column(modifier = GlanceModifier.fillMaxSize()) {
         if (hasCaption) {
             val captionStyle = if (isCaptionHighlighted) {
@@ -248,6 +255,7 @@ private fun LessonList(
                     lesson = lesson,
                     isFocus = index == 0,
                     time = time,
+                    timeWidth = timeWidth,
                     modifier = if (index == 0) GlanceModifier else GlanceModifier.padding(top = LessonGap),
                 )
             }
@@ -269,12 +277,19 @@ private fun lessonRowsThatFit(hasCaption: Boolean): Int {
 @Composable
 private fun lessonHeight(): Dp = LessonHeight * LocalContext.current.resources.configuration.fontScale
 
+/** 按 12 / 24 小时制和系统字体缩放 [fontScale] 决定时刻一栏的宽度，上限封顶以免大字号挤占右侧课程名。 */
+internal fun lessonTimeColumnWidth(is24Hour: Boolean, fontScale: Float): Dp {
+    val baseWidth = if (is24Hour) LessonTimeWidth24Hour else LessonTimeWidth12Hour
+    return baseWidth * fontScale.coerceIn(MinTimeColumnFontScale, MaxTimeColumnFontScale)
+}
+
 /** 一节课：左边一道竖条，接着是上下课时刻，然后是课程名和地点；正在上的课在名字后面标上“上课中”。 */
 @Composable
 private fun LessonRow(
     lesson: AgendaLesson,
     isFocus: Boolean,
     time: LocalizedFormatter,
+    timeWidth: Dp,
     modifier: GlanceModifier = GlanceModifier,
 ) {
     val colors = LocalWidgetColors.current
@@ -288,18 +303,11 @@ private fun LessonRow(
             modifier = GlanceModifier.width(LessonBarWidth).height(lessonHeight()),
         )
         Spacer(GlanceModifier.width(LessonGap))
-        Column(modifier = GlanceModifier.width(LessonTimeWidth)) {
-            WidgetText(
-                text = time.format(entry.startTime),
-                style = widgetTextStyle(13.sp, isBold = true),
-                maxLines = 1,
-            )
-            WidgetText(
-                text = time.format(entry.endTime),
-                style = widgetTextStyle(10.5.sp, alpha = EndTimeAlpha),
-                maxLines = 1,
-            )
-        }
+        LessonTime(
+            startText = time.format(entry.startTime),
+            endText = time.format(entry.endTime),
+            modifier = GlanceModifier.width(timeWidth),
+        )
         Spacer(GlanceModifier.width(LessonGap))
         Column(modifier = GlanceModifier.defaultWeight()) {
             // 这一行不占满宽度，课程名又带着权重：名字短时标签紧跟在后面，名字太长时先截短名字，标签总能露出来。
@@ -319,6 +327,24 @@ private fun LessonRow(
             }
         }
     }
+}
+
+/** 一节课的开始时刻 [startText] 和下课时刻 [endText]，占满给定的时刻栏宽度。 */
+@Composable
+private fun LessonTime(
+    startText: String,
+    endText: String,
+    modifier: GlanceModifier = GlanceModifier,
+) {
+    val context = LocalContext.current
+    val content = LocalWidgetColors.current.content
+    val views = RemoteViews(context.packageName, R.layout.widget_lesson_time).apply {
+        setTextViewText(R.id.widget_lesson_start_time, startText)
+        setTextColor(R.id.widget_lesson_start_time, content, context)
+        setTextViewText(R.id.widget_lesson_end_time, endText)
+        setTextColor(R.id.widget_lesson_end_time, content.withAlpha(EndTimeAlpha), context)
+    }
+    RemoteViewsSlot(views, modifier)
 }
 
 /** 课程名后面的“上课中”标签。 */

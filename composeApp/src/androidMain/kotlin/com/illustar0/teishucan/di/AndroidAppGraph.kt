@@ -7,6 +7,8 @@ import com.illustar0.teishucan.platform.AndroidSystemPasswordManager
 import com.illustar0.teishucan.platform.DiagnosticsBackend
 import com.illustar0.teishucan.platform.PlatformFeature
 import com.illustar0.teishucan.platform.SystemPasswordManager
+import com.illustar0.teishucan.reminder.AndroidClassReminderEngine
+import com.illustar0.teishucan.reminder.ClassReminderEngine
 import com.illustar0.teishucan.widget.ClassWidgets
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.DependencyGraph
@@ -37,6 +39,10 @@ interface AndroidAppGraph : SharedAppGraph {
             socketTimeout = HttpSocketTimeoutMs
         }
     }
+
+    @Provides
+    fun provideClassReminderEngine(implementation: AndroidClassReminderEngine): PlatformFeature<ClassReminderEngine> =
+        PlatformFeature.Available(implementation)
 
     @Provides
     fun provideDiagnosticsBackend(implementation: AndroidDiagnosticsBackend): PlatformFeature<DiagnosticsBackend> =

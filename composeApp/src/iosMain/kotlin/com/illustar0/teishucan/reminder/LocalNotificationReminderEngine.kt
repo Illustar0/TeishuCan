@@ -9,7 +9,6 @@ import com.illustar0.teishucan.resources.Res
 import com.illustar0.teishucan.resources.class_reminder_status_at
 import com.illustar0.teishucan.resources.class_reminder_upcoming
 import dev.zacsweers.metro.AppScope
-import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlin.coroutines.resume
@@ -46,11 +45,8 @@ private const val MaxPendingReminders = 60
  * 每次对齐都整体重排：开关、提前量、语言或课表变了，待发通知的时刻与文案随之更新；已经下课或被划掉的通知从通知中心撤下。
  */
 @SingleIn(AppScope::class)
-@ContributesBinding(AppScope::class)
 @Inject
 class LocalNotificationReminderEngine : ClassReminderEngine {
-    override val isSupported: Boolean = true
-
     private val center = UNUserNotificationCenter.currentNotificationCenter()
 
     override suspend fun checkMissingAccess(): List<ClassReminderAccess> =

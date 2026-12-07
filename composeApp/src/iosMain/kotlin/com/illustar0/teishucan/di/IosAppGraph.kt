@@ -6,7 +6,9 @@ import com.illustar0.teishucan.platform.PlatformFeature
 import com.illustar0.teishucan.platform.SystemPasswordManager
 import com.illustar0.teishucan.platform.UpdateDelivery
 import com.illustar0.teishucan.platform.isFirebaseConfigured
+import com.illustar0.teishucan.reminder.ClassReminderEngine
 import com.illustar0.teishucan.reminder.ClassReminderNotificationDelegate
+import com.illustar0.teishucan.reminder.LocalNotificationReminderEngine
 import com.illustar0.teishucan.resources.Res
 import com.illustar0.teishucan.widget.IosClassWidgets
 import dev.zacsweers.metro.AppScope
@@ -36,6 +38,11 @@ interface IosAppGraph : SharedAppGraph {
     /** iOS 不允许应用安装自己下载的安装包，发现新版本时只能引导用户去 Release 页面。 */
     @Provides
     fun provideUpdateDelivery(): UpdateDelivery = UpdateDelivery.ReleasePage
+
+    @Provides
+    fun provideClassReminderEngine(
+        implementation: LocalNotificationReminderEngine,
+    ): PlatformFeature<ClassReminderEngine> = PlatformFeature.Available(implementation)
 
     /** 只有打包了 Firebase 配置文件的构建才会初始化 Firebase。 */
     @Provides

@@ -23,8 +23,6 @@ enum class ClassReminderAccess {
  * 调用方直接传入完整课程排期与提醒偏好，由各平台自行安排提醒触发时机与通知呈现方式。
  */
 interface ClassReminderEngine {
-    val isSupported: Boolean
-
     suspend fun checkMissingAccess(): List<ClassReminderAccess>
 
     suspend fun requestNotificationPermission(): Boolean

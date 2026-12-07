@@ -24,7 +24,6 @@ import com.illustar0.teishucan.domain.remindersAt
 import com.illustar0.teishucan.platform.AndroidActivityHolder
 import com.illustar0.teishucan.platform.PlatformCapabilities
 import dev.zacsweers.metro.AppScope
-import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlin.time.Instant
@@ -32,11 +31,8 @@ import kotlin.time.Instant
 private val log = Logger.withTag("TeishuCan.ClassReminder")
 
 @SingleIn(AppScope::class)
-@ContributesBinding(AppScope::class)
 @Inject
 class AndroidClassReminderEngine(private val context: Context) : ClassReminderEngine {
-    override val isSupported: Boolean = true
-
     private val notifications = ClassReminderNotifications(context)
 
     override suspend fun checkMissingAccess(): List<ClassReminderAccess> {

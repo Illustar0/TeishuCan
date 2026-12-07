@@ -10,6 +10,7 @@ import com.illustar0.teishucan.domain.ClassOccurrence
 import com.illustar0.teishucan.domain.ClassOccurrenceId
 import com.illustar0.teishucan.domain.ClassReminderLeadTime
 import com.illustar0.teishucan.domain.classOccurrences
+import com.illustar0.teishucan.platform.PlatformFeature
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -48,7 +49,7 @@ internal data class SavedClassReminders(
 @SingleIn(AppScope::class)
 @Inject
 class ClassReminders(
-    private val engine: ClassReminderEngine,
+    private val engine: PlatformFeature<ClassReminderEngine>,
     timetable: TimetableRepository,
     stores: JsonDataStoreFactory,
     @ApplicationScope private val scope: CoroutineScope,
@@ -94,19 +95,19 @@ class ClassReminders(
      * 每次进入前台也补排一轮，接上后台冻结或无法唤醒期间落下的提醒。
      */
     fun syncOnChanges(isForeground: Flow<Boolean>) {
-        if (!engine.isSupported) return
+        if (engine !is PlatformFeature.Available) return
         scope.launch {
-            inputs.repeatOnForeground(isForeground).collect { sync(it) }
+            inputs.repeatOnForeground(isForeground).collect { sync(engine.api, it) }
         }
     }
 
     /** 按此刻的时间与课表对齐通知排程，会先等会话恢复。 */
     suspend fun sync() {
-        if (!engine.isSupported) return
-        sync(inputs.first())
+        if (engine !is PlatformFeature.Available) return
+        sync(engine.api, inputs.first())
     }
 
-    private suspend fun sync(inputs: SyncInputs) = syncLock.withLock {
+    private suspend fun sync(engine: ClassReminderEngine, inputs: SyncInputs) = syncLock.withLock {
         engine.syncSchedule(
             isEnabled = inputs.saved.isEnabled,
             leadTime = inputs.saved.leadTime,

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.illustar0.teishucan.domain.ClassReminderLeadTime
+import com.illustar0.teishucan.platform.PlatformFeature
 import com.illustar0.teishucan.reminder.ClassReminderAccess
 import com.illustar0.teishucan.reminder.ClassReminderEngine
 import com.illustar0.teishucan.reminder.ClassReminders
@@ -35,7 +36,7 @@ data class ClassReminderSettingsState(
 @ContributesIntoMap(AppScope::class)
 class ClassReminderViewModel(
     private val reminders: ClassReminders,
-    private val engine: ClassReminderEngine,
+    private val engine: PlatformFeature<ClassReminderEngine>,
 ) : ViewModel() {
     /** 系统设置只在页面可见时检查，读到之前为 null。 */
     private val missingAccess = MutableStateFlow<List<ClassReminderAccess>?>(null)
@@ -56,9 +57,9 @@ class ClassReminderViewModel(
     fun setEnabled(isEnabled: Boolean) {
         viewModelScope.launch {
             reminders.setEnabled(isEnabled)
-            if (isEnabled) {
-                engine.requestNotificationPermission()
-                refreshEnvironment(lastLocaleTag.orEmpty())
+            if (isEnabled && engine is PlatformFeature.Available) {
+                engine.api.requestNotificationPermission()
+                refreshEnvironment(engine.api, lastLocaleTag.orEmpty())
             }
         }
     }
@@ -68,7 +69,7 @@ class ClassReminderViewModel(
     }
 
     fun openAccessSettings(access: ClassReminderAccess) {
-        engine.openAccessSettings(access)
+        if (engine is PlatformFeature.Available) engine.api.openAccessSettings(access)
     }
 
     /**
@@ -76,10 +77,11 @@ class ClassReminderViewModel(
      * 使正在进行的提醒与通知渠道名称立刻生效，不必等下一次定时唤醒。
      */
     fun checkEnvironment(localeTag: String) {
-        viewModelScope.launch { refreshEnvironment(localeTag) }
+        if (engine !is PlatformFeature.Available) return
+        viewModelScope.launch { refreshEnvironment(engine.api, localeTag) }
     }
 
-    private suspend fun refreshEnvironment(localeTag: String) {
+    private suspend fun refreshEnvironment(engine: ClassReminderEngine, localeTag: String) {
         val missing = engine.checkMissingAccess()
         val previousMissing = missingAccess.value
         val previousLocaleTag = lastLocaleTag

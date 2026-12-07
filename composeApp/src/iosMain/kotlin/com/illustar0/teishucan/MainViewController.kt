@@ -24,7 +24,6 @@ import com.illustar0.teishucan.domain.AccountState
 import com.illustar0.teishucan.domain.ExternalLinkMode
 import com.illustar0.teishucan.domain.StartDestination
 import com.illustar0.teishucan.domain.ThemeMode
-import com.illustar0.teishucan.platform.ToastHost
 import com.illustar0.teishucan.platform.configureFirebaseIfAvailable
 import com.illustar0.teishucan.platform.keyWindow
 import com.illustar0.teishucan.platform.selectedAppLanguage
@@ -32,6 +31,7 @@ import com.illustar0.teishucan.ui.MainViewModel
 import com.illustar0.teishucan.ui.StartupState
 import com.illustar0.teishucan.ui.TeishuCanApp
 import com.illustar0.teishucan.ui.component.SafariUriHandler
+import com.illustar0.teishucan.ui.component.ToastHost
 import com.illustar0.teishucan.ui.theme.TeishuCanTheme
 import com.illustar0.teishucan.ui.theme.rememberDayNightColors
 import com.illustar0.teishucan.widget.widgetPaletteOf

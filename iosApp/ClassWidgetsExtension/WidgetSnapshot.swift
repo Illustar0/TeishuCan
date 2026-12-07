@@ -1,7 +1,7 @@
 import Darwin
 import Foundation
 
-/// 宿主应用写入 App Group 的课表与配色快照。
+/// 宿主应用写给小组件的课表与配色快照。
 struct WidgetSnapshot: Codable, Equatable, Sendable {
     let version: Int
     let isSignedOut: Bool
@@ -65,21 +65,31 @@ struct WidgetLesson: Codable, Equatable, Sendable {
     }
 }
 
-/// 从 App Group 共享容器读取最新快照；容器不可用、文件不存在或版本不兼容时返回 nil。
+/// 读取宿主应用最新写入的快照；目录不可用、文件不存在或版本不兼容时返回 nil。
 enum WidgetSnapshotStore {
     static let fileName = "class-widgets-snapshot.json"
     static let supportedVersion = 1
 
     static func load() -> WidgetSnapshot? {
-        guard let containerURL = AppGroupContainer.sharedURL else {
-            return nil
-        }
-        let fileURL = containerURL.appendingPathComponent(fileName)
-        guard let data = try? Data(contentsOf: fileURL) else {
+        guard let directoryURL = snapshotDirectoryURL,
+              let data = try? Data(contentsOf: directoryURL.appendingPathComponent(fileName))
+        else {
             return nil
         }
         return decode(data)
     }
+
+    #if os(macOS)
+    /// 桌面版把快照写在 `~/Library/Application Support/TeishuCan/Widgets/`，扩展凭 entitlements 里的只读例外访问。
+    /// 沙盒里的 `NSHomeDirectory()` 指向扩展自己的容器，所以从用户记录里取真正的家目录。
+    private static var snapshotDirectoryURL: URL? {
+        guard let home = getpwuid(getuid())?.pointee.pw_dir else { return nil }
+        return URL(fileURLWithPath: String(cString: home), isDirectory: true)
+            .appendingPathComponent("Library/Application Support/TeishuCan/Widgets", isDirectory: true)
+    }
+    #else
+    private static var snapshotDirectoryURL: URL? { AppGroupContainer.sharedURL }
+    #endif
 
     static func decode(_ data: Data) -> WidgetSnapshot? {
         guard let snapshot = try? JSONDecoder().decode(WidgetSnapshot.self, from: data),

@@ -1,4 +1,6 @@
 import dev.nucleusframework.desktop.application.dsl.TargetFormat
+import dev.nucleusframework.desktop.application.tasks.AbstractElectronBuilderPackageTask
+import dev.nucleusframework.desktop.application.tasks.AbstractJPackageTask
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -35,6 +37,39 @@ nucleus.application {
             bundleID = "com.illustar0.teishucan"
             // 由 iosApp 的 AppIcon.png 按 macOS 图标网格生成：824px 圆角主体居中放在 1024px 画布上。
             iconFile = project.file("packaging/macos/TeishuCan.icns")
+        }
+    }
+}
+
+// 课表小组件复用 iOS 的 SwiftUI 源码，编成 WidgetKit 扩展放进 .app 的 PlugIns；只有 macOS 上能编。
+if (System.getProperty("os.name").startsWith("Mac")) {
+    val widgetSources = rootProject.layout.projectDirectory.dir("iosApp/ClassWidgetsExtension")
+    val widgetPackaging = layout.projectDirectory.dir("packaging/macos/widgets")
+    val widgetOutput = layout.buildDirectory.dir("macos-widgets")
+    val buildMacWidgets = tasks.register<Exec>("buildMacWidgets") {
+        description = "Compiles the class widgets into a macOS WidgetKit extension."
+        inputs.dir(widgetSources)
+        inputs.dir(widgetPackaging)
+        inputs.property("version", projectVersion.versionCore)
+        outputs.dir(widgetOutput)
+        commandLine(
+            widgetPackaging.file("build.sh").asFile,
+            widgetSources.asFile,
+            widgetOutput.get().asFile,
+            projectVersion.versionCore,
+        )
+    }
+    // Nucleus 只收现成的 .appex 文件，不知道它由哪个任务产出。
+    tasks.withType<AbstractJPackageTask>().configureEach { dependsOn(buildMacWidgets) }
+    tasks.withType<AbstractElectronBuilderPackageTask>().configureEach { dependsOn(buildMacWidgets) }
+
+    nucleus.application.nativeDistributions.macOS {
+        appExtensions {
+            extension("ClassWidgets") {
+                appex(widgetOutput.get().file("ClassWidgets.appex").asFile)
+                // 沙盒里的扩展只能读到桌面版写快照的那个目录。
+                entitlements(widgetPackaging.file("ClassWidgets.entitlements").asFile)
+            }
         }
     }
 }

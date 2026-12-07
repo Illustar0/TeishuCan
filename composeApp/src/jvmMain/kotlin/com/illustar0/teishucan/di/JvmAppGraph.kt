@@ -12,6 +12,9 @@ import com.illustar0.teishucan.reminder.ClassReminderEngine
 import com.illustar0.teishucan.reminder.LocalNotificationReminderEngine
 import com.illustar0.teishucan.reminder.MacNotificationCenter
 import com.illustar0.teishucan.resources.Res
+import com.illustar0.teishucan.widget.MacWidgetSnapshotStorage
+import com.illustar0.teishucan.widget.WidgetKitClassWidgets
+import com.illustar0.teishucan.widget.WidgetSnapshotStorage
 import dev.nucleusframework.core.runtime.Platform
 import dev.nucleusframework.notification.NotificationCenter
 import dev.zacsweers.metro.AppScope
@@ -29,6 +32,8 @@ private const val HttpSocketTimeoutMs = 30_000L
 /** 桌面端的依赖图。系统日历、系统密码管理器和诊断上报还没有桌面实现，一律不可用。 */
 @DependencyGraph(AppScope::class)
 interface JvmAppGraph : SharedAppGraph {
+    val classWidgets: WidgetKitClassWidgets
+
     @Provides
     @SingleIn(AppScope::class)
     fun provideHttpClient(): HttpClient = HttpClient(OkHttp) {
@@ -57,6 +62,9 @@ interface JvmAppGraph : SharedAppGraph {
         } else {
             PlatformFeature.Unavailable
         }
+
+    @Provides
+    fun provideWidgetSnapshotStorage(): WidgetSnapshotStorage = MacWidgetSnapshotStorage()
 
     @Provides
     fun provideDiagnosticsBackend(): PlatformFeature<DiagnosticsBackend> = PlatformFeature.Unavailable

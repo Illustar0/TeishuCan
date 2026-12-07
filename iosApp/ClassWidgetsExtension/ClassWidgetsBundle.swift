@@ -7,6 +7,8 @@ struct ClassWidgetsBundle: WidgetBundle {
         NextClassWidget()
         NextClassTimeWidget()
         TodayClassesWidget()
+        #if os(iOS)
         LockScreenClassWidget()
+        #endif
     }
 }

@@ -94,6 +94,7 @@ miuix-ui = { group = "top.yukonga.miuix.kmp", name = "miuix-ui", version.ref = "
 nucleus-application = { module = "dev.nucleusframework:nucleus.nucleus-application", version.ref = "nucleus" }
 nucleus-notification-macos = { module = "dev.nucleusframework:nucleus.notification-macos", version.ref = "nucleus" }
 nucleus-share = { module = "dev.nucleusframework:nucleus.share", version.ref = "nucleus" }
+nucleus-widget-macos = { module = "dev.nucleusframework:nucleus.widget-macos", version.ref = "nucleus" }
 okio = { group = "com.squareup.okio", name = "okio", version.ref = "okio" }
 okio-fakefilesystem = { group = "com.squareup.okio", name = "okio-fakefilesystem", version.ref = "okio" }
 semver = { group = "io.github.z4kn4fein", name = "semver", version.ref = "semver" }

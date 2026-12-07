@@ -39,8 +39,12 @@ import com.illustar0.teishucan.ui.StartupState
 import com.illustar0.teishucan.ui.TeishuCanApp
 import com.illustar0.teishucan.ui.component.ToastHost
 import com.illustar0.teishucan.ui.theme.TeishuCanTheme
+import com.illustar0.teishucan.ui.theme.rememberDayNightColors
+import com.illustar0.teishucan.widget.widgetPaletteOf
 import dev.nucleusframework.application.DecoratedWindow
 import dev.nucleusframework.application.nucleusApplication
+import dev.nucleusframework.widget.ExperimentalNucleusWidgetApi
+import dev.nucleusframework.widget.macos.WidgetCenter
 import dev.nucleusframework.window.DecoratedWindowScope
 import dev.nucleusframework.window.NucleusDecoratedWindowTheme
 import dev.nucleusframework.window.TitleBar
@@ -83,6 +87,7 @@ fun runDesktopApplication(args: Array<String>) {
     }
 }
 
+@OptIn(ExperimentalNucleusWidgetApi::class)
 private fun startApplication(isForeground: Flow<Boolean>): JvmAppGraph {
     val fileLogWriter = FileLogWriter()
     // 赶在构建依赖图之前挂载：单例一构造就可能在后台记日志，比如恢复保存的会话。
@@ -94,6 +99,9 @@ private fun startApplication(isForeground: Flow<Boolean>): JvmAppGraph {
         scope = graph.applicationScope,
         onReminderOpen = { requestedDestination.value = StartDestination.Timetable },
     ).install()
+    if (WidgetCenter.isAvailable) {
+        graph.classWidgets.syncOnChanges(isForeground, selectedAppLanguage, WidgetCenter::reloadAllTimelines)
+    }
     return graph
 }
 
@@ -138,6 +146,14 @@ private fun DecoratedWindowScope.MainWindowContent(graph: JvmAppGraph) {
     val pendingDestination by requestedDestination.collectAsStateWithLifecycle()
     val appLanguage by selectedAppLanguage.collectAsStateWithLifecycle()
     val isDark = ready.themeSettings.mode.isDark(isSystemInDarkTheme())
+
+    val (widgetLightColors, widgetDarkColors) = ready.themeSettings.rememberDayNightColors()
+    val widgetPalette = remember(widgetLightColors, widgetDarkColors) {
+        widgetPaletteOf(widgetLightColors, widgetDarkColors)
+    }
+    LaunchedEffect(widgetPalette) {
+        graph.classWidgets.updatePalette(widgetPalette)
+    }
 
     // 切换界面语言后整体重建，已组合的文字与日期格式随之换成新语言。
     key(appLanguage) {

@@ -108,7 +108,7 @@ private struct NextClassTimeBody: View {
         }
     }
 
-    /// 添加面板的静态预览按示例时刻写出固定相对时间；桌面实景下在 iOS 18 起用 `.reference(to:)` 按分钟自然表达，更早系统用 `.relative` 读秒。
+    /// 添加面板的静态预览按示例时刻写出固定相对时间；桌面实景下在 iOS 18、macOS 15 起用 `.reference(to:)` 按分钟自然表达，更早系统用 `.relative` 读秒。
     @ViewBuilder
     private func countdownLine(
         modernPrefixKey: String,
@@ -121,7 +121,7 @@ private struct NextClassTimeBody: View {
         let modernSuffix = modernSuffixKey.map(l10n.string) ?? ""
         if let previewDate {
             Text(modernPrefix + l10n.relativeTime(to: targetDate, from: previewDate) + modernSuffix)
-        } else if #available(iOS 18.0, *) {
+        } else if #available(iOS 18.0, macOS 15.0, *) {
             Text(modernPrefix)
                 + Text(
                     .currentDate,

@@ -32,7 +32,6 @@ import com.illustar0.teishucan.domain.defaultTerm
 import com.illustar0.teishucan.domain.fromEnrollmentOf
 import com.illustar0.teishucan.domain.lessonsForExport
 import com.illustar0.teishucan.platform.DocumentExporter
-import com.illustar0.teishucan.platform.PlatformFeature
 import com.illustar0.teishucan.platform.rememberPlatformToastPresenter
 import com.illustar0.teishucan.resources.Res
 import com.illustar0.teishucan.resources.destination_timetable
@@ -100,7 +99,7 @@ class TimetableViewModel(
     @Assisted savedState: SavedStateHandle,
     session: ZzuSession,
     private val timetable: TimetableRepository,
-    private val calendar: PlatformFeature<TimetableCalendarRepository>,
+    private val calendar: TimetableCalendarRepository,
     private val exportSettings: TimetableExportSettingsRepository,
     private val documentExporter: DocumentExporter,
 ) : ViewModel() {
@@ -163,7 +162,7 @@ class TimetableViewModel(
         val granted = access == CalendarAccessState.Granted
         TimetableExportUiState(
             isSheetOpen = sheetOpen,
-            isSystemCalendarSupported = calendar is PlatformFeature.Available,
+            isSystemCalendarSupported = calendar.isSupported,
             settings = settings,
             deviceCalendars = calendars,
             syncedStatus = synced,
@@ -215,8 +214,8 @@ class TimetableViewModel(
                 calendarAccess.map { it == CalendarAccessState.Granted }.distinctUntilChanged(),
             ) { termId, granted -> termId to granted }
                 .collectLatest { (termId, granted) ->
-                    syncedStatus.value = if (granted && termId != null && calendar is PlatformFeature.Available) {
-                        calendar.api.queryTermSyncStatus(termId)
+                    syncedStatus.value = if (granted && termId != null) {
+                        calendar.queryTermSyncStatus(termId)
                     } else {
                         null
                     }
@@ -248,26 +247,25 @@ class TimetableViewModel(
     }
 
     fun refreshCalendarAccess() {
-        if (calendar !is PlatformFeature.Available) return
+        // 每次打开导出面板都会调用，没有系统日历时只能导出 .ics 文件。
+        if (!calendar.isSupported) return
         viewModelScope.launch {
-            applyCalendarAccess(calendar.api.checkAccess(), fromPrompt = false)
+            applyCalendarAccess(calendar.checkAccess(), fromPrompt = false)
         }
     }
 
     fun requestCalendarPermission() {
-        if (calendar !is PlatformFeature.Available) return
         viewModelScope.launch {
-            applyCalendarAccess(calendar.api.requestAccess(), fromPrompt = true)
+            applyCalendarAccess(calendar.requestAccess(), fromPrompt = true)
         }
     }
 
     fun fixCalendarPermission() {
-        if (calendar !is PlatformFeature.Available) return
         viewModelScope.launch {
-            when (val current = calendar.api.checkAccess()) {
+            when (val current = calendar.checkAccess()) {
                 CalendarAccessState.Granted -> applyCalendarAccess(current, fromPrompt = false)
-                CalendarAccessState.Promptable -> applyCalendarAccess(calendar.api.requestAccess(), fromPrompt = true)
-                CalendarAccessState.DeniedInSettings -> calendar.api.openAccessSettings()
+                CalendarAccessState.Promptable -> applyCalendarAccess(calendar.requestAccess(), fromPrompt = true)
+                CalendarAccessState.DeniedInSettings -> calendar.openAccessSettings()
             }
         }
     }
@@ -276,12 +274,11 @@ class TimetableViewModel(
         defaultCalendarName: String,
         formatPeriod: suspend (startLabel: String, lastLabel: String) -> String,
     ) {
-        if (calendar !is PlatformFeature.Available) return
         viewModelScope.launch {
             val access = if (calendarAccess.value == CalendarAccessState.Granted) {
                 CalendarAccessState.Granted
             } else {
-                calendar.api.requestAccess().also { applyCalendarAccess(it, fromPrompt = true) }
+                calendar.requestAccess().also { applyCalendarAccess(it, fromPrompt = true) }
             }
             if (access != CalendarAccessState.Granted) return@launch
 
@@ -293,7 +290,7 @@ class TimetableViewModel(
             val wasAlreadySynced = syncedStatus.value != null
 
             runExportAction {
-                val status = calendar.api.syncTerm(
+                val status = calendar.syncTerm(
                     CalendarSyncRequest(
                         term = term,
                         lessons = lessons,
@@ -305,7 +302,7 @@ class TimetableViewModel(
                     ),
                 )
                 syncedStatus.value = status
-                deviceCalendars.value = calendar.api.listWritableCalendars()
+                deviceCalendars.value = calendar.listWritableCalendars()
                 TimetableExportNotice.CalendarSynced(
                     calendarName = status.calendarName,
                     count = status.eventCount,
@@ -316,12 +313,11 @@ class TimetableViewModel(
     }
 
     fun removeSyncedCalendarEvents() {
-        if (calendar !is PlatformFeature.Available) return
         val termId = state.value.term?.id ?: return
         val previousCount = syncedStatus.value?.eventCount ?: 0
 
         runExportAction {
-            val deleted = calendar.api.removeTermEvents(termId)
+            val deleted = calendar.removeTermEvents(termId)
             syncedStatus.value = null
             TimetableExportNotice.CalendarRemoved(if (deleted > 0) deleted else previousCount)
         }
@@ -354,12 +350,11 @@ class TimetableViewModel(
 
     private suspend fun applyCalendarAccess(access: CalendarAccessState, fromPrompt: Boolean) {
         calendarAccess.value = access
-        // 只有可用的系统日历才会返回 Granted。
-        if (access == CalendarAccessState.Granted && calendar is PlatformFeature.Available) {
+        if (access == CalendarAccessState.Granted) {
             permissionDeniedExplicitly.value = false
-            deviceCalendars.value = calendar.api.listWritableCalendars()
+            deviceCalendars.value = calendar.listWritableCalendars()
             val termId = state.value.term?.id
-            syncedStatus.value = termId?.let { calendar.api.queryTermSyncStatus(it) }
+            syncedStatus.value = termId?.let { calendar.queryTermSyncStatus(it) }
         } else {
             if (fromPrompt) permissionDeniedExplicitly.value = true
             deviceCalendars.value = emptyList()

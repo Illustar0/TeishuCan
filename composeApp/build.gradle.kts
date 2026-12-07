@@ -98,6 +98,12 @@ kotlin {
         }
     }
 
+    jvm {
+        compilerOptions {
+            jvmTarget.set(JvmTarget.JVM_21)
+        }
+    }
+
     // Kotlin 直接调用 Firebase 的 Objective-C API；同一份 Swift 包经生成的中间包链接进 iosApp，两边版本一致。
     @OptIn(ExperimentalKotlinGradlePluginApi::class)
     swiftPMDependencies {
@@ -232,8 +238,10 @@ detekt {
         "src/commonMain/kotlin",
         "src/androidMain/kotlin",
         "src/iosMain/kotlin",
+        "src/jvmMain/kotlin",
         "src/commonTest/kotlin",
         "src/androidHostTest/kotlin",
+        "src/jvmTest/kotlin",
     )
     config.setFrom(rootProject.file("config/detekt/detekt.yml"))
 }

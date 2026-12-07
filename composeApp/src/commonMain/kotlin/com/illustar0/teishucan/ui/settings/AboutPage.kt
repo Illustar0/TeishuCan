@@ -36,13 +36,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.ScaleFactor
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -68,8 +65,8 @@ import com.illustar0.teishucan.resources.about_update_install
 import com.illustar0.teishucan.resources.about_update_install_permission
 import com.illustar0.teishucan.resources.about_update_no_notes
 import com.illustar0.teishucan.resources.about_update_open_release
+import com.illustar0.teishucan.resources.app_logo
 import com.illustar0.teishucan.resources.app_name
-import com.illustar0.teishucan.resources.ic_launcher_foreground
 import com.illustar0.teishucan.resources.navigate_back
 import com.illustar0.teishucan.resources.settings_about
 import com.illustar0.teishucan.resources.settings_about_check_update
@@ -152,14 +149,8 @@ private val HeaderBottomGap = 126.dp
 private val EstimatedHeaderHeight = 300.dp
 
 private val LogoSize = 88.dp
-private val LogoForegroundSize = 160.dp
+private val LogoGlyphSize = 74.dp
 private val AppIconSize = 80.dp
-
-/** 自适应图标前景自带外圈留白，在绘制阶段放大到 [LogoForegroundSize]，避免子项 requiredSize 越界嵌套图层。 */
-private val LogoForegroundScale = object : ContentScale {
-    override fun computeScaleFactor(srcSize: Size, dstSize: Size): ScaleFactor =
-        ContentScale.Fit.computeScaleFactor(srcSize, dstSize) * (LogoForegroundSize / LogoSize)
-}
 private val TextureShape = RoundedCornerShape(16.dp)
 private val ReleaseNotesMaxHeight = 240.dp
 private const val CardBlurRadius = 60f
@@ -634,9 +625,8 @@ private fun AboutHeader(
     ) {
         if (backdrop != null) {
             Image(
-                painter = painterResource(Res.drawable.ic_launcher_foreground),
+                painter = painterResource(Res.drawable.app_logo),
                 contentDescription = null,
-                contentScale = LogoForegroundScale,
                 modifier = Modifier
                     .size(LogoSize)
                     .fadeOutOnScroll(scrollProgress, start = LogoFadeStart)
@@ -646,7 +636,8 @@ private fun AboutHeader(
                         blurRadius = LogoBlurRadius,
                         colors = BlurDefaults.blurColors(blendColors = logoBlend),
                         contentBlendMode = BlendMode.DstIn,
-                    ),
+                    )
+                    .padding((LogoSize - LogoGlyphSize) / 2),
             )
         } else {
             AppIcon(

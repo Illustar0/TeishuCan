@@ -1,12 +1,11 @@
 package com.illustar0.teishucan.platform
 
-import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.illustar0.teishucan.resources.Res
+import com.illustar0.teishucan.resources.app_logo
 import com.illustar0.teishucan.resources.app_name
-import com.illustar0.teishucan.resources.ic_launcher_foreground
 import com.illustar0.teishucan.ui.settings.AppLanguage
 import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.Icon
 
 /** 进程启动时的系统语言，改回跟随系统时用它恢复。 */
 private val systemLocale: Locale = Locale.getDefault()
@@ -35,11 +35,11 @@ internal actual fun applyPlatformAppLanguage(language: AppLanguage) {
 internal actual fun platformWallpaperSeedColor(): Color =
     error("Wallpaper colors are unavailable on JVM; check PlatformCapabilities.isWallpaperColorSupported first")
 
-/** JVM 进程读不到打包后的应用图标，直接画图标的前景矢量图。 */
+/** JVM 进程读不到打包后的应用图标，改画应用 logo 的图形，颜色跟随所在位置的内容色。 */
 @Composable
 internal actual fun PlatformAppIcon(modifier: Modifier) {
-    Image(
-        painter = painterResource(Res.drawable.ic_launcher_foreground),
+    Icon(
+        painter = painterResource(Res.drawable.app_logo),
         contentDescription = stringResource(Res.string.app_name),
         modifier = modifier,
     )

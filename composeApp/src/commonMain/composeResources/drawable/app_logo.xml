@@ -1,15 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 应用图标前景（androidApp 的 ic_launcher_foreground）里的图形，画布裁到图形边界，界面按图形本身的大小绘制。 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
+    android:width="50dp"
+    android:height="50dp"
+    android:viewportWidth="50"
+    android:viewportHeight="50">
     <group
         android:pivotX="54"
         android:pivotY="54"
         android:rotation="-4"
-        android:translateX="-0.5"
-        android:translateY="-1">
+        android:translateX="-29.02"
+        android:translateY="-29.3">
         <path
             android:pathData="M41,53 L41,68.5 C41,73.8 44.8,76.8 50,76.8 L58,76.8 C63.2,76.8 67,73.8 67,68.5 L67,53"
             android:strokeColor="#FF141414"

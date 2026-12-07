@@ -25,4 +25,5 @@ dependencyResolutionManagement {
 rootProject.name = "TeishuCan"
 include(":androidApp")
 include(":composeApp")
+include(":desktopApp")
 include(":baselineprofile")

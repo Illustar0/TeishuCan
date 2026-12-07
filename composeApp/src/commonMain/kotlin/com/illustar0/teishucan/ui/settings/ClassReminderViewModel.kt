@@ -42,6 +42,8 @@ class ClassReminderViewModel(
     private val missingAccess = MutableStateFlow<List<ClassReminderAccess>?>(null)
     private var lastLocaleTag: String? = null
 
+    val isSupported: Boolean = engine is PlatformFeature.Available
+
     /** 开关和系统设置都读出之前为 null，免得开关先关后开地闪一下。 */
     val state: StateFlow<ClassReminderSettingsState?> = combine(
         reminders.preferences,

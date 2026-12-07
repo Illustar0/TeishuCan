@@ -262,6 +262,7 @@ fun SettingsRoute(
         onAppPreferencesUpdate = onAppPreferencesUpdate,
         appLanguage = appLanguage,
         onAppLanguageChange = ::applyAppLanguage,
+        isClassReminderSupported = classReminderViewModel.isSupported,
         classReminder = classReminder,
         meterCount = meterCount,
         isDiagnosticsSupported = settingsViewModel.isDiagnosticsSupported,
@@ -287,6 +288,7 @@ fun SettingsPage(
     onAppPreferencesUpdate: ((AppPreferences) -> AppPreferences) -> Unit,
     appLanguage: AppLanguage,
     onAppLanguageChange: (AppLanguage) -> Unit,
+    isClassReminderSupported: Boolean,
     classReminder: ClassReminderSettingsState?,
     meterCount: Int?,
     isDiagnosticsSupported: Boolean,
@@ -353,6 +355,7 @@ fun SettingsPage(
             item(key = "campus") {
                 CampusSettingsSection(
                     isSignedIn = signedIn != null,
+                    isClassReminderSupported = isClassReminderSupported,
                     classReminder = classReminder,
                     meterCount = meterCount,
                     onOpenClassReminderSettings = onOpenClassReminderSettings,
@@ -601,31 +604,34 @@ private fun SettingsSection(
 @Composable
 private fun CampusSettingsSection(
     isSignedIn: Boolean,
+    isClassReminderSupported: Boolean,
     classReminder: ClassReminderSettingsState?,
     meterCount: Int?,
     onOpenClassReminderSettings: () -> Unit,
     onOpenElectricitySettings: () -> Unit,
 ) {
     SettingsSection(title = Res.string.settings_section_campus) {
-        val reminderSummary = when {
-            !isSignedIn -> stringResource(Res.string.settings_requires_login)
-            classReminder != null && classReminder.isEnabled && classReminder.missingAccess.isNotEmpty() ->
-                stringResource(Res.string.settings_class_reminder_missing_permission)
-            else -> stringResource(Res.string.settings_class_reminder_entry_summary)
+        if (isClassReminderSupported) {
+            val reminderSummary = when {
+                !isSignedIn -> stringResource(Res.string.settings_requires_login)
+                classReminder != null && classReminder.isEnabled && classReminder.missingAccess.isNotEmpty() ->
+                    stringResource(Res.string.settings_class_reminder_missing_permission)
+                else -> stringResource(Res.string.settings_class_reminder_entry_summary)
+            }
+            val reminderValue = when {
+                !isSignedIn || classReminder == null -> null
+                classReminder.isEnabled ->
+                    stringResource(Res.string.settings_class_reminder_lead_minutes, classReminder.leadTime.minutes)
+                else -> stringResource(Res.string.settings_class_reminder_off)
+            }
+            ValueArrowPreference(
+                title = stringResource(Res.string.settings_class_reminder),
+                summary = reminderSummary,
+                value = reminderValue,
+                enabled = isSignedIn,
+                onClick = onOpenClassReminderSettings,
+            )
         }
-        val reminderValue = when {
-            !isSignedIn || classReminder == null -> null
-            classReminder.isEnabled ->
-                stringResource(Res.string.settings_class_reminder_lead_minutes, classReminder.leadTime.minutes)
-            else -> stringResource(Res.string.settings_class_reminder_off)
-        }
-        ValueArrowPreference(
-            title = stringResource(Res.string.settings_class_reminder),
-            summary = reminderSummary,
-            value = reminderValue,
-            enabled = isSignedIn,
-            onClick = onOpenClassReminderSettings,
-        )
 
         val electricitySummary = if (isSignedIn) {
             stringResource(Res.string.settings_electricity_summary)
@@ -1002,6 +1008,7 @@ private fun SettingsPagePreview() {
             onAppPreferencesUpdate = {},
             appLanguage = AppLanguage.System,
             onAppLanguageChange = {},
+            isClassReminderSupported = true,
             classReminder = ClassReminderSettingsState(
                 isEnabled = true,
                 leadTime = ClassReminderLeadTime.Minutes30,

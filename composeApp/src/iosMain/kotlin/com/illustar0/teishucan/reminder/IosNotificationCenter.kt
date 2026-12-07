@@ -4,11 +4,12 @@ import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.domain.ClassOccurrence
 import com.illustar0.teishucan.platform.platformClassTimeFormatter
 import kotlin.coroutines.resume
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.DurationUnit
 import kotlin.time.Instant
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.datetime.toNSDate
 import platform.Foundation.NSURL
-import platform.Foundation.timeIntervalSinceNow
 import platform.UIKit.UIApplication
 import platform.UIKit.UIApplicationOpenNotificationSettingsURLString
 import platform.UserNotifications.UNAuthorizationOptionAlert
@@ -75,8 +76,12 @@ internal class IosNotificationCenter : AppleNotificationCenter {
             setThreadIdentifier(ClassReminderThreadId)
             setCategoryIdentifier(ClassReminderCategoryId)
         }
-        val delaySeconds = remindAt.toNSDate().timeIntervalSinceNow
-        val trigger = UNTimeIntervalNotificationTrigger.triggerWithTimeInterval(delaySeconds, repeats = false)
+        // 排程时取的“现在”比这里早一点，提醒时刻可能刚好过去。系统遇到 0 或负的间隔会抛异常，应用随之崩溃，所以过了的就马上提醒。
+        val delay = (remindAt - Clock.System.now()).coerceAtLeast(1.seconds)
+        val trigger = UNTimeIntervalNotificationTrigger.triggerWithTimeInterval(
+            delay.toDouble(DurationUnit.SECONDS),
+            repeats = false,
+        )
         val identifier = occurrence.id.notificationIdentifier
         val request = UNNotificationRequest.requestWithIdentifier(identifier, content, trigger)
         center.addNotificationRequest(request) { error ->

@@ -13,7 +13,9 @@ import com.illustar0.teishucan.reminder.ClassReminderNotificationDelegate
 import com.illustar0.teishucan.reminder.IosNotificationCenter
 import com.illustar0.teishucan.reminder.LocalNotificationReminderEngine
 import com.illustar0.teishucan.resources.Res
-import com.illustar0.teishucan.widget.IosClassWidgets
+import com.illustar0.teishucan.widget.AppGroupWidgetSnapshotStorage
+import com.illustar0.teishucan.widget.WidgetKitClassWidgets
+import com.illustar0.teishucan.widget.WidgetSnapshotStorage
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
@@ -27,7 +29,7 @@ private const val HttpIdleTimeoutSeconds = 30.0
 @DependencyGraph(AppScope::class)
 interface IosAppGraph : SharedAppGraph {
     val notificationDelegate: ClassReminderNotificationDelegate
-    val classWidgets: IosClassWidgets
+    val classWidgets: WidgetKitClassWidgets
 
     @Provides
     @SingleIn(AppScope::class)
@@ -41,6 +43,9 @@ interface IosAppGraph : SharedAppGraph {
     /** iOS 不允许应用安装自己下载的安装包，发现新版本时只能引导用户去 Release 页面。 */
     @Provides
     fun provideUpdateDelivery(): UpdateDelivery = UpdateDelivery.ReleasePage
+
+    @Provides
+    fun provideWidgetSnapshotStorage(): WidgetSnapshotStorage = AppGroupWidgetSnapshotStorage()
 
     @Provides
     fun provideClassReminderEngine(): PlatformFeature<ClassReminderEngine> =

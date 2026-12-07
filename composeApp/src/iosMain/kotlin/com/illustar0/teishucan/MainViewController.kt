@@ -62,7 +62,7 @@ fun startApplication(reloadWidgets: () -> Unit = {}) {
     val isForeground = foregroundStates()
     graph.notificationDelegate.install()
     graph.bootstrap.start(fileLogWriter, isForeground)
-    graph.classWidgets.syncOnChanges(isForeground, reloadWidgets)
+    graph.classWidgets.syncOnChanges(isForeground, selectedAppLanguage, reloadWidgets)
 }
 
 /** 宿主收到 `teishucan://` 跳转链接时调用，切到对应的主分页。 */

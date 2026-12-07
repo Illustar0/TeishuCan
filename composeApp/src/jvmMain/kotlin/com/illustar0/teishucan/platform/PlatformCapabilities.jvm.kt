@@ -20,4 +20,7 @@ internal actual object PlatformCapabilities {
 
     actual val isSystemCopyConfirmationShown: Boolean
         get() = false
+
+    actual val isInAppBrowserSupported: Boolean
+        get() = false
 }

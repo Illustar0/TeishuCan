@@ -21,4 +21,8 @@ internal actual object PlatformCapabilities {
 
     actual val isSystemCopyConfirmationShown: Boolean
         get() = false
+
+    /** 由 SFSafariViewController 提供。 */
+    actual val isInAppBrowserSupported: Boolean
+        get() = true
 }

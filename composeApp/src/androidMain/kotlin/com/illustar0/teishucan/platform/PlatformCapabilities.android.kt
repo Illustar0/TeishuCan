@@ -28,4 +28,8 @@ internal actual object PlatformCapabilities {
     @get:ChecksSdkIntAtLeast(api = Build.VERSION_CODES.TIRAMISU)
     actual val isSystemCopyConfirmationShown: Boolean
         get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+
+    /** 由 Custom Tabs 提供。 */
+    actual val isInAppBrowserSupported: Boolean
+        get() = true
 }

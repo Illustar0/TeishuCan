@@ -71,6 +71,7 @@ import com.illustar0.teishucan.domain.ThemeMode
 import com.illustar0.teishucan.domain.ThemeSettings
 import com.illustar0.teishucan.domain.isValidCustomProxyUrl
 import com.illustar0.teishucan.platform.GeneratedAppBuildInfo
+import com.illustar0.teishucan.platform.PlatformCapabilities
 import com.illustar0.teishucan.resources.Res
 import com.illustar0.teishucan.resources.clear_cache_confirm
 import com.illustar0.teishucan.resources.clear_cache_summary
@@ -683,14 +684,16 @@ private fun GeneralSettingsSection(
             selectedIndex = appLanguage.ordinal,
             onSelectedIndexChange = { index -> onAppLanguageChange(AppLanguage.entries[index]) },
         )
-        OverlayDropdownPreference(
-            title = stringResource(Res.string.settings_external_links),
-            items = ExternalLinkMode.entries.map { stringResource(it.labelRes) },
-            selectedIndex = appPreferences.externalLinkMode.ordinal,
-            onSelectedIndexChange = { index ->
-                onAppPreferencesUpdate { it.copy(externalLinkMode = ExternalLinkMode.entries[index]) }
-            },
-        )
+        if (PlatformCapabilities.isInAppBrowserSupported) {
+            OverlayDropdownPreference(
+                title = stringResource(Res.string.settings_external_links),
+                items = ExternalLinkMode.entries.map { stringResource(it.labelRes) },
+                selectedIndex = appPreferences.externalLinkMode.ordinal,
+                onSelectedIndexChange = { index ->
+                    onAppPreferencesUpdate { it.copy(externalLinkMode = ExternalLinkMode.entries[index]) }
+                },
+            )
+        }
     }
 }
 

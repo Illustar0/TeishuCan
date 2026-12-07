@@ -1,6 +1,8 @@
 package com.illustar0.teishucan.di
 
+import com.illustar0.teishucan.data.SystemCalendarGateway
 import com.illustar0.teishucan.platform.DiagnosticsBackend
+import com.illustar0.teishucan.platform.EventKitCalendarGateway
 import com.illustar0.teishucan.platform.FirebaseDiagnosticsBackend
 import com.illustar0.teishucan.platform.PlatformFeature
 import com.illustar0.teishucan.platform.SystemPasswordManager
@@ -48,6 +50,11 @@ interface IosAppGraph : SharedAppGraph {
     @Provides
     fun provideDiagnosticsBackend(implementation: FirebaseDiagnosticsBackend): PlatformFeature<DiagnosticsBackend> =
         if (isFirebaseConfigured()) PlatformFeature.Available(implementation) else PlatformFeature.Unavailable
+
+    @Provides
+    fun provideSystemCalendarGateway(
+        implementation: EventKitCalendarGateway,
+    ): PlatformFeature<SystemCalendarGateway> = PlatformFeature.Available(implementation)
 
     /** iOS 不允许应用主动拉起密码面板，存取密码都交给键盘上方的系统自动填充。 */
     @Provides

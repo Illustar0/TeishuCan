@@ -12,15 +12,12 @@ enum class CalendarAccessState {
     Granted,
     Promptable,
     DeniedInSettings,
-    Unsupported,
 }
 
 class CalendarSyncException(cause: Throwable) : Exception(cause)
 
 /** 访问系统日历的平台接口，提供日历权限管理与按学期的课程日程幂等同步。 */
 interface SystemCalendarGateway {
-    val isSupported: Boolean
-
     suspend fun checkAccess(): CalendarAccessState
 
     suspend fun requestAccess(): CalendarAccessState

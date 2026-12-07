@@ -34,7 +34,6 @@ import com.illustar0.teishucan.domain.SeedColor
 import com.illustar0.teishucan.domain.SyncedCalendarStatus
 import com.illustar0.teishucan.domain.TimetableEntry
 import dev.zacsweers.metro.AppScope
-import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineDispatcher
@@ -54,14 +53,11 @@ private val CalendarPermissions = arrayOf(
 )
 
 @SingleIn(AppScope::class)
-@ContributesBinding(AppScope::class)
 @Inject
 class AndroidSystemCalendarGateway(
     private val context: Context,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : SystemCalendarGateway {
-    override val isSupported: Boolean = true
-
     /** `shouldShowRequestPermissionRationale` 在从未请求过与被永久拒绝时均返回 `false`，记录本进程内是否已请求过以区分二者。 */
     @Volatile
     private var hasPromptedOnce = false

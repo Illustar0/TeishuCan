@@ -13,7 +13,6 @@ import com.illustar0.teishucan.domain.DeviceCalendar
 import com.illustar0.teishucan.domain.SeedColor
 import com.illustar0.teishucan.domain.SyncedCalendarStatus
 import dev.zacsweers.metro.AppScope
-import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlin.coroutines.resume
@@ -77,13 +76,10 @@ class EventKitException(error: NSError?) : Exception(error?.localizedDescription
  * 未指定目标日历时写进本应用自建的日历，导入的课程全部移除后连同该日历一起删掉。
  */
 @SingleIn(AppScope::class)
-@ContributesBinding(AppScope::class)
 @Inject
 class EventKitCalendarGateway(
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : SystemCalendarGateway {
-    override val isSupported: Boolean = true
-
     private val store = EKEventStore()
 
     override suspend fun checkAccess(): CalendarAccessState =

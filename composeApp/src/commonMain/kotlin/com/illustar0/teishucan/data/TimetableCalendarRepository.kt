@@ -4,8 +4,11 @@ import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.domain.CalendarSyncRequest
 import com.illustar0.teishucan.domain.DeviceCalendar
 import com.illustar0.teishucan.domain.SyncedCalendarStatus
+import com.illustar0.teishucan.platform.PlatformFeature
 import dev.zacsweers.metro.AppScope
-import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
+import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
@@ -14,22 +17,15 @@ import kotlinx.coroutines.sync.withLock
 private val log = Logger.withTag("TeishuCan.Calendar")
 
 /** 把学期课程同步到系统日历，同一时间只执行一次同步或删除。 */
-@SingleIn(AppScope::class)
-@Inject
 class TimetableCalendarRepository(
     private val gateway: SystemCalendarGateway,
     private val exportSettings: TimetableExportSettingsRepository,
 ) {
     private val syncMutex = Mutex()
 
-    val isSupported: Boolean
-        get() = gateway.isSupported
+    suspend fun checkAccess(): CalendarAccessState = gateway.checkAccess()
 
-    suspend fun checkAccess(): CalendarAccessState =
-        if (!gateway.isSupported) CalendarAccessState.Unsupported else gateway.checkAccess()
-
-    suspend fun requestAccess(): CalendarAccessState =
-        if (!gateway.isSupported) CalendarAccessState.Unsupported else gateway.requestAccess()
+    suspend fun requestAccess(): CalendarAccessState = gateway.requestAccess()
 
     fun openAccessSettings() {
         gateway.openAccessSettings()
@@ -65,5 +61,21 @@ class TimetableCalendarRepository(
             log.e(cause) { "Failed to remove synced timetable events: $cause" }
             throw CalendarSyncException(cause)
         }
+    }
+}
+
+/** 平台没有系统日历时，课表也不提供日历同步。 */
+@ContributesTo(AppScope::class)
+@BindingContainer
+object TimetableCalendarBindings {
+    @Provides
+    @SingleIn(AppScope::class)
+    fun provideTimetableCalendarRepository(
+        gateway: PlatformFeature<SystemCalendarGateway>,
+        exportSettings: TimetableExportSettingsRepository,
+    ): PlatformFeature<TimetableCalendarRepository> = when (gateway) {
+        is PlatformFeature.Available ->
+            PlatformFeature.Available(TimetableCalendarRepository(gateway.api, exportSettings))
+        PlatformFeature.Unavailable -> PlatformFeature.Unavailable
     }
 }

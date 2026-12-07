@@ -2,7 +2,9 @@ package com.illustar0.teishucan.di
 
 import android.content.Context
 import android.os.Build
+import com.illustar0.teishucan.data.SystemCalendarGateway
 import com.illustar0.teishucan.platform.AndroidDiagnosticsBackend
+import com.illustar0.teishucan.platform.AndroidSystemCalendarGateway
 import com.illustar0.teishucan.platform.AndroidSystemPasswordManager
 import com.illustar0.teishucan.platform.DiagnosticsBackend
 import com.illustar0.teishucan.platform.PlatformFeature
@@ -47,6 +49,11 @@ interface AndroidAppGraph : SharedAppGraph {
     @Provides
     fun provideDiagnosticsBackend(implementation: AndroidDiagnosticsBackend): PlatformFeature<DiagnosticsBackend> =
         PlatformFeature.Available(implementation)
+
+    @Provides
+    fun provideSystemCalendarGateway(
+        implementation: AndroidSystemCalendarGateway,
+    ): PlatformFeature<SystemCalendarGateway> = PlatformFeature.Available(implementation)
 
     /** Android 14 起系统密码管理器才能主动拉起选择面板保存和填入密码。 */
     @Provides

@@ -8,3 +8,7 @@
 -keepnames class androidx.datastore.core.CorruptionException
 -keepnames class kotlinx.serialization.SerializationException
 -keepnames class * extends kotlinx.serialization.SerializationException
+
+# GlanceAppWidgetManager 以 GlanceAppWidget 子类的 canonicalName 为键在 DataStore 中记录接收器映射；
+# 若被 R8 合并为同一类会导致不同小组件串台，若发版时混淆改名则会使升级前的持久化映射失效。
+-keepnames class * extends androidx.glance.appwidget.GlanceAppWidget

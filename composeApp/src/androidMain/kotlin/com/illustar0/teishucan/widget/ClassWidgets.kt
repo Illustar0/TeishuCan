@@ -13,8 +13,6 @@ import androidx.core.app.AlarmManagerCompat
 import androidx.core.content.getSystemService
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
-import androidx.glance.appwidget.GlanceAppWidgetReceiver
-import androidx.glance.appwidget.updateAll
 import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.concurrency.repeatOnForeground
 import com.illustar0.teishucan.data.CampusZone
@@ -62,6 +60,39 @@ private val FreshSnapshotWindow = 1.seconds
 internal fun isSnapshotFresh(cachedElapsed: Duration?, nowElapsed: Duration): Boolean =
     cachedElapsed != null && nowElapsed - cachedElapsed in Duration.ZERO..FreshSnapshotWindow
 
+/** 一种课程小组件的广播接收器 [receiver]、小组件类型 [widgetClass] 与惰性工厂 [createWidget]。 */
+internal class ClassWidgetSpec(
+    val receiver: KClass<out ClassWidgetReceiver>,
+    val widgetClass: KClass<out ClassWidget>,
+    val createWidget: () -> ClassWidget,
+)
+
+/** 一种课程小组件的广播接收器 [receiver] 与对应的绘制实例 [widget]。 */
+internal data class ClassWidgetProvider<R, out W>(
+    val receiver: R,
+    val widget: W,
+)
+
+/** 桌面上已放置的一种课程小组件及其全部实例 ID [appWidgetIds]。 */
+internal class PlacedClassWidget<out W>(
+    val widget: W,
+    val appWidgetIds: IntArray,
+)
+
+internal val ClassWidgetSpecs: List<ClassWidgetSpec> = listOf(
+    ClassWidgetSpec(NextClassWidgetReceiver::class, NextClassWidget::class, ::NextClassWidget),
+    ClassWidgetSpec(NextClassTimeWidgetReceiver::class, NextClassTimeWidget::class, ::NextClassTimeWidget),
+    ClassWidgetSpec(TodayClassesWidgetReceiver::class, TodayClassesWidget::class, ::TodayClassesWidget),
+)
+
+internal fun <R, W> resolvePlacedWidgets(
+    providers: List<ClassWidgetProvider<R, W>>,
+    idsOf: (R) -> IntArray,
+): List<PlacedClassWidget<W>> = providers.mapNotNull { provider ->
+    val ids = idsOf(provider.receiver)
+    if (ids.isEmpty()) null else PlacedClassWidget(provider.widget, ids)
+}
+
 /** 课程小组件要展示的内容，几种小组件共用这一份。[agenda] 是按 [moment] 这一刻算出来的。 */
 internal data class ClassWidgetContent(
     val agenda: ClassAgenda,
@@ -92,14 +123,8 @@ class ClassWidgets(
     private val themes: ThemeRepository,
     @ApplicationScope private val scope: CoroutineScope,
 ) {
-    /** 各种课程小组件，只用来查找、更新桌面上的实例。 */
-    private val widgets: List<GlanceAppWidget> = listOf(NextClassWidget(), NextClassTimeWidget(), TodayClassesWidget())
-
-    private val receivers: List<KClass<out GlanceAppWidgetReceiver>> = listOf(
-        NextClassWidgetReceiver::class,
-        NextClassTimeWidgetReceiver::class,
-        TodayClassesWidgetReceiver::class,
-    )
+    private val providers: List<ClassWidgetProvider<KClass<out ClassWidgetReceiver>, GlanceAppWidget>> =
+        ClassWidgetSpecs.map { spec -> ClassWidgetProvider(spec.receiver, spec.createWidget()) }
 
     private val inputs: Flow<Inputs> = combine(
         timetable.restoredSchedule,
@@ -166,7 +191,8 @@ class ClassWidgets(
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return
         val appWidgetManager = AppWidgetManager.getInstance(context)
         val glanceManager = GlanceAppWidgetManager(context)
-        for (receiver in receivers) {
+        for (spec in ClassWidgetSpecs) {
+            val receiver = spec.receiver
             if (onlyMissing && appWidgetManager.hasHomeScreenPreview(ComponentName(context, receiver.java))) {
                 continue
             }
@@ -201,15 +227,30 @@ class ClassWidgets(
         }
         val content = contentOf(inputs)
         latest.value = content
-        placed.forEach { it.updateAll(context) }
+        val glanceManager = GlanceAppWidgetManager(context)
+        for (group in placed) {
+            for (appWidgetId in group.appWidgetIds) {
+                val glanceId = try {
+                    glanceManager.getGlanceIdBy(appWidgetId)
+                } catch (cause: IllegalArgumentException) {
+                    log.d(cause) { "Skipping widget $appWidgetId removed during refresh" }
+                    continue
+                }
+                group.widget.update(context, glanceId)
+            }
+        }
         val nextRefreshAt = content.agenda.nextChangeAt.toInstant(CampusZone)
         scheduleRefresh(nextRefreshAt)
         log.i { "Updated ${placed.size} kinds of class widgets, next refresh at $nextRefreshAt" }
     }
 
-    private suspend fun placedWidgets(): List<GlanceAppWidget> {
-        val manager = GlanceAppWidgetManager(context)
-        return widgets.filter { manager.getGlanceIds(it.javaClass).isNotEmpty() }
+    // 直接按接收器的 ComponentName 向系统查询实例 ID，不依赖 GlanceAppWidgetManager 的类名缓存，
+    // 免得旧版混淆或类合并留下的持久化映射让升级后的刷新串台或漏更。
+    private fun placedWidgets(): List<PlacedClassWidget<GlanceAppWidget>> {
+        val appWidgetManager = AppWidgetManager.getInstance(context)
+        return resolvePlacedWidgets(providers) { receiver ->
+            appWidgetManager.getAppWidgetIds(ComponentName(context, receiver.java))
+        }
     }
 
     private fun clearSchedule() {

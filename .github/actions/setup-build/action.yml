@@ -1,13 +1,21 @@
 name: Set up build
-description: Install git-cliff, JDK and Gradle for jobs that run Gradle; check out with fetch-depth 0 first, since Gradle derives versionName and versionCode from the full history and tags
+description: Set up git-cliff, .NET, JDK and Gradle for build jobs; check out with fetch-depth 0 first, since versionName and versionCode come from the full history and tags
 
 runs:
   using: composite
   steps:
-    # Gradle 配置阶段计算版本号时需调用 git-cliff。
+    # 计算版本号和生成发版说明时都要调用 git-cliff。
     - uses: taiki-e/install-action@v2
       with:
         tool: git-cliff
+
+    - uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: 11.0.x
+
+    - name: Restore dotnet tools
+      shell: bash
+      run: dotnet tool restore
 
     - uses: actions/setup-java@v6
       with:

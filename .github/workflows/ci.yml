@@ -29,7 +29,16 @@ jobs:
       - name: Check
         run: dotnet fallout Check
 
+  # PR 与其他分支只做免签名 Release 构建以验证 R8 混淆；main 推送进入 signing 环境签名并上传 APK。
+  android:
+    needs: check
+    uses: ./.github/workflows/package.yml
+    with:
+      sign: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    secrets: inherit
+
   ios:
+    needs: check
     runs-on: macos-latest
     timeout-minutes: 60
 
@@ -78,7 +87,7 @@ jobs:
 
       # 非 main 分支只做免签名 Release 构建，验证 Kotlin 框架、Firebase 与 Swift 宿主的完整链接。
       - name: Build iosApp
-        if: !(github.event_name == 'push' && github.ref == 'refs/heads/main')
+        if: github.event_name != 'push' || github.ref != 'refs/heads/main'
         run: dotnet fallout BuildIos
 
       # main 分支构建后补做免证书签名并打成 IPA，只有对外分发的包才标记为官方构建。
@@ -95,17 +104,9 @@ jobs:
           archive: false
           if-no-files-found: error
 
-  # 只给 main 的构建签名并上传，其他分支和 PR 拿不到签名用的 secrets。
-  package:
-    needs: check
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    uses: ./.github/workflows/package.yml
-    secrets: inherit
-
-  # 只给 main 的构建打 DMG 并上传；GitHub 的 macos-latest 是 Apple 芯片，DMG 只带 arm64 的运行时和原生库。
+  # GitHub 的 macos-latest 是 Apple 芯片，产出的应用与 DMG 只带 arm64 的运行时和原生库。
   macos:
     needs: check
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: macos-latest
     timeout-minutes: 45
 
@@ -118,15 +119,22 @@ jobs:
 
       - uses: ./.github/actions/setup-build
 
+      # 非 main 分支验证桌面端 ProGuard 混淆、macOS 小组件扩展与 .app 组装，省去打包 DMG 的耗时。
+      - name: Build macOS app
+        if: github.event_name != 'push' || github.ref != 'refs/heads/main'
+        run: dotnet fallout BuildMacOs
+
       # 仓库没有 Developer ID 证书，Nucleus 会在交给 electron-builder 打包前给 .app 做 ad-hoc 签名；
       # electron-builder 需要的 Node.js 由插件自己下载。
       - name: Package and verify DMG
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           # 和 APK 一样，main 上分发的构建都标记为官方构建。
           TEISHUCAN_OFFICIAL_BUILD: true
         run: dotnet fallout PackageMacOs
 
       - uses: actions/upload-artifact@v7
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         with:
           path: dist/*.dmg
           archive: false

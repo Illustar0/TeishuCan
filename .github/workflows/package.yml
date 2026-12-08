@@ -3,6 +3,10 @@ name: Package
 on:
   workflow_call:
     inputs:
+      sign:
+        description: Sign and upload Release APKs using the signing environment; false runs an unsigned R8 Release build check
+        type: boolean
+        default: true
       tag:
         description: Release tag (such as v1.1.0) to stamp onto the packaged APKs; empty builds a development version
         type: string
@@ -10,23 +14,24 @@ on:
     outputs:
       artifact-pattern:
         description: Glob pattern that matches the names of the uploaded APK artifacts, one per APK
-        value: ${{ jobs.package.outputs.artifact-pattern }}
+        value: ${{ jobs.android.outputs.artifact-pattern }}
       version:
         description: versionName of the packaged APKs
-        value: ${{ jobs.package.outputs.version }}
+        value: ${{ jobs.android.outputs.version }}
       version-code:
         description: versionCode of the packaged APKs
-        value: ${{ jobs.package.outputs.version-code }}
+        value: ${{ jobs.android.outputs.version-code }}
 
 permissions:
   contents: read
 
 jobs:
-  package:
+  android:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
-    # 签名用的 secrets 只放在这个 environment 里，并在仓库设置中限制为只有 main 分支能使用。
-    environment: signing
+    # 签名用的 secrets 只放在这个 environment 里，并在仓库设置中限制为只有 main 分支能使用；
+    # PR 等无需签名的构建传空字符串跳过该 environment，只验证 Release 编译与 R8 混淆。
+    environment: ${{ inputs.sign && 'signing' || '' }}
 
     outputs:
       artifact-pattern: TeishuCan-${{ steps.package.outputs.version }}-*.apk
@@ -42,8 +47,13 @@ jobs:
 
       - uses: ./.github/actions/setup-build
 
+      - name: Build release APKs
+        if: ${{ !inputs.sign }}
+        run: dotnet fallout BuildAndroid
+
       - name: Package release APKs
         id: package
+        if: ${{ inputs.sign }}
         env:
           RELEASE_TAG: ${{ inputs.tag }}
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
@@ -57,30 +67,35 @@ jobs:
       # archive: false 使产物免解压直接下载，但单步仅限上传单个文件；
       # 故按 ABI 拆分上传步骤，列表须与 androidApp/build.gradle.kts 的 splits.abi 保持一致。
       - uses: actions/upload-artifact@v7
+        if: ${{ inputs.sign }}
         with:
           path: dist/*-arm64-v8a.apk
           archive: false
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v7
+        if: ${{ inputs.sign }}
         with:
           path: dist/*-armeabi-v7a.apk
           archive: false
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v7
+        if: ${{ inputs.sign }}
         with:
           path: dist/*-x86_64.apk
           archive: false
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v7
+        if: ${{ inputs.sign }}
         with:
           path: dist/*-x86.apk
           archive: false
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v7
+        if: ${{ inputs.sign }}
         with:
           path: dist/*-universal.apk
           archive: false

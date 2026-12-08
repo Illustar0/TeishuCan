@@ -24,8 +24,11 @@
     "ExecutableTarget": {
       "type": "string",
       "enum": [
+        "BuildAndroid",
         "BuildIos",
+        "BuildMacOs",
         "Check",
+        "Compile",
         "GenerateUpdateManifest",
         "PackageAndroid",
         "PackageIos",

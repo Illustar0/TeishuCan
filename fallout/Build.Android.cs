@@ -32,15 +32,36 @@ partial class Build
     [Parameter("Password for the Android release signing key"), Secret]
     readonly string? ReleaseKeyPassword;
 
-    Target PackageAndroid => target => target
-        .Description("Builds signed Release APKs, checks ABI splits, and copies them into dist/.")
-        .Requires(() => ReleaseKeystorePassword)
-        .Requires(() => ReleaseKeyAlias)
-        .Requires(() => ReleaseKeyPassword)
+    bool HasAndroidReleaseSigning =>
+        (!string.IsNullOrWhiteSpace(ReleaseKeystoreFile) || !string.IsNullOrWhiteSpace(ReleaseKeystoreBase64)) &&
+        !string.IsNullOrWhiteSpace(ReleaseKeystorePassword) &&
+        !string.IsNullOrWhiteSpace(ReleaseKeyAlias) &&
+        !string.IsNullOrWhiteSpace(ReleaseKeyPassword);
+
+    bool HasAnyAndroidReleaseSigningInput =>
+        !string.IsNullOrWhiteSpace(ReleaseKeystoreFile) ||
+        !string.IsNullOrWhiteSpace(ReleaseKeystoreBase64) ||
+        !string.IsNullOrWhiteSpace(ReleaseKeystorePassword) ||
+        !string.IsNullOrWhiteSpace(ReleaseKeyAlias) ||
+        !string.IsNullOrWhiteSpace(ReleaseKeyPassword);
+
+    Target BuildAndroid => target => target
+        .Description("Builds Release APKs (signed when credentials are provided, unsigned otherwise).")
         .Executes(() =>
         {
-            using var keystore = ResolveReleaseKeystore();
+            if (!HasAndroidReleaseSigning)
+            {
+                Assert.False(
+                    HasAnyAndroidReleaseSigningInput,
+                    "Incomplete Android release signing parameters; provide keystore, store password, key alias, and key password together.");
 
+                RunGradle(
+                    ":androidApp:assembleRelease",
+                    WithEnvironment(("TEISHUCAN_OFFICIAL_BUILD", IsOfficialBuild ? "true" : "false")));
+                return;
+            }
+
+            using var keystore = ResolveReleaseKeystore();
             RunGradle(
                 ":androidApp:assembleRelease",
                 WithEnvironment(
@@ -49,7 +70,16 @@ partial class Build
                     ("RELEASE_KEY_ALIAS", ReleaseKeyAlias!),
                     ("RELEASE_KEY_PASSWORD", ReleaseKeyPassword!),
                     ("TEISHUCAN_OFFICIAL_BUILD", IsOfficialBuild ? "true" : "false")));
+        });
 
+    Target PackageAndroid => target => target
+        .Description("Verifies signed Release APK splits and copies them into dist/.")
+        .DependsOn(BuildAndroid)
+        .Requires(() => ReleaseKeystorePassword)
+        .Requires(() => ReleaseKeyAlias)
+        .Requires(() => ReleaseKeyPassword)
+        .Executes(() =>
+        {
             var apkReleaseDirectory = RootDirectory / "androidApp/build/outputs/apk/release";
             var metadataFile = apkReleaseDirectory / "output-metadata.json";
             Assert.FileExists(metadataFile);

@@ -50,9 +50,9 @@ partial class Build
 
     Target BuildIos => target => target
         .Description("Builds an unsigned Release iosApp bundle to verify native linkage.")
+        .OnlyWhenStatic(() => OperatingSystem.IsMacOS())
         .Executes(() =>
         {
-            Assert.True(OperatingSystem.IsMacOS(), "BuildIos requires macOS and Xcode.");
             var version = GetVersion();
 
             Xcodebuild(

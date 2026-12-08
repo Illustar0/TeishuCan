@@ -63,13 +63,17 @@ partial class Build : FalloutBuild
         });
 
     Target Check => target => target
-        .Description("Runs Detekt, Android Lint, unit tests, and debug APK compilation.")
+        .Description("Runs Detekt across all modules, Android Lint, and unit tests.")
         .Executes(() =>
         {
             RunGradle(
-                "--continue :composeApp:detekt :androidApp:detekt :androidApp:lintDebug " +
-                ":composeApp:testAndroidHostTest :composeApp:jvmTest :androidApp:assembleDebug");
+                "--continue :composeApp:detekt :androidApp:detekt :desktopApp:detekt " +
+                ":androidApp:lintDebug :composeApp:testAndroidHostTest :composeApp:jvmTest");
         });
+
+    Target Compile => target => target
+        .Description("Builds release bundles for all platforms supported on the current host.")
+        .DependsOn(BuildAndroid, BuildIos, BuildMacOs);
 
     void RunGradle(
         string tasksAndFlags,

@@ -7,6 +7,16 @@ partial class Build
 {
     Tool Hdiutil => ToolResolver.GetEnvironmentOrPathTool("hdiutil");
 
+    Target BuildMacOs => target => target
+        .Description("Builds the release macOS app bundle with ProGuard and embedded widgets.")
+        .OnlyWhenStatic(() => OperatingSystem.IsMacOS())
+        .Executes(() =>
+        {
+            RunGradle(
+                ":desktopApp:createReleaseDistributable",
+                WithEnvironment(("TEISHUCAN_OFFICIAL_BUILD", IsOfficialBuild ? "true" : "false")));
+        });
+
     Target PackageMacOs => target => target
         .Description("Packages the macOS DMG and verifies the bundled app signature.")
         .Executes(() =>

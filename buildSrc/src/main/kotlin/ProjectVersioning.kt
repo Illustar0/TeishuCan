@@ -11,16 +11,23 @@ data class ProjectVersion(
         get() = versionName.substringBefore('-').substringBefore('+')
 }
 
+private const val VersionNameProperty = "teishucanVersionName"
+private const val VersionCodeProperty = "teishucanVersionCode"
+
 private val GitDescriptionPattern = Regex("""(v\d+\.\d+\.\d+)-(\d+)-g([0-9a-f]+)(-dirty)?""")
 private val VersionTagPattern = Regex("""v(\d+)\.(\d+)\.(\d+)""")
 private val VersionOrder = compareBy<List<Int>>({ it[0] }, { it[1] }, { it[2] })
 
 /**
- * 基于 Git 历史与 `cliff.toml` 推导全平台共享的版本号：
- * - [ProjectVersion.versionCode]：`1000 + HEAD 提交数`，单调递增且预留偏移余量。
- * - [ProjectVersion.versionName]：遵循 SemVer 2.0.0，tag 上为正式版，tag 后按 `git-cliff --bumped-version` 生成预发布版本。
+ * 计算全平台共享的版本号：
+ * - 传入了 Gradle 属性 `teishucanVersionName` 和 `teishucanVersionCode` 时直接采用；
+ * - 未传入时按 Git 历史与 `cliff.toml` 推导，直接从 IDE 运行也能拿到完整的版本号：
+ *   - [ProjectVersion.versionCode]：`1000 + HEAD 提交数`，单调递增且预留偏移余量。
+ *   - [ProjectVersion.versionName]：遵循 SemVer 2.0.0，tag 上为正式版，tag 后按 `git-cliff --bumped-version` 生成预发布版本。
  */
 fun Project.computeProjectVersion(): ProjectVersion {
+    resolveOverriddenProjectVersion()?.let { return it }
+
     val commitCount = runGit("rev-list", "--count", "HEAD").toInt()
     // 尚无匹配的 v* tag 时，--always 仅输出提交哈希（及可选 -dirty），补齐为 v0.0.0-<提交数>-g<hash> 以统一解析。
     val description = runGit("describe", "--tags", "--long", "--dirty", "--always", "--match", "v[0-9]*")
@@ -30,6 +37,22 @@ fun Project.computeProjectVersion(): ProjectVersion {
         versionCode = 1000 + commitCount,
         versionName = semVerFromGitDescription(description, bumpedTag),
     )
+}
+
+private fun Project.resolveOverriddenProjectVersion(): ProjectVersion? {
+    val versionName = providers.gradleProperty(VersionNameProperty).orNull?.trim()?.takeIf(String::isNotEmpty)
+    val versionCodeText = providers.gradleProperty(VersionCodeProperty).orNull?.trim()?.takeIf(String::isNotEmpty)
+    if (versionName == null && versionCodeText == null) {
+        return null
+    }
+    if (versionName == null || versionCodeText == null) {
+        throw GradleException(
+            "Both '$VersionNameProperty' and '$VersionCodeProperty' Gradle properties must be set together.",
+        )
+    }
+    val versionCode = versionCodeText.toIntOrNull()?.takeIf { it > 0 }
+        ?: throw GradleException("Invalid '$VersionCodeProperty' value '$versionCodeText': expected a positive integer.")
+    return ProjectVersion(versionCode = versionCode, versionName = versionName)
 }
 
 private fun Project.runGit(vararg args: String): String =

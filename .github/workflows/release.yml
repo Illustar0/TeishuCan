@@ -14,8 +14,8 @@ jobs:
     timeout-minutes: 10
 
     outputs:
-      tag: ${{ steps.version.outputs.tag }}
-      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.prepare.outputs.tag }}
+      version: ${{ steps.prepare.outputs.version }}
 
     steps:
       # versionCode 取 main 的提交数，从其他分支发版会让它失去可比性。
@@ -34,19 +34,16 @@ jobs:
         with:
           tool: git-cliff
 
-      - name: Calculate next version
-        id: version
-        run: |
-          tag="$(git cliff --bumped-version)"
-          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
-            echo "::error::Tag $tag already exists; there are no releasable commits since it."
-            exit 1
-          fi
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
 
-      - name: Generate release notes
-        run: git cliff --unreleased --tag "${{ steps.version.outputs.tag }}" --output release-notes.md
+      - name: Restore dotnet tools
+        run: dotnet tool restore
+
+      - name: Prepare release
+        id: prepare
+        run: dotnet fallout PrepareRelease
 
       - uses: actions/upload-artifact@v7
         with:
@@ -69,17 +66,16 @@ jobs:
       contents: write
 
     steps:
-      # 工作区不干净或本地 tag 没生效时，versionName 会带上 -dev 或 +dirty，不能当正式版发布。
-      - name: Check packaged version
-        if: needs.package.outputs.version != needs.prepare.outputs.version
-        run: |
-          echo "::error::Packaged versionName ${{ needs.package.outputs.version }} does not match ${{ needs.prepare.outputs.version }}."
-          exit 1
-
       - uses: actions/checkout@v7
         with:
-          sparse-checkout: .github/scripts
           persist-credentials: false
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Restore dotnet tools
+        run: dotnet tool restore
 
       - uses: actions/download-artifact@v8
         with:
@@ -92,15 +88,11 @@ jobs:
           name: release-notes
 
       - name: Generate update manifest
-        run: |
-          .github/scripts/generate-latest-manifest.sh \
-            dist \
-            "${{ github.repository }}" \
-            "${{ needs.prepare.outputs.tag }}" \
-            "${{ needs.prepare.outputs.version }}" \
-            "${{ needs.package.outputs.version-code }}" \
-            release-notes.md \
-            dist/latest.json
+        env:
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+          EXPECTED_VERSION: ${{ needs.package.outputs.version }}
+          MANIFEST_VERSION_CODE: ${{ needs.package.outputs.version-code }}
+        run: dotnet fallout GenerateUpdateManifest
 
       - uses: softprops/action-gh-release@v3
         with:

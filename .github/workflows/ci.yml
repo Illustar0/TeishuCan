@@ -20,14 +20,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # versionCode 与 versionName 由 Gradle 根据完整的提交历史和 tag 计算。
+          # versionCode 与 versionName 根据完整的提交历史和 tag 计算。
           fetch-depth: 0
           persist-credentials: false
 
       - uses: ./.github/actions/setup-build
 
       - name: Check
-        run: ./gradlew --continue :composeApp:detekt :androidApp:detekt :androidApp:lintDebug :composeApp:testAndroidHostTest :composeApp:jvmTest :androidApp:assembleDebug
+        run: dotnet fallout Check
 
   ios:
     runs-on: macos-latest
@@ -36,7 +36,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # versionCode 与 versionName 由 Gradle 根据完整的提交历史和 tag 计算。
+          # versionCode 与 versionName 根据完整的提交历史和 tag 计算。
           fetch-depth: 0
           persist-credentials: false
 
@@ -58,19 +58,8 @@ jobs:
             ~/Library/Caches/org.swift.swiftpm/artifacts
           key: swiftpm-${{ runner.os }}-${{ hashFiles('.swiftpm-locks/**/Package.resolved', 'iosApp/**/Package.resolved') }}
 
-      - name: Test on iOS simulator
-        run: ./gradlew :composeApp:iosSimulatorArm64Test
-
-      - name: Test iOS widgets
-        run: |
-          sim_id="$(xcrun simctl list devices available -j | jq -r '.devices | to_entries | map(select(.key | contains("iOS"))) | sort_by(.key) | last | .value[] | select(.isAvailable) | .udid' | head -n 1)"
-          if [ -z "$sim_id" ]; then
-            echo "::error::No available iOS simulator found."
-            exit 1
-          fi
-          xcodebuild -project iosApp/iosApp.xcodeproj -scheme ClassWidgetsTests \
-            -destination "platform=iOS Simulator,id=$sim_id" \
-            -derivedDataPath "$RUNNER_TEMP/TestDerivedData" test
+      - name: Test iOS app and widgets
+        run: dotnet fallout TestIos
 
       # 测试跑完就保存，不等 job 结束：后面的构建被新推送取消时，下载和编译的结果也能留下来。
       - uses: actions/cache/save@v6
@@ -87,38 +76,17 @@ jobs:
             ~/Library/Caches/org.swift.swiftpm/artifacts
           key: ${{ steps.swiftpm-cache.outputs.cache-primary-key }}
 
-      # 免签名构建真机 Release 包以验证 Kotlin 框架、Firebase 与 Swift 宿主的完整链接；
-      # 版本号由 Xcode 的 Stamp Bundle Version 阶段写入产物，main 分支构建结果供下一步直接打成 IPA。
+      # 非 main 分支只做免签名 Release 构建，验证 Kotlin 框架、Firebase 与 Swift 宿主的完整链接。
       - name: Build iosApp
-        env:
-          # 只有 main 上会打成 IPA 分发的构建才算官方构建，诊断上报才会按用户开关生效。
-          # Xcode 的 Run Script 阶段继承该变量，传给其中调用的 Gradle。
-          TEISHUCAN_OFFICIAL_BUILD: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-        run: >-
-          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Release
-          -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/DerivedData"
-          CODE_SIGNING_ALLOWED=NO build
+        if: !(github.event_name == 'push' && github.ref == 'refs/heads/main')
+        run: dotnet fallout BuildIos
 
-      # 仓库未配置 Apple 签名证书；CODE_SIGNING_ALLOWED=NO 会跳过签名，这里补做一次免证书签名，
-      # 把 App Group 等权限写进二进制，供巨魔与重签工具读取。
+      # main 分支构建后补做免证书签名并打成 IPA，只有对外分发的包才标记为官方构建。
       - name: Package IPA
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: |
-          version="$(sed -n 's/^versionName=//p' composeApp/build/generated/appBuildInfo/version.properties)"
-          app="$RUNNER_TEMP/ipa/Payload/TeishuCan.app"
-          mkdir -p "$RUNNER_TEMP/ipa/Payload" dist
-          cp -R "$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos/TeishuCan.app" "$app"
-          if [ -d "$app/Frameworks" ]; then
-            find "$app/Frameworks" -depth \( -name "*.framework" -o -name "*.dylib" \) \
-              -exec codesign --force --sign - --timestamp=none {} \;
-          fi
-          codesign --force --sign - --timestamp=none --generate-entitlement-der \
-            --entitlements iosApp/ClassWidgetsExtension/ClassWidgetsExtension.entitlements \
-            "$app/PlugIns/ClassWidgetsExtension.appex"
-          codesign --force --sign - --timestamp=none --generate-entitlement-der \
-            --entitlements iosApp/iosApp/iosApp.entitlements \
-            "$app"
-          (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/dist/TeishuCan-$version-unsigned.ipa" Payload)
+        env:
+          TEISHUCAN_OFFICIAL_BUILD: true
+        run: dotnet fallout PackageIos
 
       - uses: actions/upload-artifact@v7
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -144,7 +112,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # versionCode 与 versionName 由 Gradle 根据完整的提交历史和 tag 计算。
+          # versionCode 与 versionName 根据完整的提交历史和 tag 计算。
           fetch-depth: 0
           persist-credentials: false
 
@@ -152,31 +120,11 @@ jobs:
 
       # 仓库没有 Developer ID 证书，Nucleus 会在交给 electron-builder 打包前给 .app 做 ad-hoc 签名；
       # electron-builder 需要的 Node.js 由插件自己下载。
-      - name: Build DMG
+      - name: Package and verify DMG
         env:
           # 和 APK 一样，main 上分发的构建都标记为官方构建。
           TEISHUCAN_OFFICIAL_BUILD: true
-        run: ./gradlew :desktopApp:packageDmg
-
-      - name: Collect DMG
-        run: |
-          shopt -s nullglob
-          dmgs=(desktopApp/build/compose/binaries/main/dmg/*.dmg)
-          if [ "${#dmgs[@]}" -ne 1 ]; then
-            echo "::error::Expected 1 DMG but found ${#dmgs[@]}: ${dmgs[*]}."
-            exit 1
-          fi
-          version="$(sed -n 's/^versionName=//p' composeApp/build/generated/appBuildInfo/version.properties)"
-          mkdir -p dist
-          cp "${dmgs[0]}" "dist/TeishuCan-$version-macos-arm64.dmg"
-
-      # Apple 芯片不运行签名无效的程序，挂载 DMG 检查打进去的 .app 签名是否完好。
-      - name: Verify app signature
-        run: |
-          mount_point="$RUNNER_TEMP/dmg"
-          hdiutil attach -nobrowse -readonly -mountpoint "$mount_point" dist/*.dmg
-          codesign --verify --deep --strict --verbose=2 "$mount_point/TeishuCan.app"
-          hdiutil detach "$mount_point"
+        run: dotnet fallout PackageDesktop
 
       - uses: actions/upload-artifact@v7
         with:

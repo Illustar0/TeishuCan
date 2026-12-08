@@ -1,0 +1,4 @@
+{
+  "$schema": "build.schema.json",
+  "BuildProjectFile": "fallout/_build.csproj"
+}

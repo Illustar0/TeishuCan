@@ -1,0 +1,179 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "definitions": {
+    "Host": {
+      "type": "string",
+      "enum": [
+        "AppVeyor",
+        "AzurePipelines",
+        "Bamboo",
+        "Bitbucket",
+        "Bitrise",
+        "GitHubActions",
+        "GitLab",
+        "Jenkins",
+        "Rider",
+        "SpaceAutomation",
+        "TeamCity",
+        "Terminal",
+        "TravisCI",
+        "VisualStudio",
+        "VSCode"
+      ]
+    },
+    "ExecutableTarget": {
+      "type": "string",
+      "enum": [
+        "BuildIos",
+        "Check",
+        "GenerateUpdateManifest",
+        "PackageAndroid",
+        "PackageDesktop",
+        "PackageIos",
+        "PrepareRelease",
+        "PrintVersion",
+        "TestIos"
+      ]
+    },
+    "Verbosity": {
+      "type": "string",
+      "description": "",
+      "enum": [
+        "Verbose",
+        "Normal",
+        "Minimal",
+        "Quiet",
+        "Information"
+      ]
+    },
+    "FalloutBuild": {
+      "properties": {
+        "Continue": {
+          "type": "boolean",
+          "description": "Indicates to continue a previously failed build attempt"
+        },
+        "Help": {
+          "type": "boolean",
+          "description": "Shows the help text for this build assembly"
+        },
+        "Host": {
+          "description": "Host for execution. Default is 'automatic'",
+          "$ref": "#/definitions/Host"
+        },
+        "NoLogo": {
+          "type": "boolean",
+          "description": "Disables displaying the Fallout logo"
+        },
+        "Partition": {
+          "type": "string",
+          "description": "Partition to use on CI"
+        },
+        "Plan": {
+          "type": "boolean",
+          "description": "Shows the execution plan (HTML)"
+        },
+        "Profile": {
+          "type": "array",
+          "description": "Defines the profiles to load",
+          "items": {
+            "type": "string"
+          }
+        },
+        "Root": {
+          "type": "string",
+          "description": "Root directory during build execution"
+        },
+        "Skip": {
+          "type": "array",
+          "description": "List of targets to be skipped. Empty list skips all dependencies",
+          "items": {
+            "$ref": "#/definitions/ExecutableTarget"
+          }
+        },
+        "Target": {
+          "type": "array",
+          "description": "List of targets to be invoked. Default is '{default_target}'",
+          "items": {
+            "$ref": "#/definitions/ExecutableTarget"
+          }
+        },
+        "Verbosity": {
+          "description": "Logging verbosity during build execution. Default is 'Normal'",
+          "$ref": "#/definitions/Verbosity"
+        },
+        "BuildProjectFile": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "description": "Path to the build project (.csproj) relative to the repository root. Defaults to 'build/_build.csproj' when unset. Read by the Fallout global tool's in-tool runner."
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "properties": {
+        "DerivedDataPath": {
+          "type": "string",
+          "description": "Directory for intermediate Xcode DerivedData"
+        },
+        "ExpectedVersion": {
+          "type": "string",
+          "description": "Expected packaged versionName checked before writing latest.json"
+        },
+        "ManifestVersionCode": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int32",
+          "description": "Explicit versionCode used when writing latest.json from downloaded artifacts"
+        },
+        "OfficialBuild": {
+          "type": "boolean",
+          "description": "Mark artifacts as official distributed builds so opt-in diagnostics take effect"
+        },
+        "ReleaseKeyAlias": {
+          "type": "string",
+          "description": "Key alias inside the Android release keystore",
+          "default": "Secrets must be entered via 'fallout :secrets [profile]'"
+        },
+        "ReleaseKeyPassword": {
+          "type": "string",
+          "description": "Password for the Android release signing key",
+          "default": "Secrets must be entered via 'fallout :secrets [profile]'"
+        },
+        "ReleaseKeystoreBase64": {
+          "type": "string",
+          "description": "Base64-encoded Android release keystore",
+          "default": "Secrets must be entered via 'fallout :secrets [profile]'"
+        },
+        "ReleaseKeystoreFile": {
+          "type": "string",
+          "description": "Path to an existing Android release keystore file"
+        },
+        "ReleaseKeystorePassword": {
+          "type": "string",
+          "description": "Password for the Android release keystore",
+          "default": "Secrets must be entered via 'fallout :secrets [profile]'"
+        },
+        "ReleaseNotesPath": {
+          "type": "string",
+          "description": "Path to the release notes Markdown file"
+        },
+        "ReleaseTag": {
+          "type": "string",
+          "description": "Release tag (such as v1.1.0) to stamp onto packaged artifacts"
+        },
+        "Repository": {
+          "type": "string",
+          "description": "GitHub owner/name slug used to build release URLs"
+        }
+      }
+    },
+    {
+      "$ref": "#/definitions/FalloutBuild"
+    }
+  ]
+}

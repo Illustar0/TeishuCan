@@ -44,7 +44,9 @@ TeishuCan 最低支持 **Android 10（API 29）**。
 
 ### 环境要求
 
-额外需要 [`git-cliff`](https://git-cliff.org/)。
+额外需要
+- [`git-cliff`](https://git-cliff.org/)
+- [.NET 11 SDK](https://dotnet.microsoft.com/)
 
 ## 隐私与说明
 

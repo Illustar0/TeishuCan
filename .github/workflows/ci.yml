@@ -103,7 +103,7 @@ jobs:
     secrets: inherit
 
   # 只给 main 的构建打 DMG 并上传；GitHub 的 macos-latest 是 Apple 芯片，DMG 只带 arm64 的运行时和原生库。
-  desktop:
+  macos:
     needs: check
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: macos-latest
@@ -124,7 +124,7 @@ jobs:
         env:
           # 和 APK 一样，main 上分发的构建都标记为官方构建。
           TEISHUCAN_OFFICIAL_BUILD: true
-        run: dotnet fallout PackageDesktop
+        run: dotnet fallout PackageMacOs
 
       - uses: actions/upload-artifact@v7
         with:

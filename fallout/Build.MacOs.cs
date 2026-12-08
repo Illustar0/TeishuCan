@@ -7,11 +7,11 @@ partial class Build
 {
     Tool Hdiutil => ToolResolver.GetEnvironmentOrPathTool("hdiutil");
 
-    Target PackageDesktop => target => target
+    Target PackageMacOs => target => target
         .Description("Packages the macOS DMG and verifies the bundled app signature.")
         .Executes(() =>
         {
-            Assert.True(OperatingSystem.IsMacOS(), "PackageDesktop requires macOS.");
+            Assert.True(OperatingSystem.IsMacOS(), "PackageMacOs requires macOS.");
             var version = GetVersion();
 
             RunGradle(

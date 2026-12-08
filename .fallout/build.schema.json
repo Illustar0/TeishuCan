@@ -28,8 +28,8 @@
         "Check",
         "GenerateUpdateManifest",
         "PackageAndroid",
-        "PackageDesktop",
         "PackageIos",
+        "PackageMacOs",
         "PrepareRelease",
         "PrintVersion",
         "TestIos"

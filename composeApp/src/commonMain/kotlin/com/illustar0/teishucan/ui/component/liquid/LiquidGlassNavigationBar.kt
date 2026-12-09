@@ -1,8 +1,7 @@
 // Copyright 2026, compose-miuix-ui contributors
 // SPDX-License-Identifier: Apache-2.0
 // Modified for TeishuCan from the Miuix example app (example/shared/.../component/liquid): package and
-// function renamed, dark mode read from LocalIsDarkTheme, the iOS padding branch removed, and the
-// panel extracted so LiquidGlassFloatingToolbar can share it.
+// function renamed, dark mode read from LocalIsDarkTheme, and the iOS padding branch removed.
 
 package com.illustar0.teishucan.ui.component.liquid
 
@@ -84,7 +83,6 @@ import androidx.compose.ui.util.lerp
 import com.illustar0.teishucan.ui.component.animation.DampedDragAnimation
 import com.illustar0.teishucan.ui.component.animation.InteractiveHighlight
 import com.illustar0.teishucan.ui.theme.LocalIsDarkTheme
-import com.illustar0.teishucan.ui.theme.floatingBarBlur
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.BadgedBox
 import top.yukonga.miuix.kmp.basic.Icon
@@ -228,12 +226,12 @@ private fun rememberGlassPill(background: LayerBackdrop): GlassPill {
 private fun glassContainerColor(): Color = MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.4f)
 
 /**
- * 悬浮胶囊的外壳：[isLiquidGlass] 时是液态玻璃，否则模糊 [backdrop]；没有 [backdrop] 时是实色。
+ * 悬浮胶囊的外壳：开启液态玻璃且有 [backdrop] 时用液态玻璃，否则回退为实色。
  *
  * 阴影垫在最下层，只从胶囊边缘露出，不会压暗半透明的背景。
  */
 @Composable
-internal fun Modifier.floatingPanel(
+private fun Modifier.floatingPanel(
     backdrop: LayerBackdrop?,
     isLiquidGlass: Boolean,
     shape: Shape,
@@ -248,10 +246,10 @@ internal fun Modifier.floatingPanel(
             alpha = if (LocalIsDarkTheme.current) 0.2f else 0.1f,
         ),
     )
-    return when {
-        backdrop == null -> shadowed.background(MiuixTheme.colorScheme.surfaceContainer, shape)
-        isLiquidGlass -> shadowed.liquidGlass(backdrop, shape, layerBlock)
-        else -> shadowed.floatingBarBlur(backdrop, shape)
+    return if (backdrop != null && isLiquidGlass) {
+        shadowed.liquidGlass(backdrop, shape, layerBlock)
+    } else {
+        shadowed.background(MiuixTheme.colorScheme.surfaceContainer, shape)
     }
 }
 

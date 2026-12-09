@@ -56,7 +56,6 @@ import com.illustar0.teishucan.resources.timetable_export_only_pinned
 import com.illustar0.teishucan.resources.timetable_export_permission_summary
 import com.illustar0.teishucan.resources.timetable_export_permission_title
 import com.illustar0.teishucan.resources.timetable_export_pick_device_calendar
-import com.illustar0.teishucan.resources.timetable_export_pick_device_calendar_summary
 import com.illustar0.teishucan.resources.timetable_export_reminder
 import com.illustar0.teishucan.resources.timetable_export_reminder_minutes
 import com.illustar0.teishucan.resources.timetable_export_reminder_none
@@ -81,13 +80,12 @@ import com.illustar0.teishucan.ui.theme.LocalOverlayBackdrop
 import com.illustar0.teishucan.ui.theme.color
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.DropdownEntry
-import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.glass.GlassTextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
@@ -95,7 +93,6 @@ import top.yukonga.miuix.kmp.icon.symbol.Close1
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -343,10 +340,12 @@ private fun ExportMainContent(
                     onClick = onOpenCustomCalendar,
                 )
             }
-            OverlayDropdownPreference(
+            // 弹层位于玻璃底板之内，传 null 改用不透明回退，避免穿透采样到底板后的主页面。
+            GlassDropdownPreference(
                 title = stringResource(Res.string.timetable_export_reminder),
                 items = TimetableExportReminder.entries.map { reminderLabel(it) },
                 selectedIndex = settings.reminder.ordinal,
+                backdrop = null,
                 enabled = !exportState.isBusy,
                 onSelectedIndexChange = { index ->
                     callbacks.onReminderSelect(TimetableExportReminder.entries[index])
@@ -425,51 +424,57 @@ private fun TargetCalendarDropdown(
     val customSummary = stringResource(Res.string.timetable_export_custom_calendar_summary)
     val localAccountSummary = stringResource(Res.string.timetable_export_local_account_summary)
     val pickExistingLabel = stringResource(Res.string.timetable_export_pick_device_calendar)
-    val pickExistingSummary = stringResource(Res.string.timetable_export_pick_device_calendar_summary)
 
-    val dropdownItems = buildList {
-        add(
-            DropdownItem(
-                text = customLabel,
-                summary = customSummary,
-                selected = selectedDeviceCalendar == null,
-                onClick = { onTargetCalendarSelect(null) },
-            ),
-        )
+    val duplicateNames = remember(exportState.deviceCalendars) {
+        exportState.deviceCalendars
+            .groupingBy { it.displayName }
+            .eachCount()
+            .filterValues { it > 1 }
+            .keys
+    }
+    val items = buildList {
+        add(customLabel)
         if (exportState.hasCalendarPermission) {
             exportState.deviceCalendars.forEach { cal ->
-                add(
-                    DropdownItem(
-                        text = cal.displayName,
-                        summary = cal.accountName.ifEmpty { localAccountSummary },
-                        selected = cal.id == selectedDeviceCalendar?.id,
-                        onClick = { onTargetCalendarSelect(cal.id) },
-                    ),
-                )
+                val label = if (cal.displayName in duplicateNames) {
+                    "${cal.displayName} (${cal.accountName.ifEmpty { localAccountSummary }})"
+                } else {
+                    cal.displayName
+                }
+                add(label)
             }
         } else {
-            add(
-                DropdownItem(
-                    text = pickExistingLabel,
-                    summary = pickExistingSummary,
-                    selected = false,
-                    onClick = onRequestCalendarPermission,
-                ),
-            )
+            add(pickExistingLabel)
         }
     }
-
+    val selectedIndex = if (selectedDeviceCalendar == null) {
+        0
+    } else {
+        exportState.deviceCalendars.indexOfFirst { it.id == selectedDeviceCalendar.id }
+            .let { index -> if (index >= 0) index + 1 else 0 }
+    }
     val summaryText = if (selectedDeviceCalendar == null) {
         customSummary
     } else {
         selectedDeviceCalendar.accountName.ifEmpty { localAccountSummary }
     }
 
-    OverlayDropdownPreference(
-        entry = DropdownEntry(items = dropdownItems),
+    GlassDropdownPreference(
         title = stringResource(Res.string.timetable_export_target_calendar),
         summary = summaryText,
+        items = items,
+        selectedIndex = selectedIndex,
+        backdrop = null,
         enabled = !exportState.isBusy,
+        onSelectedIndexChange = { index ->
+            when {
+                index == 0 -> onTargetCalendarSelect(null)
+                !exportState.hasCalendarPermission -> onRequestCalendarPermission()
+                else -> exportState.deviceCalendars.getOrNull(index - 1)?.let { cal ->
+                    onTargetCalendarSelect(cal.id)
+                }
+            }
+        },
     )
 }
 

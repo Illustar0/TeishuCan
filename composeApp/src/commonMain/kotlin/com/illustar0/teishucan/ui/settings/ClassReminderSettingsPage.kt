@@ -33,6 +33,7 @@ import com.illustar0.teishucan.resources.settings_class_reminder_notifications_s
 import com.illustar0.teishucan.resources.settings_class_reminder_permissions_section
 import com.illustar0.teishucan.ui.component.PageTopAppBar
 import com.illustar0.teishucan.ui.theme.CardSpacing
+import com.illustar0.teishucan.ui.theme.LocalOverlayBackdrop
 import com.illustar0.teishucan.ui.theme.TeishuCanTheme
 import com.illustar0.teishucan.ui.theme.blurSource
 import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
@@ -44,11 +45,11 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -143,12 +144,13 @@ private fun ClassReminderSettingsContent(
                 summary = stringResource(Res.string.settings_class_reminder_entry_summary),
             )
             AnimatedVisibility(visible = state.isEnabled) {
-                OverlayDropdownPreference(
+                GlassDropdownPreference(
                     title = stringResource(Res.string.settings_class_reminder_lead_time),
                     items = ClassReminderLeadTime.entries.map { lead ->
                         stringResource(Res.string.settings_class_reminder_lead_minutes, lead.minutes)
                     },
                     selectedIndex = state.leadTime.ordinal,
+                    backdrop = LocalOverlayBackdrop.current,
                     onSelectedIndexChange = { index -> onLeadTimeChange(ClassReminderLeadTime.entries[index]) },
                 )
             }

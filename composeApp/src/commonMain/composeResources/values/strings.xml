@@ -122,7 +122,6 @@
     <string name="timetable_export_custom_calendar">Custom calendar</string>
     <string name="timetable_export_custom_calendar_summary">Create a dedicated local calendar</string>
     <string name="timetable_export_pick_device_calendar">Choose an existing device calendar…</string>
-    <string name="timetable_export_pick_device_calendar_summary">Grant calendar access to list device calendars</string>
     <string name="timetable_export_local_account_summary">Local device account</string>
     <string name="timetable_export_custom_calendar_settings">Custom Calendar Settings</string>
     <string name="timetable_export_calendar_name">Calendar name</string>

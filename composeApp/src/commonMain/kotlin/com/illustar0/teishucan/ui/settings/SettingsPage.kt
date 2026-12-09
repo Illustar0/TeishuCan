@@ -172,13 +172,13 @@ import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.glass.GlassTextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ContactsCircle
 import top.yukonga.miuix.kmp.icon.symbol.Next
 import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
@@ -665,6 +665,7 @@ private fun GeneralSettingsSection(
     onAppLanguageChange: (AppLanguage) -> Unit,
     onOpenThemeSettings: () -> Unit,
 ) {
+    val overlayBackdrop = LocalOverlayBackdrop.current
     SettingsSection(title = Res.string.settings_section_general) {
         ValueArrowPreference(
             title = stringResource(Res.string.settings_theme),
@@ -672,25 +673,28 @@ private fun GeneralSettingsSection(
             value = stringResource(themeMode.settingsLabelRes),
             onClick = onOpenThemeSettings,
         )
-        OverlayDropdownPreference(
+        GlassDropdownPreference(
             title = stringResource(Res.string.settings_start_destination),
             items = StartDestination.entries.map { stringResource(it.labelRes) },
             selectedIndex = appPreferences.startDestination.ordinal,
+            backdrop = overlayBackdrop,
             onSelectedIndexChange = { index ->
                 onAppPreferencesUpdate { it.copy(startDestination = StartDestination.entries[index]) }
             },
         )
-        OverlayDropdownPreference(
+        GlassDropdownPreference(
             title = stringResource(Res.string.settings_language),
             items = AppLanguage.entries.map { stringResource(it.labelRes) },
             selectedIndex = appLanguage.ordinal,
+            backdrop = overlayBackdrop,
             onSelectedIndexChange = { index -> onAppLanguageChange(AppLanguage.entries[index]) },
         )
         if (PlatformCapabilities.isInAppBrowserSupported) {
-            OverlayDropdownPreference(
+            GlassDropdownPreference(
                 title = stringResource(Res.string.settings_external_links),
                 items = ExternalLinkMode.entries.map { stringResource(it.labelRes) },
                 selectedIndex = appPreferences.externalLinkMode.ordinal,
+                backdrop = overlayBackdrop,
                 onSelectedIndexChange = { index ->
                     onAppPreferencesUpdate { it.copy(externalLinkMode = ExternalLinkMode.entries[index]) }
                 },
@@ -757,10 +761,11 @@ private fun UpdateSettingsSection(
             title = stringResource(Res.string.settings_show_update_badge),
             summary = stringResource(Res.string.settings_show_update_badge_summary),
         )
-        OverlayDropdownPreference(
+        GlassDropdownPreference(
             title = stringResource(Res.string.settings_about_update_channel),
             items = GithubUpdateChannel.entries.map { stringResource(it.labelRes) },
             selectedIndex = appPreferences.githubUpdateChannel.ordinal,
+            backdrop = LocalOverlayBackdrop.current,
             onSelectedIndexChange = { index ->
                 val selected = GithubUpdateChannel.entries[index]
                 onAppPreferencesUpdate { it.copy(githubUpdateChannel = selected) }

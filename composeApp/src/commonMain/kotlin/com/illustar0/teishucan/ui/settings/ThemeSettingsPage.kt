@@ -85,6 +85,7 @@ import com.illustar0.teishucan.resources.theme_mode_light
 import com.illustar0.teishucan.ui.component.PageTopAppBar
 import com.illustar0.teishucan.ui.component.SeedColorPicker
 import com.illustar0.teishucan.ui.theme.CardSpacing
+import com.illustar0.teishucan.ui.theme.LocalOverlayBackdrop
 import com.illustar0.teishucan.ui.theme.TeishuCanTheme
 import com.illustar0.teishucan.ui.theme.blurSource
 import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
@@ -96,10 +97,10 @@ import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -400,10 +401,11 @@ private fun NavigationBarStylePreference(
     } else {
         NavigationBarStyle.entries - NavigationBarStyle.LiquidGlass
     }
-    OverlayDropdownPreference(
+    GlassDropdownPreference(
         title = stringResource(Res.string.settings_theme_navigation_bar_style),
         items = styles.map { stringResource(it.labelRes) },
         selectedIndex = styles.indexOf(settings.effectiveNavigationBarStyle(isShaderEffectSupported)),
+        backdrop = LocalOverlayBackdrop.current,
         onSelectedIndexChange = { index -> onUpdate { it.copy(navigationBarStyle = styles[index]) } },
     )
 }
@@ -413,19 +415,22 @@ private fun ColumnScope.PredictiveBackPreferences(
     settings: ThemeSettings,
     onUpdate: ((ThemeSettings) -> ThemeSettings) -> Unit,
 ) {
-    OverlayDropdownPreference(
+    val overlayBackdrop = LocalOverlayBackdrop.current
+    GlassDropdownPreference(
         title = stringResource(Res.string.settings_theme_predictive_back),
         items = PredictiveBackAnimation.entries.map { stringResource(it.labelRes) },
         selectedIndex = settings.predictiveBackAnimation.ordinal,
+        backdrop = overlayBackdrop,
         onSelectedIndexChange = { index ->
             onUpdate { it.copy(predictiveBackAnimation = PredictiveBackAnimation.entries[index]) }
         },
     )
     AnimatedVisibility(visible = settings.predictiveBackAnimation == PredictiveBackAnimation.Scale) {
-        OverlayDropdownPreference(
+        GlassDropdownPreference(
             title = stringResource(Res.string.settings_theme_predictive_back_exit_direction),
             items = PredictiveBackExitDirection.entries.map { stringResource(it.labelRes) },
             selectedIndex = settings.predictiveBackExitDirection.ordinal,
+            backdrop = overlayBackdrop,
             onSelectedIndexChange = { index ->
                 onUpdate { it.copy(predictiveBackExitDirection = PredictiveBackExitDirection.entries[index]) }
             },
@@ -454,10 +459,11 @@ private fun ColumnScope.MonetPreferences(
                     onCheckedChange = { isEnabled -> onUpdate { it.copy(isWallpaperColorEnabled = isEnabled) } },
                 )
             }
-            OverlayDropdownPreference(
+            GlassDropdownPreference(
                 title = stringResource(Res.string.settings_theme_palette_style),
                 items = PaletteStyle.entries.map { stringResource(it.labelRes) },
                 selectedIndex = settings.paletteStyle.ordinal,
+                backdrop = LocalOverlayBackdrop.current,
                 onSelectedIndexChange = { index ->
                     onUpdate { it.copy(paletteStyle = PaletteStyle.entries[index]) }
                 },
@@ -474,11 +480,12 @@ private fun ColorSpecPreference(
 ) {
     val isChoiceAvailable = settings.paletteStyle.supportsSpec2025
     val specs = if (isChoiceAvailable) ColorSpec.entries else listOf(ColorSpec.Spec2021)
-    OverlayDropdownPreference(
+    GlassDropdownPreference(
         title = stringResource(Res.string.settings_theme_color_spec),
         summary = if (isChoiceAvailable) null else stringResource(Res.string.settings_theme_color_spec_only_2021),
         items = specs.map { stringResource(it.labelRes) },
         selectedIndex = specs.indexOf(settings.effectiveColorSpec),
+        backdrop = LocalOverlayBackdrop.current,
         enabled = isChoiceAvailable,
         onSelectedIndexChange = { index -> onUpdate { it.copy(colorSpec = specs[index]) } },
     )

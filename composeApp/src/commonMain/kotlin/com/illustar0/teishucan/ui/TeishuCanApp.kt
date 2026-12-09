@@ -591,7 +591,10 @@ private fun AppBottomBar(
                     GlassIconButton(
                         onClick = onTrailingSearchClick,
                         backdrop = backdrop,
+                        material = GlassNavigationBarDefaults.material(),
                         size = GlassNavigationBarDefaults.Height,
+                        fill = MiuixTheme.colorScheme.surfaceContainer,
+                        stroke = GlassNavigationBarDefaults.stroke(),
                         shadow = GlassShadows.Float,
                     ) {
                         Icon(

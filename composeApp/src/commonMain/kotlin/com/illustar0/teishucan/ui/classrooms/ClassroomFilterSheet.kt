@@ -98,17 +98,18 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.glass.GlassCardDefaults
+import top.yukonga.miuix.kmp.glass.GlassTextField
+import top.yukonga.miuix.kmp.glass.GlassTextFieldDefaults
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.icon.symbol.Close1
@@ -794,8 +795,8 @@ private fun FilterChip(
 
 private val NestedFieldCornerInset = 4.dp
 
-/** 卡片内嵌输入框的圆角（12 dp），比外层 16 dp 卡片略收小以区分内外层级。 */
-private val NestedFieldCornerRadius = (CardDefaults.CornerRadius - NestedFieldCornerInset).coerceAtLeast(0.dp)
+/** 卡片内嵌输入框的圆角（16 dp），比外层 20 dp 玻璃卡片略收小以区分内外层级。 */
+private val NestedFieldCornerRadius = (GlassCardDefaults.CornerRadius - NestedFieldCornerInset).coerceAtLeast(0.dp)
 private val SeatsErrorTopPadding = 8.dp
 
 @Composable
@@ -805,15 +806,10 @@ private fun SeatsRangeFields(
     isRangeInvalid: Boolean,
 ) {
     val errorColor = MiuixTheme.colorScheme.error
-    val containerColor = MiuixTheme.colorScheme.surfaceContainer
     val fieldColors = if (isRangeInvalid) {
-        TextFieldDefaults.textFieldColors(
-            backgroundColor = containerColor,
-            labelColor = errorColor,
-            borderColor = errorColor,
-        )
+        GlassTextFieldDefaults.textFieldColors(labelColor = errorColor, borderColor = errorColor)
     } else {
-        TextFieldDefaults.textFieldColors(backgroundColor = containerColor)
+        GlassTextFieldDefaults.textFieldColors()
     }
 
     Column {
@@ -821,7 +817,7 @@ private fun SeatsRangeFields(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(CardSpacing),
         ) {
-            TextField(
+            GlassTextField(
                 state = minSeatsState,
                 modifier = Modifier.weight(1f),
                 inputTransformation = SeatCountInput,
@@ -831,7 +827,7 @@ private fun SeatsRangeFields(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 lineLimits = TextFieldLineLimits.SingleLine,
             )
-            TextField(
+            GlassTextField(
                 state = maxSeatsState,
                 modifier = Modifier.weight(1f),
                 inputTransformation = SeatCountInput,

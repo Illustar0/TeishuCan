@@ -42,10 +42,10 @@ import com.illustar0.zzu.Decimal
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.glass.GlassTextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.icon.symbol.Close1
@@ -135,7 +135,7 @@ private fun RechargeAmountPage(
     val focusManager = LocalFocusManager.current
 
     Column {
-        TextField(
+        GlassTextField(
             state = state.amount,
             modifier = Modifier.fillMaxWidth(),
             label = stringResource(Res.string.electricity_recharge_amount),

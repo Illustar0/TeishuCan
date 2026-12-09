@@ -96,10 +96,10 @@ import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.SearchBar
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.glass.GlassTextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.icon.symbol.Close1
@@ -350,7 +350,7 @@ private fun MeterRechargeForm(
     val isSubmitting = recharge.status == RechargeStatus.Submitting
 
     Column(modifier = Modifier.sensitiveContent()) {
-        TextField(
+        GlassTextField(
             state = recharge.amount,
             modifier = Modifier.fillMaxWidth(),
             label = stringResource(Res.string.electricity_recharge_amount),
@@ -368,7 +368,7 @@ private fun MeterRechargeForm(
             style = MiuixTheme.textStyles.footnote1,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
-        TextField(
+        GlassTextField(
             state = recharge.paymentPassword,
             modifier = Modifier
                 .fillMaxWidth()
@@ -425,7 +425,7 @@ private fun MeterForm(
     val focusManager = LocalFocusManager.current
 
     Column {
-        TextField(
+        GlassTextField(
             state = state.name,
             modifier = Modifier.fillMaxWidth(),
             label = stringResource(Res.string.electricity_meter_name),

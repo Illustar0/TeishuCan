@@ -86,9 +86,9 @@ import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.glass.GlassTextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.icon.symbol.Close1
@@ -481,7 +481,7 @@ private fun CustomCalendarForm(draft: TimetableExportSheetState) {
             .overScrollVertical()
             .verticalScroll(rememberScrollState()),
     ) {
-        TextField(
+        GlassTextField(
             state = draft.customName,
             modifier = Modifier.fillMaxWidth(),
             label = stringResource(Res.string.timetable_export_calendar_name),

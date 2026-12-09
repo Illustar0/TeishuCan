@@ -74,10 +74,10 @@ import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.glass.GlassTextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.icon.symbol.Close1
@@ -201,7 +201,7 @@ private fun CredentialsPage(
             topPadding = 0.dp,
             bottomPadding = 12.dp,
         )
-        TextField(
+        GlassTextField(
             state = attempt.account,
             modifier = Modifier
                 .fillMaxWidth()
@@ -210,7 +210,7 @@ private fun CredentialsPage(
             enabled = !isBusy,
             lineLimits = TextFieldLineLimits.SingleLine,
         )
-        TextField(
+        GlassTextField(
             state = attempt.password,
             modifier = Modifier
                 .fillMaxWidth()
@@ -282,7 +282,7 @@ private fun MfaCodePage(
     }
 
     Column {
-        TextField(
+        GlassTextField(
             state = mfa.code,
             modifier = Modifier
                 .fillMaxWidth()

@@ -240,6 +240,7 @@ internal fun ClassroomBrowser(
     backdrop: LayerBackdrop? = null,
     contentPadding: PaddingValues = ClassroomBrowserDefaults.ContentPadding,
     nestedScrollConnection: NestedScrollConnection? = null,
+    onOverscrollOffsetChange: ((Float) -> Unit)? = null,
 ) {
     var floatingHeaderHeight by remember { mutableStateOf(0.dp) }
     val density = LocalDensity.current
@@ -296,6 +297,7 @@ internal fun ClassroomBrowser(
                 units = units,
                 contentPadding = listContentPadding,
                 nestedScrollConnection = nestedScrollConnection,
+                onOverscrollOffsetChange = onOverscrollOffsetChange,
                 onRoomClick = onRoomClick,
                 onResetFilter = { onFilterChange(ClassroomFilter()) },
                 onEditBuildings = onEditBuildings,
@@ -330,6 +332,7 @@ private fun ClassroomDayPageList(
     units: List<ScheduleUnit>,
     contentPadding: PaddingValues,
     nestedScrollConnection: NestedScrollConnection?,
+    onOverscrollOffsetChange: ((Float) -> Unit)?,
     onRoomClick: (ClassroomItem) -> Unit,
     onResetFilter: () -> Unit,
     onEditBuildings: () -> Unit,
@@ -338,7 +341,7 @@ private fun ClassroomDayPageList(
     val listModifier = Modifier
         .fillMaxSize()
         .scrollEndHaptic()
-        .overScrollVertical()
+        .overScrollVertical(onOffsetChanged = onOverscrollOffsetChange)
         .then(if (nestedScrollConnection != null) Modifier.nestedScroll(nestedScrollConnection) else Modifier)
 
     LazyColumn(

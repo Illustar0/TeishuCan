@@ -242,7 +242,7 @@ private fun HomeScaffold(
                 modifier = Modifier
                     .fillMaxHeight()
                     .scrollEndHaptic()
-                    .overScrollVertical()
+                    .overScrollVertical(onOffsetChanged = { scrollBehavior.state.overscrollOffset = it })
                     .nestedScroll(scrollBehavior.nestedScrollConnection),
                 contentPadding = contentPadding,
                 overscrollEffect = null,

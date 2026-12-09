@@ -210,6 +210,7 @@ fun AvailableClassroomsPage(
                 backdrop = backdrop,
                 contentPadding = innerPadding,
                 nestedScrollConnection = scrollBehavior.nestedScrollConnection,
+                onOverscrollOffsetChange = { scrollBehavior.state.overscrollOffset = it },
             )
             DatePickerSheet(
                 show = activeSheet is ClassroomSheet.DatePicker,

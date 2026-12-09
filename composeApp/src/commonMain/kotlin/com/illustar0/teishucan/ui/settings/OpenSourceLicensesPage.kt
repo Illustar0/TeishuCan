@@ -132,7 +132,7 @@ fun OpenSourceLicensesPage(libraries: List<Library>, onBack: () -> Unit) {
                 .fillMaxHeight()
                 .blurSource(backdrop)
                 .scrollEndHaptic()
-                .overScrollVertical()
+                .overScrollVertical(onOffsetChanged = { scrollBehavior.state.overscrollOffset = it })
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
             contentPadding = PaddingValues(
                 top = innerPadding.calculateTopPadding() + 16.dp,

@@ -126,7 +126,7 @@ fun ServicesPage(
                     .fillMaxSize()
                     .blurSource(backdrop)
                     .scrollEndHaptic()
-                    .overScrollVertical()
+                    .overScrollVertical(onOffsetChanged = { scrollBehavior.state.overscrollOffset = it })
                     .nestedScroll(scrollBehavior.nestedScrollConnection),
                 contentPadding = PaddingValues(
                     top = innerPadding.calculateTopPadding(),

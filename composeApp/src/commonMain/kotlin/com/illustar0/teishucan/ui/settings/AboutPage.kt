@@ -352,7 +352,7 @@ private fun AboutContent(
                         .coerceAtLeast(0.dp)
                 }
                 .scrollEndHaptic()
-                .overScrollVertical()
+                .overScrollVertical(onOffsetChanged = { scrollBehavior.state.overscrollOffset = it })
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
             contentPadding = listPadding,
             overscrollEffect = null,

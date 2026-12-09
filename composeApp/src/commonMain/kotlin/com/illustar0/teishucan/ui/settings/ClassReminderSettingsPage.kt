@@ -109,7 +109,7 @@ fun ClassReminderSettingsPage(
                 .fillMaxHeight()
                 .blurSource(backdrop)
                 .scrollEndHaptic()
-                .overScrollVertical()
+                .overScrollVertical(onOffsetChanged = { scrollBehavior.state.overscrollOffset = it })
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
             contentPadding = innerPadding,
             overscrollEffect = null,

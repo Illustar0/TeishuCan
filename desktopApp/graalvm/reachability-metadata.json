@@ -31,6 +31,10 @@
       },
       {
         "returnType": "jint",
+        "parameterTypes": ["void*"]
+      },
+      {
+        "returnType": "jint",
         "parameterTypes": ["void*", "void*"]
       }
     ]

@@ -125,10 +125,15 @@ jobs:
         with:
           path: ~/.gradle/nucleus/graalvm
           key: graalvm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml', 'desktopApp/build.gradle.kts') }}
+          restore-keys: |
+            graalvm-${{ runner.os }}-${{ runner.arch }}-
 
       # 非 main 分支验证 GraalVM Native Image 编译、macOS 小组件扩展与 .app 组装，省去打包 DMG 的耗时。
       - name: Build macOS app
         if: github.event_name != 'push' || github.ref != 'refs/heads/main'
+        env:
+          # Nucleus 首次下载 GraalVM 时会查 GitHub Releases API，带 token 避免命中匿名 60 次/小时限流。
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: dotnet fallout BuildMacOs
 
       # 仓库没有 Developer ID 证书，Nucleus 会在交给 electron-builder 打包前给 .app 做 ad-hoc 签名；
@@ -136,6 +141,7 @@ jobs:
       - name: Package and verify DMG
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # 和 APK 一样，main 上分发的构建都标记为官方构建。
           TEISHUCAN_OFFICIAL_BUILD: true
         run: dotnet fallout PackageMacOs

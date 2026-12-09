@@ -21,6 +21,8 @@
 	<string>ClassWidgets</string>
 	<key>CFBundlePackageType</key>
 	<string>XPC!</string>
+	<key>LSHasLocalizedDisplayName</key>
+	<true/>
 	<key>CFBundleSupportedPlatforms</key>
 	<array>
 		<string>MacOSX</string>

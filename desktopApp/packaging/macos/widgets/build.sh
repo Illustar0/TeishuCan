@@ -25,6 +25,7 @@ xcrun swiftc -swift-version 5 -O -parse-as-library -application-extension \
   "${swift_files[@]}" -o "$appex/Contents/MacOS/ClassWidgets"
 
 xcrun xcstringstool compile "$sources_dir/Localizable.xcstrings" --output-directory "$appex/Contents/Resources"
+xcrun xcstringstool compile "$sources_dir/InfoPlist.xcstrings" --output-directory "$appex/Contents/Resources"
 
 # 系统按版本号缓存小组件的描述，版本跟着应用走，升级后才会重新读取。
 cp "$packaging_dir/Info.plist" "$appex/Contents/Info.plist"

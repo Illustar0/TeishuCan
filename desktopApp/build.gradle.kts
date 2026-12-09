@@ -56,6 +56,26 @@ nucleus.application {
             bundleID = "com.illustar0.teishucan"
             // 由 iosApp 的 AppIcon.png 按 macOS 图标网格生成：824px 圆角主体居中放在 1024px 画布上。
             iconFile = project.file("packaging/macos/TeishuCan.icns")
+            infoPlist {
+                extraKeysRawXml = """
+                    <key>LSHasLocalizedDisplayName</key>
+                    <true/>
+                """.trimIndent()
+                localization(
+                    "en",
+                    mapOf(
+                        "CFBundleDisplayName" to "TeishuCan",
+                        "CFBundleName" to "TeishuCan",
+                    ),
+                )
+                localization(
+                    "zh-Hans",
+                    mapOf(
+                        "CFBundleDisplayName" to "再见郑大",
+                        "CFBundleName" to "再见郑大",
+                    ),
+                )
+            }
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.illustar0.teishucan.data
 
+import com.illustar0.teishucan.domain.CalendarEventFormatting
 import com.illustar0.teishucan.domain.ScheduleDayPart
 import com.illustar0.teishucan.domain.ScheduleUnit
 import com.illustar0.teishucan.domain.TimetableEntry
@@ -39,7 +40,7 @@ class TimetableCalendarTest {
     }
 
     @Test
-    fun buildCalendarEventSpec_anchorsTimestampsToCampusZone() = runTest {
+    fun buildCalendarEventSpec_anchorsTimestampsAndIncludesStructuredFields() = runTest {
         val extraUnits = listOf(
             ScheduleUnit(5, "+1", ScheduleDayPart.Noon, LocalTime(12, 0), LocalTime(12, 45)),
             ScheduleUnit(6, "+2", ScheduleDayPart.Noon, LocalTime(12, 55), LocalTime(13, 40)),
@@ -48,7 +49,15 @@ class TimetableCalendarTest {
             termId = "194",
             units = extraUnits,
             entry = sampleEntry,
-            formatPeriod = { start, last -> if (start == last) "$start 限" else "$start〜$last 限" },
+            formatting = CalendarEventFormatting(
+                formatPeriod = { start, last -> if (start == last) "第 $start 节" else "第 $start–$last 节" },
+                formatPeriodLine = { "节次：$it" },
+                formatTeacherLine = { "教师：$it" },
+                formatWeekLine = { "周次：第 $it 周" },
+                termLine = "学期：2026–2027 学年第 1 学期",
+                sourceLine = "来源：再见郑大",
+            ),
+            weekNumber = 3,
         )
 
         // 郑州时间 12:00–13:40 固定对应 UTC 04:00–05:40，不受设备本机时区影响。
@@ -56,7 +65,16 @@ class TimetableCalendarTest {
         assertEquals(Instant.parse("2026-09-07T05:40:00Z").toEpochMilliseconds(), spec.endMillis)
         assertEquals("Asia/Shanghai", spec.timeZoneId)
         assertEquals("南核心_102", spec.location)
-        assertEquals("+1〜+2 限\n张老师、李老师", spec.description)
+        assertEquals(
+            """
+            节次：第 +1–+2 节
+            教师：张老师、李老师
+            周次：第 3 周
+            学期：2026–2027 学年第 1 学期
+            来源：再见郑大
+            """.trimIndent(),
+            spec.description,
+        )
     }
 
     @Test
@@ -66,7 +84,9 @@ class TimetableCalendarTest {
             termId = "194",
             units = emptyList(),
             entry = bareEntry,
-            formatPeriod = { start, last -> "第 $start–$last 节" },
+            formatting = CalendarEventFormatting(
+                formatPeriod = { start, last -> "第 $start–$last 节" },
+            ),
         )
 
         assertNull(spec.location)

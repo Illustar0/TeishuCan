@@ -160,6 +160,11 @@
     <string name="timetable_export_calendar_removed">Removed %1$d synced class sessions</string>
     <string name="timetable_export_calendar_failed">Could not sync with calendar. Please try again</string>
     <string name="timetable_export_ics_failed">Could not export .ics file. Please try again</string>
+    <string name="timetable_calendar_field_period">Periods: %1$s</string>
+    <string name="timetable_calendar_field_teacher">Teacher: %1$s</string>
+    <string name="timetable_calendar_field_week">Week: %1$s</string>
+    <string name="timetable_calendar_field_term">Term: %1$s</string>
+    <string name="timetable_calendar_field_source">Source: %1$s</string>
 
     <string name="calendar_today">Today</string>
     <string name="calendar_date_display">%3$s, %1$d/%2$d</string>

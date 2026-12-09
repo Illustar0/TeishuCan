@@ -157,6 +157,11 @@
     <string name="timetable_export_calendar_removed">已移除 %1$d 节课程日程</string>
     <string name="timetable_export_calendar_failed">同步系统日历失败，请重试</string>
     <string name="timetable_export_ics_failed">导出 .ics 文件失败，请重试</string>
+    <string name="timetable_calendar_field_period">节次：%1$s</string>
+    <string name="timetable_calendar_field_teacher">教师：%1$s</string>
+    <string name="timetable_calendar_field_week">周次：%1$s</string>
+    <string name="timetable_calendar_field_term">学期：%1$s</string>
+    <string name="timetable_calendar_field_source">来源：%1$s</string>
 
     <string name="calendar_today">今天</string>
     <string name="calendar_date_display">%1$d 月 %2$d 日 %3$s</string>

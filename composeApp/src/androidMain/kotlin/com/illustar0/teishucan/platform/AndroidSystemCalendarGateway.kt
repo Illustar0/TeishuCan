@@ -25,7 +25,9 @@ import com.illustar0.teishucan.data.CampusZone
 import com.illustar0.teishucan.data.SystemCalendarGateway
 import com.illustar0.teishucan.data.buildCalendarEventSpec
 import com.illustar0.teishucan.data.termEventUriPrefix
+import com.illustar0.teishucan.data.weekNumberByDate
 import com.illustar0.teishucan.di.IoDispatcher
+import com.illustar0.teishucan.domain.CalendarEventFormatting
 import com.illustar0.teishucan.domain.CalendarSyncRequest
 import com.illustar0.teishucan.domain.DefaultScheduleUnits
 import com.illustar0.teishucan.domain.DeviceCalendar
@@ -143,9 +145,10 @@ class AndroidSystemCalendarGateway(
             calendarId = calendarId,
             termId = request.term.id,
             units = units,
+            weekNumbers = request.term.weekNumberByDate(),
             lessons = request.lessons,
             reminderMinutes = request.reminderMinutes,
-            formatPeriod = request.formatPeriod,
+            formatting = request.formatting,
         )
         deleteEmptyCustomLocalCalendar(resolver)
         log.i { "Synced ${request.lessons.size} lessons of term ${request.term.id} to calendar $calendarId" }
@@ -326,14 +329,21 @@ private suspend fun insertTermLessons(
     calendarId: Long,
     termId: String,
     units: List<ScheduleUnit>,
+    weekNumbers: Map<kotlinx.datetime.LocalDate, Int>,
     lessons: List<TimetableEntry>,
     reminderMinutes: Int?,
-    formatPeriod: suspend (startLabel: String, lastLabel: String) -> String,
+    formatting: CalendarEventFormatting,
 ) {
     for (chunk in lessons.chunked(MaxLessonsPerBatch)) {
         val operations = ArrayList<ContentProviderOperation>(chunk.size * 2)
         for (entry in chunk) {
-            val spec = buildCalendarEventSpec(termId, units, entry, formatPeriod)
+            val spec = buildCalendarEventSpec(
+                termId = termId,
+                units = units,
+                entry = entry,
+                formatting = formatting,
+                weekNumber = weekNumbers[entry.date],
+            )
             val eventOpIndex = operations.size
             operations += ContentProviderOperation.newInsert(Events.CONTENT_URI)
                 .withValue(Events.CALENDAR_ID, calendarId)

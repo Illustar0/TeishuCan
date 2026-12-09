@@ -1,10 +1,12 @@
 package com.illustar0.teishucan.data
 
+import com.illustar0.teishucan.domain.CalendarEventFormatting
 import com.illustar0.teishucan.domain.CalendarSyncRequest
 import com.illustar0.teishucan.domain.DeviceCalendar
 import com.illustar0.teishucan.domain.ScheduleUnit
 import com.illustar0.teishucan.domain.SyncedCalendarStatus
 import com.illustar0.teishucan.domain.TimetableEntry
+import com.illustar0.teishucan.domain.TimetableTerm
 import com.illustar0.teishucan.domain.labelOf
 import kotlinx.datetime.toInstant
 
@@ -49,27 +51,42 @@ internal fun termEventUriPrefix(termId: String): String = "teishucan://timetable
 internal fun buildTermEventUri(termId: String, entry: TimetableEntry): String =
     "${termEventUriPrefix(termId)}class/${entry.classId}/start/${entry.startsAt}"
 
+/** 为单节课程组装写入系统日历的结构化字段，包含节次、教师、周次、学期与来源。 */
 internal suspend fun buildCalendarEventSpec(
     termId: String,
     units: List<ScheduleUnit>,
     entry: TimetableEntry,
-    formatPeriod: suspend (startLabel: String, lastLabel: String) -> String,
+    formatting: CalendarEventFormatting,
+    weekNumber: Int? = null,
 ): CalendarEventSpec {
     val startLabel = units.labelOf(entry.startPeriod)
     val lastLabel = units.labelOf(entry.lastPeriod)
-    val periodLine = formatPeriod(startLabel, lastLabel)
-    val description = if (entry.teacher.isNotBlank()) {
-        "$periodLine\n${entry.teacher}"
-    } else {
-        periodLine
+    val periodText = formatting.formatPeriod(startLabel, lastLabel)
+    val lines = buildList {
+        add(formatting.formatPeriodLine(periodText))
+        entry.teacher.trim().takeIf(String::isNotEmpty)?.let { add(formatting.formatTeacherLine(it)) }
+        if (weekNumber != null) {
+            formatting.formatWeekLine?.invoke(weekNumber)?.takeIf(String::isNotBlank)?.let(::add)
+        }
+        formatting.termLine?.takeIf(String::isNotBlank)?.let(::add)
+        formatting.sourceLine?.takeIf(String::isNotBlank)?.let(::add)
     }
     return CalendarEventSpec(
         title = entry.title,
         location = entry.location?.trim()?.takeIf(String::isNotEmpty),
-        description = description,
+        description = lines.joinToString("\n"),
         startMillis = entry.startsAt.toInstant(CampusZone).toEpochMilliseconds(),
         endMillis = entry.endsAt.toInstant(CampusZone).toEpochMilliseconds(),
         timeZoneId = CampusZone.id,
         customAppUri = buildTermEventUri(termId, entry),
     )
+}
+
+/** 预先按日期建立周次索引，避免批量导入整学期课程时重复扫描所有周。 */
+internal fun TimetableTerm.weekNumberByDate(): Map<kotlinx.datetime.LocalDate, Int> = buildMap {
+    for (week in weeks) {
+        for (date in week.dates) {
+            put(date, week.number)
+        }
+    }
 }

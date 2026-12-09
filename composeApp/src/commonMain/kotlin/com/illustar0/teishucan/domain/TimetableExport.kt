@@ -43,6 +43,16 @@ data class SyncedCalendarStatus(
     val eventCount: Int,
 )
 
+/** 系统日历日程描述中各字段的本地化格式，兼顾人眼阅读与系统助手解析。 */
+data class CalendarEventFormatting(
+    val formatPeriod: suspend (startLabel: String, lastLabel: String) -> String,
+    val formatPeriodLine: (String) -> String = { it },
+    val formatTeacherLine: (String) -> String = { it },
+    val formatWeekLine: (suspend (weekNumber: Int) -> String)? = null,
+    val termLine: String? = null,
+    val sourceLine: String? = null,
+)
+
 data class CalendarSyncRequest(
     val term: TimetableTerm,
     val lessons: List<TimetableEntry>,
@@ -50,5 +60,5 @@ data class CalendarSyncRequest(
     val customCalendarName: String,
     val customCalendarColor: SeedColor,
     val reminderMinutes: Int?,
-    val formatPeriod: suspend (startLabel: String, lastLabel: String) -> String,
+    val formatting: CalendarEventFormatting,
 )

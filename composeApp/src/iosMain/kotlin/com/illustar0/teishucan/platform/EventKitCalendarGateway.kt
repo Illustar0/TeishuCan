@@ -6,6 +6,7 @@ import com.illustar0.teishucan.data.CampusZone
 import com.illustar0.teishucan.data.SystemCalendarGateway
 import com.illustar0.teishucan.data.buildCalendarEventSpec
 import com.illustar0.teishucan.data.termEventUriPrefix
+import com.illustar0.teishucan.data.weekNumberByDate
 import com.illustar0.teishucan.di.IoDispatcher
 import com.illustar0.teishucan.domain.CalendarSyncRequest
 import com.illustar0.teishucan.domain.DefaultScheduleUnits
@@ -141,9 +142,16 @@ class EventKitCalendarGateway(
         val calendar = resolveTargetCalendar(request)
         removeEvents(findTermEvents(request.term.id))
         val units = request.term.units.ifEmpty { DefaultScheduleUnits }
+        val weekNumbers = request.term.weekNumberByDate()
         val timeZone = NSTimeZone.timeZoneWithName(CampusZone.id)
         for (entry in request.lessons) {
-            val spec = buildCalendarEventSpec(request.term.id, units, entry, request.formatPeriod)
+            val spec = buildCalendarEventSpec(
+                termId = request.term.id,
+                units = units,
+                entry = entry,
+                formatting = request.formatting,
+                weekNumber = weekNumbers[entry.date],
+            )
             val event = EKEvent.eventWithEventStore(store).apply {
                 this.calendar = calendar
                 title = spec.title

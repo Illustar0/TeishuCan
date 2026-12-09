@@ -22,6 +22,7 @@ import com.illustar0.teishucan.data.TimetableRepository
 import com.illustar0.teishucan.data.ZzuSession
 import com.illustar0.teishucan.data.campusDateTicks
 import com.illustar0.teishucan.domain.AccountState
+import com.illustar0.teishucan.domain.CalendarEventFormatting
 import com.illustar0.teishucan.domain.CalendarSyncRequest
 import com.illustar0.teishucan.domain.DeviceCalendar
 import com.illustar0.teishucan.domain.SyncedCalendarStatus
@@ -34,7 +35,13 @@ import com.illustar0.teishucan.domain.lessonsForExport
 import com.illustar0.teishucan.platform.DocumentExporter
 import com.illustar0.teishucan.platform.rememberPlatformToastPresenter
 import com.illustar0.teishucan.resources.Res
+import com.illustar0.teishucan.resources.app_name
 import com.illustar0.teishucan.resources.destination_timetable
+import com.illustar0.teishucan.resources.timetable_calendar_field_period
+import com.illustar0.teishucan.resources.timetable_calendar_field_source
+import com.illustar0.teishucan.resources.timetable_calendar_field_teacher
+import com.illustar0.teishucan.resources.timetable_calendar_field_term
+import com.illustar0.teishucan.resources.timetable_calendar_field_week
 import com.illustar0.teishucan.resources.timetable_export_calendar_imported
 import com.illustar0.teishucan.resources.timetable_export_calendar_removed
 import com.illustar0.teishucan.resources.timetable_export_calendar_updated
@@ -42,6 +49,8 @@ import com.illustar0.teishucan.resources.timetable_export_ics_file_name
 import com.illustar0.teishucan.resources.timetable_export_ics_succeeded
 import com.illustar0.teishucan.resources.timetable_period
 import com.illustar0.teishucan.resources.timetable_periods_range
+import com.illustar0.teishucan.resources.timetable_term_name
+import com.illustar0.teishucan.resources.timetable_week_number
 import com.illustar0.teishucan.ui.component.ActionOutcome
 import com.illustar0.teishucan.ui.component.FailureToasts
 import com.illustar0.teishucan.ui.component.IcsExportException
@@ -272,7 +281,7 @@ class TimetableViewModel(
 
     fun syncCalendar(
         defaultCalendarName: String,
-        formatPeriod: suspend (startLabel: String, lastLabel: String) -> String,
+        formatting: CalendarEventFormatting,
     ) {
         viewModelScope.launch {
             val access = if (calendarAccess.value == CalendarAccessState.Granted) {
@@ -298,7 +307,7 @@ class TimetableViewModel(
                         customCalendarName = settings.resolvedCustomCalendarName(defaultCalendarName),
                         customCalendarColor = settings.customCalendarColor,
                         reminderMinutes = settings.reminder.minutes,
-                        formatPeriod = formatPeriod,
+                        formatting = formatting,
                     ),
                 )
                 syncedStatus.value = status
@@ -444,6 +453,15 @@ fun TimetableRoute(bottomPadding: Dp) {
     val toast = rememberPlatformToastPresenter()
     val resourceEnvironment = rememberResourceEnvironment()
     val defaultCalendarName = stringResource(Res.string.destination_timetable)
+    val appName = stringResource(Res.string.app_name)
+    val termDisplayName = state.term?.let { term ->
+        stringResource(Res.string.timetable_term_name, term.schoolYear, term.number)
+    }
+    val periodFieldPattern = stringResource(Res.string.timetable_calendar_field_period, "%1\$s")
+    val teacherFieldPattern = stringResource(Res.string.timetable_calendar_field_teacher, "%1\$s")
+    val weekFieldPattern = stringResource(Res.string.timetable_calendar_field_week, "%1\$s")
+    val termFieldLine = termDisplayName?.let { stringResource(Res.string.timetable_calendar_field_term, it) }
+    val sourceFieldLine = stringResource(Res.string.timetable_calendar_field_source, appName)
     val suggestedIcsFileName = state.term?.let { term ->
         stringResource(Res.string.timetable_export_ics_file_name, term.schoolYear, term.number)
     }
@@ -490,6 +508,11 @@ fun TimetableRoute(bottomPadding: Dp) {
         viewModel,
         resourceEnvironment,
         defaultCalendarName,
+        periodFieldPattern,
+        teacherFieldPattern,
+        weekFieldPattern,
+        termFieldLine,
+        sourceFieldLine,
         suggestedIcsFileName,
         state.export.settings,
     ) {
@@ -525,13 +548,28 @@ fun TimetableRoute(bottomPadding: Dp) {
             onSyncCalendar = {
                 viewModel.syncCalendar(
                     defaultCalendarName = defaultCalendarName,
-                    formatPeriod = { startLabel, lastLabel ->
-                        if (startLabel == lastLabel) {
-                            getString(resourceEnvironment, Res.string.timetable_period, startLabel)
-                        } else {
-                            getString(resourceEnvironment, Res.string.timetable_periods_range, startLabel, lastLabel)
-                        }
-                    },
+                    formatting = CalendarEventFormatting(
+                        formatPeriod = { startLabel, lastLabel ->
+                            if (startLabel == lastLabel) {
+                                getString(resourceEnvironment, Res.string.timetable_period, startLabel)
+                            } else {
+                                getString(
+                                    resourceEnvironment,
+                                    Res.string.timetable_periods_range,
+                                    startLabel,
+                                    lastLabel,
+                                )
+                            }
+                        },
+                        formatPeriodLine = { periodFieldPattern.replace("%1\$s", it) },
+                        formatTeacherLine = { teacherFieldPattern.replace("%1\$s", it) },
+                        formatWeekLine = { weekNumber ->
+                            val weekLabel = getString(resourceEnvironment, Res.string.timetable_week_number, weekNumber)
+                            weekFieldPattern.replace("%1\$s", weekLabel)
+                        },
+                        termLine = termFieldLine,
+                        sourceLine = sourceFieldLine,
+                    ),
                 )
             },
             onRemoveSyncedEvents = viewModel::removeSyncedCalendarEvents,

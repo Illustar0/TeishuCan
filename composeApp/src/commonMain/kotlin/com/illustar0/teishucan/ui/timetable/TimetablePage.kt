@@ -9,6 +9,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -101,13 +102,18 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
+import top.yukonga.miuix.kmp.glass.GlassPopupAnchor
+import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
+import top.yukonga.miuix.kmp.glass.glassPopupAnchor
+import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
+import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
 import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
 import top.yukonga.miuix.kmp.icon.symbol.Filter
 import top.yukonga.miuix.kmp.icon.symbol.Reset
 import top.yukonga.miuix.kmp.icon.symbol.Share
-import top.yukonga.miuix.kmp.menu.OverlayIconDropdownMenu
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -167,6 +173,8 @@ fun TimetablePage(
     var weekSwitcherHeight by remember { mutableStateOf(0.dp) }
     var openedStack by remember { mutableStateOf<EntryStack?>(null) }
     var isWeekPickerOpen by remember(term?.id) { mutableStateOf(false) }
+    val termMenuAnchor = rememberGlassPopupAnchor()
+    var isTermMenuOpen by remember { mutableStateOf(false) }
     val defaultCalendarName = stringResource(Res.string.destination_timetable)
     val exportSheetState = remember(state.export.isSheetOpen, readyTerm?.id) {
         if (state.export.isSheetOpen && readyTerm != null) {
@@ -197,147 +205,174 @@ fun TimetablePage(
         animationSpec = CalmMotion.spring(),
     )
 
-    Scaffold(
-        topBar = {
-            PageTopAppBar(
-                title = stringResource(Res.string.destination_timetable),
-                backdrop = backdrop.takeIf { isBarBlurEnabled },
-                scrollBehavior = scrollBehavior,
-                subtitle = term?.let { termName(it) }.orEmpty(),
-                actions = {
-                    if (readyTerm != null) {
-                        GlassIconButton(onClick = exportCallbacks.onOpenSheet) {
-                            Icon(
-                                painter = rememberSymbolPainter(MiuixIcons.Symbol.Share),
-                                contentDescription = stringResource(Res.string.timetable_export_title),
-                                tint = MiuixTheme.colorScheme.onBackground,
-                            )
-                        }
-                    }
-                    if (term != null) {
-                        TermMenu(
-                            terms = state.terms,
-                            selectedTerm = term,
-                            onTermSelect = onTermSelect,
-                        )
-                    }
-                },
-            )
-        },
-    ) { innerPadding ->
-        val topPadding = innerPadding.calculateTopPadding()
-        val weekSwitcherClearance = if (readyTerm == null) {
-            0.dp
-        } else {
-            weekSwitcherHeight - FloatingToolbarDefaults.OutSidePadding.calculateBottomPadding()
-        }
-        // 周切换条属于被下拉的内容，刷新指示器才会出现在它上方。
-        RefreshContainer(
-            // 切换到未加载的学期不算刷新，但同样由这个指示器表示加载中。
-            isRefreshing = state.isRefreshing || state.status == TimetableStatus.Loading,
-            onRefresh = onRefresh,
-            scrollBehavior = scrollBehavior,
-            contentPadding = PaddingValues(top = topPadding),
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .blurSource(backdrop)
-                        .scrollEndHaptic()
-                        .overScrollVertical()
-                        .nestedScroll(scrollBehavior.nestedScrollConnection),
-                    contentPadding = PaddingValues(
-                        top = topPadding + weekSwitcherClearance,
-                        bottom = bottomPadding + CardSpacing + fabClearance,
-                    ),
-                    overscrollEffect = null,
-                ) {
-                    item(key = "timetable") {
-                        if (readyTerm == null) {
-                            TimetableStatusMessage(
-                                status = state.status,
-                                onRefresh = onRefresh,
-                                modifier = Modifier.fillParentMaxHeight(),
-                            )
-                        } else {
-                            Card(
-                                modifier = Modifier.padding(start = CardSpacing, end = CardSpacing, top = CardSpacing),
-                            ) {
-                                WeekPager(
-                                    term = readyTerm,
-                                    pagerState = pagerState,
-                                    conflictChoices = state.conflictChoices,
-                                    onEntriesClick = { stack -> openedStack = stack },
-                                    today = today,
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            topBar = {
+                PageTopAppBar(
+                    title = stringResource(Res.string.destination_timetable),
+                    backdrop = backdrop.takeIf { isBarBlurEnabled },
+                    scrollBehavior = scrollBehavior,
+                    subtitle = term?.let { termName(it) }.orEmpty(),
+                    actions = {
+                        if (readyTerm != null) {
+                            GlassIconButton(onClick = exportCallbacks.onOpenSheet) {
+                                Icon(
+                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Share),
+                                    contentDescription = stringResource(Res.string.timetable_export_title),
+                                    tint = MiuixTheme.colorScheme.onBackground,
                                 )
                             }
                         }
-                    }
-                }
-                // 不走 Scaffold 槽位，否则工具栏与悬浮按钮都会再算一次系统栏内边距。
-                if (readyTerm != null && selectedWeek != null) {
-                    WeekSwitcher(
-                        weeks = weeks,
-                        selectedWeek = selectedWeek,
-                        onWeekSelect = { week -> weekNavigator.jumpTo(weeks.indexOf(week)) },
-                        onOpenPicker = { isWeekPickerOpen = true },
-                        backdrop = backdrop,
+                        if (term != null) {
+                            GlassIconButton(
+                                onClick = { isTermMenuOpen = !isTermMenuOpen },
+                                modifier = Modifier.glassPopupAnchor(
+                                    anchor = termMenuAnchor,
+                                    cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
+                                    floating = true,
+                                ),
+                            ) {
+                                Icon(
+                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Filter),
+                                    contentDescription = stringResource(Res.string.timetable_term),
+                                    modifier = Modifier.glassPopupAnchorContent(termMenuAnchor),
+                                    tint = MiuixTheme.colorScheme.onBackground,
+                                )
+                            }
+                        }
+                    },
+                )
+            },
+        ) { innerPadding ->
+            val topPadding = innerPadding.calculateTopPadding()
+            val weekSwitcherClearance = if (readyTerm == null) {
+                0.dp
+            } else {
+                weekSwitcherHeight - FloatingToolbarDefaults.OutSidePadding.calculateBottomPadding()
+            }
+            // 周切换条属于被下拉的内容，刷新指示器才会出现在它上方。
+            RefreshContainer(
+                // 切换到未加载的学期不算刷新，但同样由这个指示器表示加载中。
+                isRefreshing = state.isRefreshing || state.status == TimetableStatus.Loading,
+                onRefresh = onRefresh,
+                scrollBehavior = scrollBehavior,
+                contentPadding = PaddingValues(top = topPadding),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    LazyColumn(
                         modifier = Modifier
-                            .padding(top = topPadding)
-                            .onSizeChanged { size -> weekSwitcherHeight = with(density) { size.height.toDp() } },
-                    )
-                }
-                AnimatedVisibility(
-                    visible = isBackToCurrentVisible,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = FabSpacing, bottom = bottomPadding + FabSpacing),
-                    enter = fadeIn(animationSpec = CalmMotion.spring()) +
-                        scaleIn(animationSpec = CalmMotion.spring(), initialScale = FabHiddenScale),
-                    exit = fadeOut(animationSpec = CalmMotion.spring()) +
-                        scaleOut(animationSpec = CalmMotion.spring(), targetScale = FabHiddenScale),
-                ) {
-                    FloatingActionButton(
-                        onClick = {
-                            activeCurrentWeek?.let { week -> weekNavigator.jumpTo(weeks.indexOf(week)) }
-                        },
+                            .fillMaxHeight()
+                            .blurSource(backdrop)
+                            .scrollEndHaptic()
+                            .overScrollVertical()
+                            .nestedScroll(scrollBehavior.nestedScrollConnection),
+                        contentPadding = PaddingValues(
+                            top = topPadding + weekSwitcherClearance,
+                            bottom = bottomPadding + CardSpacing + fabClearance,
+                        ),
+                        overscrollEffect = null,
                     ) {
-                        Icon(
-                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Reset),
-                            contentDescription = stringResource(Res.string.timetable_back_to_current_week),
-                            tint = MiuixTheme.colorScheme.onPrimary,
+                        item(key = "timetable") {
+                            if (readyTerm == null) {
+                                TimetableStatusMessage(
+                                    status = state.status,
+                                    onRefresh = onRefresh,
+                                    modifier = Modifier.fillParentMaxHeight(),
+                                )
+                            } else {
+                                Card(
+                                    modifier = Modifier.padding(
+                                        start = CardSpacing,
+                                        end = CardSpacing,
+                                        top = CardSpacing,
+                                    ),
+                                ) {
+                                    WeekPager(
+                                        term = readyTerm,
+                                        pagerState = pagerState,
+                                        conflictChoices = state.conflictChoices,
+                                        onEntriesClick = { stack -> openedStack = stack },
+                                        today = today,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    // 不走 Scaffold 槽位，否则工具栏与悬浮按钮都会再算一次系统栏内边距。
+                    if (readyTerm != null && selectedWeek != null) {
+                        WeekSwitcher(
+                            weeks = weeks,
+                            selectedWeek = selectedWeek,
+                            onWeekSelect = { week -> weekNavigator.jumpTo(weeks.indexOf(week)) },
+                            onOpenPicker = { isWeekPickerOpen = true },
+                            backdrop = backdrop,
+                            modifier = Modifier
+                                .padding(top = topPadding)
+                                .onSizeChanged { size -> weekSwitcherHeight = with(density) { size.height.toDp() } },
                         )
+                    }
+                    AnimatedVisibility(
+                        visible = isBackToCurrentVisible,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(end = FabSpacing, bottom = bottomPadding + FabSpacing),
+                        enter = fadeIn(animationSpec = CalmMotion.spring()) +
+                            scaleIn(animationSpec = CalmMotion.spring(), initialScale = FabHiddenScale),
+                        exit = fadeOut(animationSpec = CalmMotion.spring()) +
+                            scaleOut(animationSpec = CalmMotion.spring(), targetScale = FabHiddenScale),
+                    ) {
+                        FloatingActionButton(
+                            onClick = {
+                                activeCurrentWeek?.let { week -> weekNavigator.jumpTo(weeks.indexOf(week)) }
+                            },
+                        ) {
+                            Icon(
+                                painter = rememberSymbolPainter(MiuixIcons.Symbol.Reset),
+                                contentDescription = stringResource(Res.string.timetable_back_to_current_week),
+                                tint = MiuixTheme.colorScheme.onPrimary,
+                            )
+                        }
                     }
                 }
             }
+            EntryDetailSheet(
+                stack = openedStack,
+                conflictChoices = state.conflictChoices,
+                onPutInFront = onPutInFront,
+                onDismissRequest = { openedStack = null },
+                units = term?.units.orEmpty(),
+            )
+            WeekPickerSheet(
+                show = isWeekPickerOpen && readyTerm != null,
+                weeks = weeks,
+                selectedWeek = selectedWeek,
+                currentWeek = activeCurrentWeek,
+                onWeekSelect = { week ->
+                    isWeekPickerOpen = false
+                    weekNavigator.jumpTo(weeks.indexOf(week))
+                },
+                onDismissRequest = { isWeekPickerOpen = false },
+            )
+            TimetableExportSheet(
+                sheetState = exportSheetState,
+                termLabel = term?.let { termName(it) }.orEmpty(),
+                lessonCount = exportedLessonCount,
+                exportState = state.export,
+                callbacks = exportCallbacks,
+            )
         }
-        EntryDetailSheet(
-            stack = openedStack,
-            conflictChoices = state.conflictChoices,
-            onPutInFront = onPutInFront,
-            onDismissRequest = { openedStack = null },
-            units = term?.units.orEmpty(),
-        )
-        WeekPickerSheet(
-            show = isWeekPickerOpen && readyTerm != null,
-            weeks = weeks,
-            selectedWeek = selectedWeek,
-            currentWeek = activeCurrentWeek,
-            onWeekSelect = { week ->
-                isWeekPickerOpen = false
-                weekNavigator.jumpTo(weeks.indexOf(week))
-            },
-            onDismissRequest = { isWeekPickerOpen = false },
-        )
-        TimetableExportSheet(
-            sheetState = exportSheetState,
-            termLabel = term?.let { termName(it) }.orEmpty(),
-            lessonCount = exportedLessonCount,
-            exportState = state.export,
-            callbacks = exportCallbacks,
-        )
+        if (term != null) {
+            TermMenu(
+                show = isTermMenuOpen,
+                onDismissRequest = { isTermMenuOpen = false },
+                anchor = termMenuAnchor,
+                terms = state.terms,
+                selectedTerm = term,
+                backdrop = backdrop.takeIf { isBarBlurEnabled },
+                onTermSelect = onTermSelect,
+            )
+        }
     }
 }
 
@@ -406,14 +441,18 @@ internal fun termName(term: TimetableTerm): String =
     stringResource(Res.string.timetable_term_name, term.schoolYear, term.number)
 
 @Composable
-private fun TermMenu(
+private fun BoxScope.TermMenu(
+    show: Boolean,
+    onDismissRequest: () -> Unit,
+    anchor: GlassPopupAnchor,
     terms: List<TimetableTerm>,
     selectedTerm: TimetableTerm,
+    backdrop: LayerBackdrop?,
     onTermSelect: (TimetableTerm) -> Unit,
 ) {
     val dateFormatter = rememberLocalizedFormatter(DateWithYearSkeleton)
-    OverlayIconDropdownMenu(
-        entry = DropdownEntry(
+    val entries = listOf(
+        DropdownEntry(
             items = terms.sortedByDescending { it.startDate }.map { term ->
                 DropdownItem(
                     text = termName(term),
@@ -423,13 +462,21 @@ private fun TermMenu(
                 )
             },
         ),
-    ) {
-        Icon(
-            painter = rememberSymbolPainter(MiuixIcons.Symbol.Filter),
-            contentDescription = stringResource(Res.string.timetable_term),
-            tint = MiuixTheme.colorScheme.onBackground,
-        )
-    }
+    )
+    GlassIconDropdownMenu(
+        show = show,
+        onDismissRequest = onDismissRequest,
+        anchor = anchor,
+        anchorContent = {
+            Icon(
+                painter = rememberSymbolPainter(MiuixIcons.Symbol.Filter),
+                contentDescription = null,
+                tint = MiuixTheme.colorScheme.onBackground,
+            )
+        },
+        entries = entries,
+        backdrop = backdrop,
+    )
 }
 
 /** 驱动周课表翻页：新跳转会取消未完成的动画，跨多周时先跳到邻页再滑入目标周。 */

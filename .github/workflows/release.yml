@@ -85,6 +85,11 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
+          name: latest-mac.yml
+          path: dist
+
+      - uses: actions/download-artifact@v8
+        with:
           name: release-notes
 
       - name: Generate update manifest
@@ -103,4 +108,8 @@ jobs:
           files: |
             dist/*.apk
             dist/latest.json
+            dist/*.dmg
+            dist/*.zip
+            dist/*.blockmap
+            dist/latest-mac.yml
           fail_on_unmatched_files: true

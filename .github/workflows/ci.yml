@@ -29,8 +29,8 @@ jobs:
       - name: Check
         run: dotnet fallout Check
 
-  # PR 与其他分支只做免签名 Release 构建以验证 R8 混淆；main 推送进入 signing 环境签名并上传 APK。
-  android:
+  # PR 与其他分支只做免签名 Release 构建验证；main 推送打包并上传 Android APK 与 macOS DMG。
+  package:
     needs: check
     uses: ./.github/workflows/package.yml
     with:
@@ -101,60 +101,5 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         with:
           path: dist/*.ipa
-          archive: false
-          if-no-files-found: error
-
-  # GitHub 的 macos-latest 是 Apple 芯片，产出的应用与 DMG 只带 arm64 的运行时和原生库。
-  macos:
-    needs: check
-    runs-on: macos-latest
-    timeout-minutes: 45
-
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          # versionCode 与 versionName 根据完整的提交历史和 tag 计算。
-          fetch-depth: 0
-          persist-credentials: false
-
-      - uses: ./.github/actions/setup-build
-
-      # Nucleus 自动下载的 GraalVM 工具链缓存在 ~/.gradle/nucleus/graalvm，不在 Gradle 构建缓存里。
-      - uses: actions/cache/restore@v6
-        id: graalvm-cache
-        with:
-          path: ~/.gradle/nucleus/graalvm
-          key: graalvm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml', 'desktopApp/build.gradle.kts') }}
-          restore-keys: |
-            graalvm-${{ runner.os }}-${{ runner.arch }}-
-
-      # 非 main 分支验证 GraalVM Native Image 编译、macOS 小组件扩展与 .app 组装，省去打包 DMG 的耗时。
-      - name: Build macOS app
-        if: github.event_name != 'push' || github.ref != 'refs/heads/main'
-        env:
-          # Nucleus 首次下载 GraalVM 时会查 GitHub Releases API，带 token 避免命中匿名 60 次/小时限流。
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: dotnet fallout BuildMacOs
-
-      # 仓库没有 Developer ID 证书，Nucleus 会在交给 electron-builder 打包前给 .app 做 ad-hoc 签名；
-      # electron-builder 需要的 Node.js 由插件自己下载。
-      - name: Package and verify DMG
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # 和 APK 一样，main 上分发的构建都标记为官方构建。
-          TEISHUCAN_OFFICIAL_BUILD: true
-        run: dotnet fallout PackageMacOs
-
-      - uses: actions/cache/save@v6
-        if: steps.graalvm-cache.outputs.cache-hit != 'true'
-        with:
-          path: ~/.gradle/nucleus/graalvm
-          key: ${{ steps.graalvm-cache.outputs.cache-primary-key }}
-
-      - uses: actions/upload-artifact@v7
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        with:
-          path: dist/*.dmg
           archive: false
           if-no-files-found: error

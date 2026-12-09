@@ -4,22 +4,22 @@ on:
   workflow_call:
     inputs:
       sign:
-        description: Sign and upload Release APKs using the signing environment; false runs an unsigned R8 Release build check
+        description: Sign and upload Release artifacts; false runs unsigned Release build checks
         type: boolean
         default: true
       tag:
-        description: Release tag (such as v1.1.0) to stamp onto the packaged APKs; empty builds a development version
+        description: Release tag (such as v1.1.0) to stamp onto packaged artifacts; empty builds a development version
         type: string
         default: ""
     outputs:
       artifact-pattern:
-        description: Glob pattern that matches the names of the uploaded APK artifacts, one per APK
+        description: Glob pattern that matches the names of uploaded versioned artifacts across platforms
         value: ${{ jobs.android.outputs.artifact-pattern }}
       version:
-        description: versionName of the packaged APKs
+        description: versionName of the packaged artifacts
         value: ${{ jobs.android.outputs.version }}
       version-code:
-        description: versionCode of the packaged APKs
+        description: versionCode of the packaged artifacts
         value: ${{ jobs.android.outputs.version-code }}
 
 permissions:
@@ -34,7 +34,7 @@ jobs:
     environment: ${{ inputs.sign && 'signing' || '' }}
 
     outputs:
-      artifact-pattern: TeishuCan-${{ steps.package.outputs.version }}-*.apk
+      artifact-pattern: TeishuCan-${{ steps.package.outputs.version }}-*
       version: ${{ steps.package.outputs.version }}
       version-code: ${{ steps.package.outputs.version-code }}
 
@@ -98,5 +98,89 @@ jobs:
         if: ${{ inputs.sign }}
         with:
           path: dist/*-universal.apk
+          archive: false
+          if-no-files-found: error
+
+  # GitHub 的 macos-latest 是 Apple 芯片，产出的应用、DMG 与自更新 ZIP 只带 arm64 的运行时和原生库。
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # versionCode 与 versionName 根据完整的提交历史和 tag 计算。
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-build
+
+      # Nucleus 自动下载的 GraalVM 工具链缓存在 ~/.gradle/nucleus/graalvm，不在 Gradle 构建缓存里。
+      - uses: actions/cache/restore@v6
+        id: graalvm-cache
+        with:
+          path: ~/.gradle/nucleus/graalvm
+          key: graalvm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml', 'desktopApp/build.gradle.kts') }}
+          restore-keys: |
+            graalvm-${{ runner.os }}-${{ runner.arch }}-
+
+      # 非 main 分支验证 GraalVM Native Image 编译、macOS 小组件扩展与 .app 组装，省去打包 DMG/ZIP 的耗时。
+      - name: Build macOS app
+        if: ${{ !inputs.sign }}
+        env:
+          # Nucleus 首次下载 GraalVM 时会查 GitHub Releases API，带 token 避免命中匿名 60 次/小时限流。
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: dotnet fallout BuildMacOs
+
+      # 仓库没有 Developer ID 证书，Nucleus 会在交给 electron-builder 打包前给 .app 做 ad-hoc 签名；
+      # electron-builder 需要的 Node.js 由插件自己下载。
+      - name: Package and verify macOS release artifacts
+        if: ${{ inputs.sign }}
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # 和 APK 一样，对外分发的构建都标记为官方构建。
+          TEISHUCAN_OFFICIAL_BUILD: true
+        run: dotnet fallout PackageMacOs
+
+      - uses: actions/cache/save@v6
+        if: steps.graalvm-cache.outputs.cache-hit != 'true'
+        with:
+          path: ~/.gradle/nucleus/graalvm
+          key: ${{ steps.graalvm-cache.outputs.cache-primary-key }}
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ inputs.sign }}
+        with:
+          path: dist/*-macos-*.dmg
+          archive: false
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ inputs.sign && inputs.tag != '' }}
+        with:
+          path: dist/*-macos-*.zip
+          archive: false
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ inputs.sign && inputs.tag != '' }}
+        with:
+          path: dist/*-macos-*.zip.blockmap
+          archive: false
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ inputs.sign && inputs.tag != '' }}
+        with:
+          path: dist/*-macos-*.dmg.blockmap
+          archive: false
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ inputs.sign && inputs.tag != '' }}
+        with:
+          name: latest-mac.yml
+          path: dist/latest-mac.yml
           archive: false
           if-no-files-found: error

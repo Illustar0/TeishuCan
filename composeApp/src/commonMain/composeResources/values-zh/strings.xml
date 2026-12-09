@@ -12,6 +12,7 @@
     <string name="services_search_empty">未找到相关服务</string>
     <string name="services_library">图书馆</string>
     <string name="services_student_affairs">学生事务</string>
+    <string name="services_campus_life">校园生活</string>
     <string name="service_library">图书馆门户</string>
     <string name="service_library_summary">馆藏检索与借阅</string>
     <string name="service_library_reservation">空间预约</string>

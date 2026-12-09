@@ -55,6 +55,7 @@ import com.illustar0.teishucan.resources.service_timetable_summary
 import com.illustar0.teishucan.resources.service_undergrad_eas
 import com.illustar0.teishucan.resources.service_undergrad_eas_summary
 import com.illustar0.teishucan.resources.services_academic
+import com.illustar0.teishucan.resources.services_campus_life
 import com.illustar0.teishucan.resources.services_eas_exams_and_grades
 import com.illustar0.teishucan.resources.services_eas_records
 import com.illustar0.teishucan.resources.services_eas_schedule
@@ -91,6 +92,7 @@ internal enum class ServiceGroup(val titleRes: StringResource, val isUndergradEa
     Academic(Res.string.services_academic, isUndergradEas = false),
     Library(Res.string.services_library, isUndergradEas = false),
     StudentAffairs(Res.string.services_student_affairs, isUndergradEas = false),
+    CampusLife(Res.string.services_campus_life, isUndergradEas = false),
     EasRecords(Res.string.services_eas_records, isUndergradEas = true),
     EasExamsAndGrades(Res.string.services_eas_exams_and_grades, isUndergradEas = true),
     EasSchedule(Res.string.services_eas_schedule, isUndergradEas = true),
@@ -123,18 +125,6 @@ internal enum class ServiceEntry(
         group = ServiceGroup.Library,
         target = ServiceTarget.Web(CampusService.LibraryReservation),
     ),
-    CampusCard(
-        titleRes = Res.string.service_campus_card,
-        summaryRes = Res.string.service_campus_card_summary,
-        group = ServiceGroup.StudentAffairs,
-        target = ServiceTarget.Web(CampusService.CampusCard),
-    ),
-    Mail(
-        titleRes = Res.string.service_mail,
-        summaryRes = Res.string.service_mail_summary,
-        group = ServiceGroup.StudentAffairs,
-        target = ServiceTarget.Web(CampusService.Mail),
-    ),
     Leave(
         titleRes = Res.string.service_leave,
         summaryRes = Res.string.service_leave_summary,
@@ -146,6 +136,18 @@ internal enum class ServiceEntry(
         summaryRes = Res.string.service_president_mailbox_summary,
         group = ServiceGroup.StudentAffairs,
         target = ServiceTarget.Web(CampusService.PresidentMailbox),
+    ),
+    CampusCard(
+        titleRes = Res.string.service_campus_card,
+        summaryRes = Res.string.service_campus_card_summary,
+        group = ServiceGroup.CampusLife,
+        target = ServiceTarget.Web(CampusService.CampusCard),
+    ),
+    Mail(
+        titleRes = Res.string.service_mail,
+        summaryRes = Res.string.service_mail_summary,
+        group = ServiceGroup.CampusLife,
+        target = ServiceTarget.Web(CampusService.Mail),
     ),
     StudentStatus(
         titleRes = Res.string.service_student_status,
@@ -266,10 +268,10 @@ private val ServiceEntry.icon: Painter
         ServiceEntry.UndergradEas -> painterResource(Res.drawable.ic_lucide_graduation_cap)
         ServiceEntry.Library -> painterResource(Res.drawable.ic_lucide_library_big)
         ServiceEntry.LibraryReservation -> painterResource(Res.drawable.ic_lucide_armchair)
-        ServiceEntry.CampusCard -> painterResource(Res.drawable.ic_lucide_id_card)
-        ServiceEntry.Mail -> rememberSymbolPainter(MiuixIcons.Symbol.Email)
         ServiceEntry.Leave -> painterResource(Res.drawable.ic_lucide_calendar_off)
         ServiceEntry.PresidentMailbox -> painterResource(Res.drawable.ic_lucide_inbox)
+        ServiceEntry.CampusCard -> painterResource(Res.drawable.ic_lucide_id_card)
+        ServiceEntry.Mail -> rememberSymbolPainter(MiuixIcons.Symbol.Email)
         ServiceEntry.StudentStatus -> rememberSymbolPainter(MiuixIcons.Symbol.ContactsBook)
         ServiceEntry.ProgramCompletion -> painterResource(Res.drawable.ic_lucide_clipboard_check)
         ServiceEntry.AcademicWarnings -> painterResource(Res.drawable.ic_lucide_triangle_alert)

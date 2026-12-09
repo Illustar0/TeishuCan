@@ -83,6 +83,7 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
 import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
 import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -373,6 +374,7 @@ private fun FloatingRemovableFilterChip(
                 shape = pillShape,
                 material = GlassFloatingToolbarDefaults.material(),
                 stroke = GlassFloatingToolbarDefaults.stroke(),
+                shadow = GlassShadows.Float,
                 shading = false,
                 fallback = Modifier
                     .clip(pillShape)

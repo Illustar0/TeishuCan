@@ -6,6 +6,7 @@ enum class CampusService {
     LibraryReservation,
     CampusCard,
     Mail,
+    OnlineServiceHall,
     Leave,
     PresidentMailbox,
     StudentStatus,

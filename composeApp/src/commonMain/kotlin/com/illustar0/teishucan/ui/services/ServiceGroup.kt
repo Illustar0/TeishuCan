@@ -18,6 +18,7 @@ import com.illustar0.teishucan.resources.ic_lucide_file_pen_line
 import com.illustar0.teishucan.resources.ic_lucide_graduation_cap
 import com.illustar0.teishucan.resources.ic_lucide_id_card
 import com.illustar0.teishucan.resources.ic_lucide_inbox
+import com.illustar0.teishucan.resources.ic_lucide_landmark
 import com.illustar0.teishucan.resources.ic_lucide_library_big
 import com.illustar0.teishucan.resources.ic_lucide_triangle_alert
 import com.illustar0.teishucan.resources.service_academic_warnings
@@ -42,6 +43,8 @@ import com.illustar0.teishucan.resources.service_library_reservation_summary
 import com.illustar0.teishucan.resources.service_library_summary
 import com.illustar0.teishucan.resources.service_mail
 import com.illustar0.teishucan.resources.service_mail_summary
+import com.illustar0.teishucan.resources.service_online_service_hall
+import com.illustar0.teishucan.resources.service_online_service_hall_summary
 import com.illustar0.teishucan.resources.service_president_mailbox
 import com.illustar0.teishucan.resources.service_president_mailbox_summary
 import com.illustar0.teishucan.resources.service_program_completion
@@ -124,6 +127,12 @@ internal enum class ServiceEntry(
         summaryRes = Res.string.service_library_reservation_summary,
         group = ServiceGroup.Library,
         target = ServiceTarget.Web(CampusService.LibraryReservation),
+    ),
+    OnlineServiceHall(
+        titleRes = Res.string.service_online_service_hall,
+        summaryRes = Res.string.service_online_service_hall_summary,
+        group = ServiceGroup.StudentAffairs,
+        target = ServiceTarget.Web(CampusService.OnlineServiceHall),
     ),
     Leave(
         titleRes = Res.string.service_leave,
@@ -268,6 +277,7 @@ private val ServiceEntry.icon: Painter
         ServiceEntry.UndergradEas -> painterResource(Res.drawable.ic_lucide_graduation_cap)
         ServiceEntry.Library -> painterResource(Res.drawable.ic_lucide_library_big)
         ServiceEntry.LibraryReservation -> painterResource(Res.drawable.ic_lucide_armchair)
+        ServiceEntry.OnlineServiceHall -> painterResource(Res.drawable.ic_lucide_landmark)
         ServiceEntry.Leave -> painterResource(Res.drawable.ic_lucide_calendar_off)
         ServiceEntry.PresidentMailbox -> painterResource(Res.drawable.ic_lucide_inbox)
         ServiceEntry.CampusCard -> painterResource(Res.drawable.ic_lucide_id_card)

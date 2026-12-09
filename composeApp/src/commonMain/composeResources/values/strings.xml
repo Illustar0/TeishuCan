@@ -23,6 +23,8 @@
     <string name="service_campus_card_summary">Campus card services</string>
     <string name="service_mail">Mail</string>
     <string name="service_mail_summary">Send and receive campus email</string>
+    <string name="service_online_service_hall">Online Service Hall</string>
+    <string name="service_online_service_hall_summary">Handle campus requests and services online</string>
     <string name="service_leave">Leave Request</string>
     <string name="service_leave_summary">Submit and view leave requests</string>
     <string name="services_academic">Academics</string>

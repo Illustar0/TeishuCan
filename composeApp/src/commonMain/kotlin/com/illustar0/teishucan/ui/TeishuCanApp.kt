@@ -51,6 +51,7 @@ import com.illustar0.teishucan.resources.destination_timetable
 import com.illustar0.teishucan.resources.logout_failed
 import com.illustar0.teishucan.resources.navigation_rail_collapse
 import com.illustar0.teishucan.resources.navigation_rail_expand
+import com.illustar0.teishucan.resources.services_search_placeholder
 import com.illustar0.teishucan.ui.classrooms.AvailableClassroomsRoute
 import com.illustar0.teishucan.ui.component.FailureToasts
 import com.illustar0.teishucan.ui.component.LocalGlassNavigationRailState
@@ -84,6 +85,7 @@ import kotlinx.serialization.Serializable
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Badge
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.NavigationBar
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.basic.NavigationItem
@@ -92,7 +94,9 @@ import top.yukonga.miuix.kmp.basic.NavigationRailItem
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.rememberNavigationRailState
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassNavigationBar
+import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.glass.GlassNavigationRail
 import top.yukonga.miuix.kmp.glass.GlassNavigationRailDefaults
@@ -102,7 +106,9 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.GridView
 import top.yukonga.miuix.kmp.icon.symbol.HomeScreen
 import top.yukonga.miuix.kmp.icon.symbol.Months
+import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.icon.symbol.Settings
+import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.nav.core.NavCornerClipMode
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
@@ -110,6 +116,7 @@ import top.yukonga.miuix.kmp.nav.core.NavKey
 import top.yukonga.miuix.kmp.nav.core.rememberNavController
 import top.yukonga.miuix.kmp.nav.core.rememberNavSystemCornerRadius
 import top.yukonga.miuix.kmp.nav.gesture.PredictiveBackHandler
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PagerGestureNestedScrollConnection
@@ -407,13 +414,19 @@ private fun MainScreen(
     val coroutineScope = rememberCoroutineScope()
     // 退出登录导致分页减少时，pagerState.targetPage 要到布局阶段才会收敛到新范围内，组合阶段需先截断防越界。
     val selectedDestination = destinations[pagerState.targetPage.coerceAtMost(destinations.lastIndex)]
-    var isServiceSearchActive by remember { mutableStateOf(false) }
-    val isPagerSwipeEnabled = !(selectedDestination == AppDestination.Services && isServiceSearchActive)
+    var isServiceSearchExpanded by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(selectedDestination, signedIn) {
+        if (selectedDestination != AppDestination.Services || signedIn == null) {
+            isServiceSearchExpanded = false
+        }
+    }
+    val isPagerSwipeEnabled = !(selectedDestination == AppDestination.Services && isServiceSearchExpanded)
     // 液态玻璃底栏在宽屏上也悬浮在底部，其余样式在宽屏上改用侧边导航。
     val isWideWindow = isWideWindow()
     val useGlassRail = isWideWindow && navigationBarStyle == NavigationBarStyle.Glass
     val useClassicRail = isWideWindow && navigationBarStyle == NavigationBarStyle.Classic
     val useNavigationRail = useGlassRail || useClassicRail
+    val useGlassBottomBar = !useNavigationRail && navigationBarStyle == NavigationBarStyle.Glass
     val onDestinationSelect: (AppDestination) -> Unit = { destination ->
         val page = destinations.indexOf(destination)
         coroutineScope.launch {
@@ -435,6 +448,12 @@ private fun MainScreen(
                     style = navigationBarStyle,
                     showUpdateBadge = showUpdateBadge,
                     backdrop = backdrop,
+                    isGlassVisible = !isServiceSearchExpanded,
+                    onTrailingSearchClick = if (selectedDestination == AppDestination.Services) {
+                        { isServiceSearchExpanded = true }
+                    } else {
+                        null
+                    },
                 )
             }
         },
@@ -496,7 +515,9 @@ private fun MainScreen(
                     AppDestination.Services -> ServicesRoute(
                         onOpenNative = { service -> onNavigate(service.toRoute()) },
                         bottomPadding = bottomPadding,
-                        onSearchActiveChange = { isServiceSearchActive = it },
+                        isSearchExpanded = isServiceSearchExpanded,
+                        onSearchExpandedChange = { isServiceSearchExpanded = it },
+                        showTopBarSearchButton = !useGlassBottomBar,
                     )
 
                     AppDestination.Settings -> SettingsRoute(
@@ -555,6 +576,8 @@ private fun AppBottomBar(
     style: NavigationBarStyle,
     showUpdateBadge: Boolean,
     backdrop: LayerBackdrop?,
+    isGlassVisible: Boolean,
+    onTrailingSearchClick: (() -> Unit)?,
 ) {
     when (style) {
         NavigationBarStyle.Glass -> GlassNavigationBar(
@@ -562,6 +585,25 @@ private fun AppBottomBar(
             selectedIndex = destinations.indexOf(selectedDestination),
             onSelect = { index -> onDestinationSelect(destinations[index]) },
             backdrop = backdrop,
+            visible = isGlassVisible,
+            trailingAction = if (onTrailingSearchClick != null) {
+                {
+                    GlassIconButton(
+                        onClick = onTrailingSearchClick,
+                        backdrop = backdrop,
+                        size = GlassNavigationBarDefaults.Height,
+                        shadow = GlassShadows.Float,
+                    ) {
+                        Icon(
+                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Search),
+                            contentDescription = stringResource(Res.string.services_search_placeholder),
+                            tint = MiuixTheme.colorScheme.onBackground,
+                        )
+                    }
+                }
+            } else {
+                null
+            },
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = GlassNavigationBarHorizontalPadding),

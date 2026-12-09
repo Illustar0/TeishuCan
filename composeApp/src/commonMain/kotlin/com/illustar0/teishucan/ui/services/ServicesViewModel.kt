@@ -79,7 +79,9 @@ class ServicesViewModel(
 fun ServicesRoute(
     onOpenNative: (NativeService) -> Unit,
     bottomPadding: Dp,
-    onSearchActiveChange: (Boolean) -> Unit = {},
+    isSearchExpanded: Boolean = false,
+    onSearchExpandedChange: (Boolean) -> Unit = {},
+    showTopBarSearchButton: Boolean = true,
 ) {
     val viewModel = metroViewModel<ServicesViewModel>()
     val openingService by viewModel.openingService.collectAsStateWithLifecycle()
@@ -90,7 +92,9 @@ fun ServicesRoute(
         openingService = openingService,
         onOpen = { target -> viewModel.open(target, onOpenNative) },
         bottomPadding = bottomPadding,
-        onSearchActiveChange = onSearchActiveChange,
+        isSearchExpanded = isSearchExpanded,
+        onSearchExpandedChange = onSearchExpandedChange,
+        showTopBarSearchButton = showTopBarSearchButton,
     )
 }
 

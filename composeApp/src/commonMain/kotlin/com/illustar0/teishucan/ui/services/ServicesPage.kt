@@ -14,14 +14,8 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -73,7 +67,9 @@ fun ServicesPage(
     openingService: CampusService?,
     onOpen: (ServiceTarget) -> Unit,
     bottomPadding: Dp,
-    onSearchActiveChange: (Boolean) -> Unit = {},
+    isSearchExpanded: Boolean = false,
+    onSearchExpandedChange: (Boolean) -> Unit = {},
+    showTopBarSearchButton: Boolean = true,
 ) {
     val scrollBehavior = MiuixScrollBehavior()
     val isBlurEnabled = LocalIsBlurEnabled.current
@@ -81,7 +77,6 @@ fun ServicesPage(
     val railState = LocalGlassNavigationRailState.current
     val focusManager = LocalFocusManager.current
     val searchPlaceholder = stringResource(Res.string.services_search_placeholder)
-    var isSearchExpanded by rememberSaveable { mutableStateOf(false) }
     val searchBarAlpha = rememberGlassSearchBarAlpha(isSearchExpanded)
     val searchListState = rememberLazyListState()
     val searchTopPadding: () -> Dp = remember(railState) {
@@ -96,14 +91,6 @@ fun ServicesPage(
                     ) * (1f - railState.progress)
             }
         }
-    }
-    val currentOnSearchActiveChange by rememberUpdatedState(onSearchActiveChange)
-
-    LaunchedEffect(isSearchExpanded) {
-        currentOnSearchActiveChange(isSearchExpanded)
-    }
-    DisposableEffect(Unit) {
-        onDispose { currentOnSearchActiveChange(false) }
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -121,12 +108,14 @@ fun ServicesPage(
                         blurEnabled = isBlurEnabled,
                     ) { 1f },
                     actions = {
-                        GlassIconButton(onClick = { isSearchExpanded = true }) {
-                            Icon(
-                                painter = rememberSymbolPainter(MiuixIcons.Symbol.Search),
-                                contentDescription = searchPlaceholder,
-                                tint = MiuixTheme.colorScheme.onBackground,
-                            )
+                        if (showTopBarSearchButton) {
+                            GlassIconButton(onClick = { onSearchExpandedChange(true) }) {
+                                Icon(
+                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Search),
+                                    contentDescription = searchPlaceholder,
+                                    tint = MiuixTheme.colorScheme.onBackground,
+                                )
+                            }
                         }
                     },
                 )
@@ -158,7 +147,7 @@ fun ServicesPage(
         val searchBarSpace = GlassSearchOverlayDefaults.BarHeight + GlassSearchOverlayDefaults.VerticalPadding * 2
         GlassSearchOverlay(
             expanded = isSearchExpanded,
-            onDismissRequest = { isSearchExpanded = false },
+            onDismissRequest = { onSearchExpandedChange(false) },
             scrollMaterialThreshold = GlassSearchOverlayDefaults.VerticalPadding + SearchResultsTopPadding,
             label = searchPlaceholder,
             scrollOffset = {

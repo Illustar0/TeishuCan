@@ -142,10 +142,10 @@ import com.illustar0.teishucan.resources.update_channel_proxy_7ed
 import com.illustar0.teishucan.ui.component.DestructiveConfirmDialog
 import com.illustar0.teishucan.ui.component.LabeledDetailRow
 import com.illustar0.teishucan.ui.component.OutcomeHaptics
+import com.illustar0.teishucan.ui.component.PageTopAppBar
 import com.illustar0.teishucan.ui.component.formatByteSize
 import com.illustar0.teishucan.ui.component.rememberShownContent
 import com.illustar0.teishucan.ui.theme.ActionButtonSpacing
-import com.illustar0.teishucan.ui.theme.BlurredBar
 import com.illustar0.teishucan.ui.theme.CardSpacing
 import com.illustar0.teishucan.ui.theme.InlineBadgeSpacing
 import com.illustar0.teishucan.ui.theme.TeishuCanTheme
@@ -167,7 +167,6 @@ import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ContactsCircle
 import top.yukonga.miuix.kmp.icon.symbol.Next
@@ -314,13 +313,11 @@ fun SettingsPage(
 
     Scaffold(
         topBar = {
-            BlurredBar(backdrop) { containerColor ->
-                TopAppBar(
-                    title = stringResource(Res.string.destination_settings),
-                    color = containerColor,
-                    scrollBehavior = scrollBehavior,
-                )
-            }
+            PageTopAppBar(
+                title = stringResource(Res.string.destination_settings),
+                backdrop = backdrop,
+                scrollBehavior = scrollBehavior,
+            )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         // 主分页的底栏画在外层 Scaffold 里，这一层看不到它；把它的高度算作底部边距，Snackbar 才会出现在底栏之上。

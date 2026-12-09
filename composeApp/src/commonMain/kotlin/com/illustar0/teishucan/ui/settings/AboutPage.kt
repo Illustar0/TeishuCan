@@ -92,7 +92,6 @@ import com.illustar0.teishucan.ui.component.effect.BgEffectBackground
 import com.illustar0.teishucan.ui.component.rememberShownContent
 import com.illustar0.teishucan.ui.component.tryOpenUri
 import com.illustar0.teishucan.ui.theme.ActionButtonSpacing
-import com.illustar0.teishucan.ui.theme.BlurredBar
 import com.illustar0.teishucan.ui.theme.CardSpacing
 import com.illustar0.teishucan.ui.theme.InlineBadgeSpacing
 import com.illustar0.teishucan.ui.theme.LocalIsDarkTheme
@@ -107,13 +106,11 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.VerticalScrollBar
@@ -123,6 +120,8 @@ import top.yukonga.miuix.kmp.blur.BlurBlendMode
 import top.yukonga.miuix.kmp.blur.BlurDefaults
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
@@ -247,29 +246,30 @@ fun AboutPage(
             (lazyListState.firstVisibleItemScrollOffset.toFloat() / spacer.size).coerceIn(0f, 1f)
         }
     }
-    // 仅在头部完全滚出后才为顶栏启用底色与模糊修饰符。
+    // 仅在头部完全滚出后才显示顶栏的背景带。
     val isCollapsed by remember { derivedStateOf { scrollProgress == 1f } }
     val topBarBackdrop = rememberBlurBackdrop()
 
     Scaffold(
         topBar = {
-            BlurredBar(topBarBackdrop.takeIf { isCollapsed }) { containerColor ->
-                SmallTopAppBar(
-                    title = stringResource(Res.string.settings_about),
-                    color = if (isCollapsed) containerColor else Color.Transparent,
-                    titleColor = MiuixTheme.colorScheme.onSurface.copy(alpha = scrollProgress),
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(
-                                painter = rememberSymbolPainter(MiuixIcons.Symbol.Back),
-                                contentDescription = stringResource(Res.string.navigate_back),
-                                tint = MiuixTheme.colorScheme.onBackground,
-                            )
-                        }
-                    },
-                    scrollBehavior = scrollBehavior,
-                )
-            }
+            GlassTopAppBar(
+                title = stringResource(Res.string.settings_about),
+                isContentScrolled = isCollapsed,
+                expandable = false,
+                progressiveBlur = topBarBackdrop != null,
+                backdrop = topBarBackdrop,
+                scrollBehavior = scrollBehavior,
+                titleAlpha = { scrollProgress },
+                navigationIcon = {
+                    GlassIconButton(onClick = onBack) {
+                        Icon(
+                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Back),
+                            contentDescription = stringResource(Res.string.navigate_back),
+                            tint = MiuixTheme.colorScheme.onBackground,
+                        )
+                    }
+                },
+            )
         },
     ) { innerPadding ->
         AboutContent(

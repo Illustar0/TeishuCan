@@ -82,8 +82,8 @@ import com.illustar0.teishucan.resources.settings_theme_wallpaper_color
 import com.illustar0.teishucan.resources.settings_theme_wallpaper_color_summary
 import com.illustar0.teishucan.resources.theme_mode_dark
 import com.illustar0.teishucan.resources.theme_mode_light
+import com.illustar0.teishucan.ui.component.PageTopAppBar
 import com.illustar0.teishucan.ui.component.SeedColorPicker
-import com.illustar0.teishucan.ui.theme.BlurredBar
 import com.illustar0.teishucan.ui.theme.CardSpacing
 import com.illustar0.teishucan.ui.theme.TeishuCanTheme
 import com.illustar0.teishucan.ui.theme.blurSource
@@ -92,12 +92,11 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TopAppBar
+import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
@@ -139,22 +138,20 @@ fun ThemeSettingsPage(
 
     Scaffold(
         topBar = {
-            BlurredBar(backdrop) { containerColor ->
-                TopAppBar(
-                    title = stringResource(Res.string.settings_theme),
-                    color = containerColor,
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(
-                                painter = rememberSymbolPainter(MiuixIcons.Symbol.Back),
-                                contentDescription = stringResource(Res.string.navigate_back),
-                                tint = MiuixTheme.colorScheme.onBackground,
-                            )
-                        }
-                    },
-                    scrollBehavior = scrollBehavior,
-                )
-            }
+            PageTopAppBar(
+                title = stringResource(Res.string.settings_theme),
+                backdrop = backdrop,
+                scrollBehavior = scrollBehavior,
+                navigationIcon = {
+                    GlassIconButton(onClick = onBack) {
+                        Icon(
+                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Back),
+                            contentDescription = stringResource(Res.string.navigate_back),
+                            tint = MiuixTheme.colorScheme.onBackground,
+                        )
+                    }
+                },
+            )
         },
     ) { innerPadding ->
         LazyColumn(

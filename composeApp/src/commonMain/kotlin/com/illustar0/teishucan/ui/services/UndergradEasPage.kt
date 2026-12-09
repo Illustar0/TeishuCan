@@ -14,17 +14,16 @@ import com.illustar0.teishucan.domain.ThemeSettings
 import com.illustar0.teishucan.resources.Res
 import com.illustar0.teishucan.resources.navigate_back
 import com.illustar0.teishucan.resources.service_undergrad_eas
-import com.illustar0.teishucan.ui.theme.BlurredBar
+import com.illustar0.teishucan.ui.component.PageTopAppBar
 import com.illustar0.teishucan.ui.theme.CardSpacing
 import com.illustar0.teishucan.ui.theme.TeishuCanTheme
 import com.illustar0.teishucan.ui.theme.blurSource
 import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.TopAppBar
+import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
@@ -45,22 +44,20 @@ fun UndergradEasPage(
 
     Scaffold(
         topBar = {
-            BlurredBar(backdrop) { containerColor ->
-                TopAppBar(
-                    title = stringResource(Res.string.service_undergrad_eas),
-                    color = containerColor,
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(
-                                painter = rememberSymbolPainter(MiuixIcons.Symbol.Back),
-                                contentDescription = stringResource(Res.string.navigate_back),
-                                tint = MiuixTheme.colorScheme.onBackground,
-                            )
-                        }
-                    },
-                    scrollBehavior = scrollBehavior,
-                )
-            }
+            PageTopAppBar(
+                title = stringResource(Res.string.service_undergrad_eas),
+                backdrop = backdrop,
+                scrollBehavior = scrollBehavior,
+                navigationIcon = {
+                    GlassIconButton(onClick = onBack) {
+                        Icon(
+                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Back),
+                            contentDescription = stringResource(Res.string.navigate_back),
+                            tint = MiuixTheme.colorScheme.onBackground,
+                        )
+                    }
+                },
+            )
         },
     ) { innerPadding ->
         LazyColumn(

@@ -67,13 +67,13 @@ import com.illustar0.teishucan.resources.home_support_summary
 import com.illustar0.teishucan.resources.home_support_title
 import com.illustar0.teishucan.resources.home_support_url
 import com.illustar0.teishucan.resources.ic_lucide_calendar_days
+import com.illustar0.teishucan.ui.component.PageTopAppBar
 import com.illustar0.teishucan.ui.component.PeriodStrip
 import com.illustar0.teishucan.ui.component.PeriodStripDefaults
 import com.illustar0.teishucan.ui.component.RefreshContainer
 import com.illustar0.teishucan.ui.component.formatKilowattHours
 import com.illustar0.teishucan.ui.component.formatYuan
 import com.illustar0.teishucan.ui.component.rememberClassTimeFormatter
-import com.illustar0.teishucan.ui.theme.BlurredBar
 import com.illustar0.teishucan.ui.theme.CardSpacing
 import com.illustar0.teishucan.ui.theme.TeishuCanTheme
 import com.illustar0.teishucan.ui.theme.blurSource
@@ -90,7 +90,6 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Community
 import top.yukonga.miuix.kmp.icon.symbol.Contacts
@@ -227,13 +226,11 @@ private fun HomeScaffold(
 
     Scaffold(
         topBar = {
-            BlurredBar(backdrop) { containerColor ->
-                TopAppBar(
-                    title = stringResource(Res.string.destination_home),
-                    color = containerColor,
-                    scrollBehavior = scrollBehavior,
-                )
-            }
+            PageTopAppBar(
+                title = stringResource(Res.string.destination_home),
+                backdrop = backdrop,
+                scrollBehavior = scrollBehavior,
+            )
         },
     ) { innerPadding ->
         val contentPadding = PaddingValues(

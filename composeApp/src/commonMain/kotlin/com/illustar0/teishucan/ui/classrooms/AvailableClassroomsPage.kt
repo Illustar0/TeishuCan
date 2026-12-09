@@ -24,6 +24,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -52,11 +54,11 @@ import com.illustar0.teishucan.resources.classrooms_search_placeholder
 import com.illustar0.teishucan.resources.navigate_back
 import com.illustar0.teishucan.resources.service_available_classrooms
 import com.illustar0.teishucan.ui.component.DatePickerSheet
+import com.illustar0.teishucan.ui.component.PageTopAppBar
 import com.illustar0.teishucan.ui.component.SearchBarTrigger
 import com.illustar0.teishucan.ui.component.SearchPager
 import com.illustar0.teishucan.ui.component.SearchStatus
 import com.illustar0.teishucan.ui.component.rememberSearchStatus
-import com.illustar0.teishucan.ui.theme.BlurredBar
 import com.illustar0.teishucan.ui.theme.CardSpacing
 import com.illustar0.teishucan.ui.theme.LocalIsBlurEnabled
 import com.illustar0.teishucan.ui.theme.LocalIsLiquidGlassEnabled
@@ -68,11 +70,10 @@ import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.BadgedBox
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TopAppBar
+import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.icon.symbol.Filter
@@ -133,73 +134,72 @@ fun AvailableClassroomsPage(
             scaffoldWindowY = coordinates.positionInWindow().y
         },
         topBar = {
-            BlurredBar(backdrop.takeIf { isBarBlurEnabled }) { containerColor ->
-                TopAppBar(
-                    title = stringResource(Res.string.service_available_classrooms),
-                    color = containerColor,
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(
-                                painter = rememberSymbolPainter(MiuixIcons.Symbol.Back),
-                                contentDescription = stringResource(Res.string.navigate_back),
-                                tint = MiuixTheme.colorScheme.onBackground,
-                            )
-                        }
-                    },
-                    actions = {
-                        IconButton(
-                            onClick = onRefresh,
-                            enabled = !state.isRefreshing,
+            PageTopAppBar(
+                title = stringResource(Res.string.service_available_classrooms),
+                backdrop = backdrop.takeIf { isBarBlurEnabled },
+                scrollBehavior = scrollBehavior,
+                navigationIcon = {
+                    GlassIconButton(onClick = onBack) {
+                        Icon(
+                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Back),
+                            contentDescription = stringResource(Res.string.navigate_back),
+                            tint = MiuixTheme.colorScheme.onBackground,
+                        )
+                    }
+                },
+                actions = {
+                    // 玻璃按钮没有禁用态：刷新期间忽略点按，并向无障碍服务报告为禁用。
+                    GlassIconButton(
+                        onClick = { if (!state.isRefreshing) onRefresh() },
+                        modifier = Modifier.semantics { if (state.isRefreshing) disabled() },
+                    ) {
+                        Icon(
+                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Refresh),
+                            contentDescription = stringResource(Res.string.classrooms_refresh),
+                            tint = if (state.isRefreshing) {
+                                MiuixTheme.colorScheme.disabledOnSecondaryVariant
+                            } else {
+                                MiuixTheme.colorScheme.onBackground
+                            },
+                        )
+                    }
+                    GlassIconButton(onClick = { activeSheet = ClassroomSheet.Filter() }) {
+                        BadgedBox(
+                            badge = {
+                                if (activeFilterCount > 0) {
+                                    Badge(
+                                        containerColor = MiuixTheme.colorScheme.primary,
+                                        contentColor = MiuixTheme.colorScheme.onPrimary,
+                                    ) {
+                                        Text(text = activeFilterCount.toString())
+                                    }
+                                }
+                            },
                         ) {
                             Icon(
-                                painter = rememberSymbolPainter(MiuixIcons.Symbol.Refresh),
-                                contentDescription = stringResource(Res.string.classrooms_refresh),
-                                tint = if (state.isRefreshing) {
-                                    MiuixTheme.colorScheme.disabledOnSecondaryVariant
+                                painter = rememberSymbolPainter(MiuixIcons.Symbol.Filter),
+                                contentDescription = stringResource(Res.string.classrooms_filter_button),
+                                tint = if (activeFilterCount > 0) {
+                                    MiuixTheme.colorScheme.primary
                                 } else {
                                     MiuixTheme.colorScheme.onBackground
                                 },
                             )
                         }
-                        IconButton(onClick = { activeSheet = ClassroomSheet.Filter() }) {
-                            BadgedBox(
-                                badge = {
-                                    if (activeFilterCount > 0) {
-                                        Badge(
-                                            containerColor = MiuixTheme.colorScheme.primary,
-                                            contentColor = MiuixTheme.colorScheme.onPrimary,
-                                        ) {
-                                            Text(text = activeFilterCount.toString())
-                                        }
-                                    }
-                                },
-                            ) {
-                                Icon(
-                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Filter),
-                                    contentDescription = stringResource(Res.string.classrooms_filter_button),
-                                    tint = if (activeFilterCount > 0) {
-                                        MiuixTheme.colorScheme.primary
-                                    } else {
-                                        MiuixTheme.colorScheme.onBackground
-                                    },
-                                )
-                            }
-                        }
-                    },
-                    scrollBehavior = scrollBehavior,
-                    bottomContent = {
-                        SearchBarTrigger(
-                            placeholder = searchPlaceholder,
-                            isCollapsed = searchStatus.isCollapsed,
-                            topPadding = searchBarTopPadding,
-                            onPositionedWindowY = { triggerWindowY = it },
-                            onExpand = {
-                                searchStatus = searchStatus.copy(phase = SearchStatus.Phase.Expanding)
-                            },
-                        )
-                    },
-                )
-            }
+                    }
+                },
+                bottomContent = {
+                    SearchBarTrigger(
+                        placeholder = searchPlaceholder,
+                        isCollapsed = searchStatus.isCollapsed,
+                        topPadding = searchBarTopPadding,
+                        onPositionedWindowY = { triggerWindowY = it },
+                        onExpand = {
+                            searchStatus = searchStatus.copy(phase = SearchStatus.Phase.Expanding)
+                        },
+                    )
+                },
+            )
         },
         popupHost = {
             SearchPager(

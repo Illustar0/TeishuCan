@@ -34,11 +34,11 @@ import com.illustar0.teishucan.resources.Res
 import com.illustar0.teishucan.resources.destination_services
 import com.illustar0.teishucan.resources.services_search_empty
 import com.illustar0.teishucan.resources.services_search_placeholder
+import com.illustar0.teishucan.ui.component.PageTopAppBar
 import com.illustar0.teishucan.ui.component.SearchBarTrigger
 import com.illustar0.teishucan.ui.component.SearchPager
 import com.illustar0.teishucan.ui.component.SearchStatus
 import com.illustar0.teishucan.ui.component.rememberSearchStatus
-import com.illustar0.teishucan.ui.theme.BlurredBar
 import com.illustar0.teishucan.ui.theme.CardSpacing
 import com.illustar0.teishucan.ui.theme.TeishuCanTheme
 import com.illustar0.teishucan.ui.theme.blurSource
@@ -48,7 +48,6 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.MiuixPopupHost
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -93,24 +92,22 @@ fun ServicesPage(
             scaffoldWindowY = coordinates.positionInWindow().y
         },
         topBar = {
-            BlurredBar(backdrop) { containerColor ->
-                TopAppBar(
-                    title = stringResource(Res.string.destination_services),
-                    color = containerColor,
-                    scrollBehavior = scrollBehavior,
-                    bottomContent = {
-                        SearchBarTrigger(
-                            placeholder = searchPlaceholder,
-                            isCollapsed = searchStatus.isCollapsed,
-                            topPadding = searchBarTopPadding,
-                            onPositionedWindowY = { triggerWindowY = it },
-                            onExpand = {
-                                searchStatus = searchStatus.copy(phase = SearchStatus.Phase.Expanding)
-                            },
-                        )
-                    },
-                )
-            }
+            PageTopAppBar(
+                title = stringResource(Res.string.destination_services),
+                backdrop = backdrop,
+                scrollBehavior = scrollBehavior,
+                bottomContent = {
+                    SearchBarTrigger(
+                        placeholder = searchPlaceholder,
+                        isCollapsed = searchStatus.isCollapsed,
+                        topPadding = searchBarTopPadding,
+                        onPositionedWindowY = { triggerWindowY = it },
+                        onExpand = {
+                            searchStatus = searchStatus.copy(phase = SearchStatus.Phase.Expanding)
+                        },
+                    )
+                },
+            )
         },
         popupHost = {
             SearchPager(

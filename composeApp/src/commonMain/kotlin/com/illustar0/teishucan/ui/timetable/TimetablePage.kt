@@ -66,12 +66,12 @@ import com.illustar0.teishucan.ui.component.DateSkeleton
 import com.illustar0.teishucan.ui.component.DateWithYearSkeleton
 import com.illustar0.teishucan.ui.component.EntryStack
 import com.illustar0.teishucan.ui.component.LocalizedFormatter
+import com.illustar0.teishucan.ui.component.PageTopAppBar
 import com.illustar0.teishucan.ui.component.RefreshContainer
 import com.illustar0.teishucan.ui.component.Timetable
 import com.illustar0.teishucan.ui.component.animation.CalmMotion
 import com.illustar0.teishucan.ui.component.liquid.LiquidGlassFloatingToolbar
 import com.illustar0.teishucan.ui.component.rememberLocalizedFormatter
-import com.illustar0.teishucan.ui.theme.BlurredBar
 import com.illustar0.teishucan.ui.theme.CardSpacing
 import com.illustar0.teishucan.ui.theme.LocalIsBlurEnabled
 import com.illustar0.teishucan.ui.theme.LocalIsLiquidGlassEnabled
@@ -99,8 +99,8 @@ import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
 import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
@@ -199,32 +199,30 @@ fun TimetablePage(
 
     Scaffold(
         topBar = {
-            BlurredBar(backdrop.takeIf { isBarBlurEnabled }) { containerColor ->
-                TopAppBar(
-                    title = stringResource(Res.string.destination_timetable),
-                    color = containerColor,
-                    subtitle = term?.let { termName(it) }.orEmpty(),
-                    actions = {
-                        if (readyTerm != null) {
-                            IconButton(onClick = exportCallbacks.onOpenSheet) {
-                                Icon(
-                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Share),
-                                    contentDescription = stringResource(Res.string.timetable_export_title),
-                                    tint = MiuixTheme.colorScheme.onBackground,
-                                )
-                            }
-                        }
-                        if (term != null) {
-                            TermMenu(
-                                terms = state.terms,
-                                selectedTerm = term,
-                                onTermSelect = onTermSelect,
+            PageTopAppBar(
+                title = stringResource(Res.string.destination_timetable),
+                backdrop = backdrop.takeIf { isBarBlurEnabled },
+                scrollBehavior = scrollBehavior,
+                subtitle = term?.let { termName(it) }.orEmpty(),
+                actions = {
+                    if (readyTerm != null) {
+                        GlassIconButton(onClick = exportCallbacks.onOpenSheet) {
+                            Icon(
+                                painter = rememberSymbolPainter(MiuixIcons.Symbol.Share),
+                                contentDescription = stringResource(Res.string.timetable_export_title),
+                                tint = MiuixTheme.colorScheme.onBackground,
                             )
                         }
-                    },
-                    scrollBehavior = scrollBehavior,
-                )
-            }
+                    }
+                    if (term != null) {
+                        TermMenu(
+                            terms = state.terms,
+                            selectedTerm = term,
+                            onTermSelect = onTermSelect,
+                        )
+                    }
+                },
+            )
         },
     ) { innerPadding ->
         val topPadding = innerPadding.calculateTopPadding()

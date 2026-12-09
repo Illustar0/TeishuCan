@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -352,6 +353,7 @@ private fun FloatingActiveFilterChipsRow(
 }
 
 private const val FloatingChipTintAlpha = 0.76f
+private const val PillCornerPercent = 50
 private val RemoveChipIconSize = 13.dp
 
 @Composable
@@ -363,7 +365,10 @@ private fun FloatingRemovableFilterChip(
     val hapticFeedback = LocalHapticFeedback.current
     val currentOnRemove by rememberUpdatedState(onRemove)
     val removeLabel = stringResource(Res.string.classrooms_filter_remove)
-    val pillShape = remember { GlassShape(GlassFloatingToolbarDefaults.CornerRadius) }
+    val pillShape = remember {
+        val corner = CornerSize(PillCornerPercent)
+        GlassShape(corner, corner, corner, corner, smoothing = 0f)
+    }
     val containerColor = MiuixTheme.colorScheme.tertiaryContainer
     val contentColor = MiuixTheme.colorScheme.onTertiaryContainer
 

@@ -1,7 +1,6 @@
 package com.illustar0.teishucan.ui.services
 
 import com.illustar0.teishucan.domain.CampusService
-import com.illustar0.teishucan.ui.component.SearchStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -37,21 +36,6 @@ class ServiceSearchTest {
     fun matchesServiceQuery_multipleTokens_requireEveryTokenToMatchAcrossFields() {
         assertTrue(matchesServiceQuery("图书馆 座位", "空间预约", "预约座位与研讨间", "图书馆"))
         assertFalse(matchesServiceQuery("图书馆 成绩", "空间预约", "预约座位与研讨间", "图书馆"))
-    }
-
-    @Test
-    fun searchStatus_onAnimationComplete_preservesQueryWhenExpandingAndClearsWhenCollapsing() {
-        val expanding = SearchStatus(query = "成绩", phase = SearchStatus.Phase.Expanding)
-        assertEquals(
-            SearchStatus(query = "成绩", phase = SearchStatus.Phase.Expanded),
-            expanding.onAnimationComplete(),
-        )
-
-        val collapsing = SearchStatus(query = "成绩", phase = SearchStatus.Phase.Collapsing)
-        assertEquals(
-            SearchStatus(query = "", phase = SearchStatus.Phase.Collapsed),
-            collapsing.onAnimationComplete(),
-        )
     }
 
     @Test

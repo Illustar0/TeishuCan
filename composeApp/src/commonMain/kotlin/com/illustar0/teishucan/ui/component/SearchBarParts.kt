@@ -78,9 +78,7 @@ internal fun SearchClearAction(isVisible: Boolean, onClear: () -> Unit) {
 /**
  * 搜索栏展开后输入框外侧的“取消”。
  *
- * [startPadding] 与 [endPadding] 是文字到输入框、到外侧边缘的留白，默认值配合输入框外已有 12 dp 边距、
- * 右侧紧贴屏幕边缘的页面级搜索栏。输入框胶囊下方另有 [capsuleBottomPadding] 留白时，
- * 文字随之上移以与胶囊居中对齐，点按区域仍覆盖这段留白。
+ * [startPadding] 与 [endPadding] 是文字到输入框、到外侧边缘的留白。
  */
 @Composable
 internal fun SearchCancelButton(
@@ -89,7 +87,6 @@ internal fun SearchCancelButton(
     enabled: Boolean = true,
     startPadding: Dp = CancelStartPadding,
     endPadding: Dp = CancelEndPadding,
-    capsuleBottomPadding: Dp = 0.dp,
 ) {
     Text(
         text = stringResource(Res.string.search_cancel),
@@ -105,7 +102,7 @@ internal fun SearchCancelButton(
                 start = startPadding,
                 top = CancelVerticalPadding,
                 end = endPadding,
-                bottom = capsuleBottomPadding + CancelVerticalPadding,
+                bottom = CancelVerticalPadding,
             ),
         color = MiuixTheme.colorScheme.primary,
         fontSize = SearchBarDefaults.InputFieldFontSize,

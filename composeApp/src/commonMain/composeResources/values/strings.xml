@@ -29,6 +29,8 @@
     <string name="service_leave_summary">Submit and view leave requests</string>
     <string name="service_sports_venue_reservation">Sports Venues</string>
     <string name="service_sports_venue_reservation_summary">Reserve campus sports venues</string>
+    <string name="service_digital_logistics">Digital Logistics</string>
+    <string name="service_digital_logistics_summary">Repairs and campus facility services</string>
     <string name="services_academic">Academics</string>
     <string name="services_eas_records">Records &amp; Curriculum</string>
     <string name="services_eas_exams_and_grades">Exams &amp; Grades</string>

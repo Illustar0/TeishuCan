@@ -26,6 +26,7 @@ private fun CampusService.toSsoService() = when (this) {
     CampusService.Leave -> SsoService.LEAVE
     CampusService.PresidentMailbox -> SsoService.PRESIDENT_MAILBOX
     CampusService.SportsVenueReservation -> SsoService.SPORTS_VENUE_RESERVATION
+    CampusService.DigitalLogistics -> SsoService.DIGITAL_LOGISTICS
     CampusService.StudentStatus -> SsoService.UndergradEas.STUDENT_STATUS
     CampusService.ProgramCompletion -> SsoService.UndergradEas.PROGRAM_COMPLETION
     CampusService.AcademicWarnings -> SsoService.UndergradEas.ACADEMIC_WARNINGS

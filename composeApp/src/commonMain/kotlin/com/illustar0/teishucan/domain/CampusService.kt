@@ -10,6 +10,7 @@ enum class CampusService {
     Leave,
     PresidentMailbox,
     SportsVenueReservation,
+    DigitalLogistics,
     StudentStatus,
     ProgramCompletion,
     AcademicWarnings,

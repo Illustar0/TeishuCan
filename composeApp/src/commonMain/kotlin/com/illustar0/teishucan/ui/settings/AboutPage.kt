@@ -57,7 +57,6 @@ import com.illustar0.teishucan.platform.PlatformAppIcon
 import com.illustar0.teishucan.platform.ToastLength
 import com.illustar0.teishucan.platform.rememberPlatformToastPresenter
 import com.illustar0.teishucan.resources.Res
-import com.illustar0.teishucan.resources.about_update_apk_unavailable
 import com.illustar0.teishucan.resources.about_update_dialog_title
 import com.illustar0.teishucan.resources.about_update_download
 import com.illustar0.teishucan.resources.about_update_downloading
@@ -65,6 +64,7 @@ import com.illustar0.teishucan.resources.about_update_install
 import com.illustar0.teishucan.resources.about_update_install_permission
 import com.illustar0.teishucan.resources.about_update_no_notes
 import com.illustar0.teishucan.resources.about_update_open_release
+import com.illustar0.teishucan.resources.about_update_package_unavailable
 import com.illustar0.teishucan.resources.app_logo
 import com.illustar0.teishucan.resources.app_name
 import com.illustar0.teishucan.resources.navigate_back
@@ -99,7 +99,6 @@ import com.illustar0.teishucan.ui.theme.LocalOverlayBackdrop
 import com.illustar0.teishucan.ui.theme.blurSource
 import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
 import dev.zacsweers.metrox.viewmodel.metroViewModel
-import okio.Path
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Badge
@@ -215,7 +214,7 @@ fun AboutRoute(
         onAppPreferencesUpdate = onAppPreferencesUpdate,
         onCheckUpdate = viewModel::onUpdateClick,
         onStartDownload = viewModel::startDownload,
-        onInstallApk = viewModel::installUpdate,
+        onInstallUpdate = viewModel::installUpdate,
         onDismissUpdateDialog = viewModel::dismissUpdateDialog,
         onExportLogs = viewModel::exportLogs,
         onBack = onBack,
@@ -231,7 +230,7 @@ fun AboutPage(
     onAppPreferencesUpdate: ((AppPreferences) -> AppPreferences) -> Unit,
     onCheckUpdate: () -> Unit,
     onStartDownload: () -> Unit,
-    onInstallApk: (Path) -> Unit,
+    onInstallUpdate: () -> Unit,
     onDismissUpdateDialog: () -> Unit,
     onExportLogs: () -> Unit,
     onBack: () -> Unit,
@@ -290,7 +289,7 @@ fun AboutPage(
             offer = updateState.dialogOffer,
             isSelfInstallSupported = updateState.isSelfInstallSupported,
             onStartDownload = onStartDownload,
-            onInstallApk = onInstallApk,
+            onInstallUpdate = onInstallUpdate,
             onDismissRequest = onDismissUpdateDialog,
         )
     }
@@ -367,15 +366,17 @@ private fun AboutContent(
                         .heightIn(min = viewportHeight)
                         .padding(bottom = padding.calculateBottomPadding()),
                 ) {
-                    SmallTitle(text = stringResource(Res.string.settings_about_updates_section))
-                    AboutCard(backdrop = backdrop) {
-                        UpdateCheckRow(
-                            updateState = updateState,
-                            isUpdateBadgeEnabled = appPreferences.isUpdateBadgeEnabled,
-                            onCheckUpdate = onCheckUpdate,
-                        )
+                    if (updateState.isUpdateSupported) {
+                        SmallTitle(text = stringResource(Res.string.settings_about_updates_section))
+                        AboutCard(backdrop = backdrop) {
+                            UpdateCheckRow(
+                                updateState = updateState,
+                                isUpdateBadgeEnabled = appPreferences.isUpdateBadgeEnabled,
+                                onCheckUpdate = onCheckUpdate,
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(CardSpacing))
                     }
-                    Spacer(modifier = Modifier.height(CardSpacing))
                     SmallTitle(text = stringResource(Res.string.settings_about))
                     AboutCard(backdrop = backdrop) {
                         ArrowPreference(
@@ -498,7 +499,7 @@ private fun UpdateReleaseDialog(
     offer: UpdateOffer?,
     isSelfInstallSupported: Boolean,
     onStartDownload: () -> Unit,
-    onInstallApk: (Path) -> Unit,
+    onInstallUpdate: () -> Unit,
     onDismissRequest: () -> Unit,
 ) {
     val dialog = rememberShownContent(offer)
@@ -506,7 +507,7 @@ private fun UpdateReleaseDialog(
     val shownRelease = shownOffer.release
     val uriHandler = LocalUriHandler.current
     val inProgress = shownOffer.download as? UpdateDownload.InProgress
-    val readyFile = (shownOffer.download as? UpdateDownload.Ready)?.file
+    val isReadyToInstall = shownOffer.download is UpdateDownload.Ready
     val isDownloading = inProgress != null
 
     GlassDialog(
@@ -555,10 +556,10 @@ private fun UpdateReleaseDialog(
                     )
                 }
             }
-            val canDownloadInApp = isSelfInstallSupported && (shownRelease.asset != null || readyFile != null)
+            val canDownloadInApp = isSelfInstallSupported && (shownRelease.isPackageAvailable || isReadyToInstall)
             if (isSelfInstallSupported && !canDownloadInApp) {
                 Text(
-                    text = stringResource(Res.string.about_update_apk_unavailable),
+                    text = stringResource(Res.string.about_update_package_unavailable),
                     style = MiuixTheme.textStyles.footnote1,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )
@@ -566,7 +567,7 @@ private fun UpdateReleaseDialog(
             val primaryLabel = when {
                 inProgress != null -> inProgress.progress?.let { "${(it * PercentScale).toInt()}%" }
                     ?: stringResource(Res.string.about_update_downloading)
-                readyFile != null -> stringResource(Res.string.about_update_install)
+                isReadyToInstall -> stringResource(Res.string.about_update_install)
                 else -> stringResource(Res.string.about_update_download)
             }
             val hasReleaseUrl = isHttpsUrl(shownRelease.releaseUrl)
@@ -589,8 +590,8 @@ private fun UpdateReleaseDialog(
                 if (canDownloadInApp) {
                     GlassDialogButton(
                         onClick = {
-                            if (readyFile != null) {
-                                onInstallApk(readyFile)
+                            if (isReadyToInstall) {
+                                onInstallUpdate()
                             } else {
                                 onStartDownload()
                             }

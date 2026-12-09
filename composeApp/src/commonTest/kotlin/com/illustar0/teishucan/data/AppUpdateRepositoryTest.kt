@@ -1,30 +1,23 @@
 package com.illustar0.teishucan.data
 
 import com.illustar0.teishucan.domain.AppPreferences
-import com.illustar0.teishucan.domain.AppRelease
 import com.illustar0.teishucan.domain.GithubUpdateChannel
+import com.illustar0.teishucan.domain.LatestRelease
 import com.illustar0.teishucan.domain.UpdateAsset
 import com.illustar0.teishucan.domain.UpdateDownload
 import com.illustar0.teishucan.domain.UpdateOffer
-import com.illustar0.teishucan.platform.UpdateDelivery
+import com.illustar0.teishucan.platform.PlatformFeature
+import com.illustar0.teishucan.platform.UpdateEngine
 import com.illustar0.teishucan.platform.UpdateInstallResult
-import io.ktor.client.HttpClient
-import io.ktor.client.engine.mock.MockEngine
-import io.ktor.client.engine.mock.MockRequestHandleScope
-import io.ktor.client.engine.mock.respond
-import io.ktor.client.engine.mock.respondError
-import io.ktor.client.request.HttpResponseData
-import io.ktor.http.HttpHeaders
-import io.ktor.http.HttpStatusCode
-import io.ktor.http.headersOf
+import com.illustar0.teishucan.platform.UpdateVerificationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlin.test.fail
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
@@ -40,18 +33,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.addJsonObject
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonArray
-import okio.ByteString.Companion.toByteString
 import okio.FileSystem
 import okio.IOException
-import okio.Path
 import okio.Path.Companion.toPath
-import okio.buffer
 import okio.fakefilesystem.FakeFileSystem
-import okio.use
 
 @OptIn(ExperimentalUuidApi::class)
 class AppUpdateRepositoryTest {
@@ -59,80 +44,83 @@ class AppUpdateRepositoryTest {
         override fun now(): Instant = now
     }
 
-    private fun FileSystem.writeUtf8(path: Path, text: String) {
-        path.parent?.let(::createDirectories)
-        sink(path).buffer().use { it.writeUtf8(text) }
+    private class FakeReleasePageEngine(
+        private val onCheck: suspend () -> LatestRelease?,
+    ) : UpdateEngine.ReleasePage {
+        override suspend fun latestRelease(): LatestRelease? = onCheck()
     }
 
-    private class FakeApkDelivery : UpdateDelivery.SelfInstall {
-        override val packageSuffixes = listOf("arm64-v8a.apk", "armeabi-v7a.apk", "universal.apk")
+    private class FakeSelfInstallEngine(
+        private val onCheck: suspend () -> LatestRelease?,
+        private val packagePredicate: (LatestRelease) -> Boolean = { true },
+        private val onDownload: suspend (LatestRelease, AppPreferences, suspend (Float?) -> Unit) -> Unit =
+            { _, _, onProgress -> onProgress(1f) },
+        private val onInstall: () -> UpdateInstallResult = { UpdateInstallResult.InstallerOpened },
+    ) : UpdateEngine.SelfInstall {
+        val cleanupKeepVersions = mutableListOf<String?>()
 
-        override fun verify(file: Path) = Unit
+        override suspend fun latestRelease(): LatestRelease? = onCheck()
 
-        override fun install(file: Path) = UpdateInstallResult.InstallerOpened
-    }
+        override fun hasInstallablePackage(release: LatestRelease): Boolean = packagePredicate(release)
 
-    private fun FileSystem.readBytes(path: Path): ByteArray = source(path).buffer().use { it.readByteArray() }
-
-    /** 按 GitHub `releases/latest` 的返回格式构造 [version] 正式版，[packageNames] 里的文件都带 [sha256] 校验值和 [size]。 */
-    private fun githubReleaseJson(
-        version: String,
-        vararg packageNames: String,
-        sha256: String = "a".repeat(64),
-        size: Int = 100,
-    ): String = buildJsonObject {
-        val releaseBase = "https://github.com/Illustar0/TeishuCan/releases"
-        put("tag_name", "v$version")
-        put("html_url", "$releaseBase/tag/v$version")
-        put("body", "## Changes\n- Update check")
-        putJsonArray("assets") {
-            packageNames.forEach { name ->
-                addJsonObject {
-                    put("name", name)
-                    put("browser_download_url", "$releaseBase/download/v$version/$name")
-                    put("size", size)
-                    put("digest", "sha256:$sha256")
-                }
-            }
+        override suspend fun download(
+            release: LatestRelease,
+            preferences: AppPreferences,
+            onProgress: suspend (Float?) -> Unit,
+        ) {
+            onDownload(release, preferences, onProgress)
         }
-    }.toString()
 
-    /** 等到 [AppUpdateRepository.state] 里的新版本满足 [predicate]，返回此时的新版本。 */
+        override fun install(): UpdateInstallResult = onInstall()
+
+        override suspend fun cleanupCache(keep: LatestRelease?) {
+            cleanupKeepVersions += keep?.version
+        }
+    }
+
+    private fun latestRelease(version: String, withAsset: Boolean = true): LatestRelease = LatestRelease(
+        version = version,
+        tag = "v$version",
+        notes = "## Changes\n- Update check",
+        releaseUrl = "https://github.com/Illustar0/TeishuCan/releases/tag/v$version",
+        assets = if (withAsset) {
+            listOf(
+                UpdateAsset(
+                    name = "TeishuCan-$version-arm64-v8a.apk",
+                    url = "https://github.com/Illustar0/TeishuCan/releases/download/v$version/" +
+                        "TeishuCan-$version-arm64-v8a.apk",
+                    sha256 = "a".repeat(64),
+                    size = 100L,
+                ),
+            )
+        } else {
+            emptyList()
+        },
+    )
+
     private suspend fun AppUpdateRepository.awaitOffer(predicate: (UpdateOffer?) -> Boolean): UpdateOffer? =
         state.first { predicate(it.offer) }.offer
 
-    private fun MockRequestHandleScope.respondJson(json: String): HttpResponseData = respond(
-        content = json,
-        status = HttpStatusCode.OK,
-        headers = headersOf(HttpHeaders.ContentType, "application/json"),
-    )
-
     private fun createRepository(
-        engine: MockEngine,
+        engineFeature: PlatformFeature<UpdateEngine>,
         fileSystem: FileSystem = FakeFileSystem(),
         preferences: AppPreferences = AppPreferences(),
         preferencesFlow: Flow<AppPreferences> = MutableStateFlow(preferences),
         installedVersion: () -> String = { "0.1.0" },
-        delivery: UpdateDelivery = FakeApkDelivery(),
         clock: Clock = MutableClock(Instant.parse("2026-12-02T00:00:00Z")),
-        updatesDir: Path = "/cache/updates".toPath(),
+        initialCache: UpdateCheckCache = UpdateCheckCache(),
         scope: CoroutineScope,
     ): AppUpdateRepository {
         val cacheStore = JsonDataStore(
             path = "/datastore/cache_${Uuid.random()}.json".toPath(),
-            serializer = JsonSerializer(UpdateCheckCache(), UpdateCheckCache.serializer()),
+            serializer = JsonSerializer(initialCache, UpdateCheckCache.serializer()),
             scope = scope,
             fileSystem = fileSystem,
         )
-        val httpClient = HttpClient(engine)
         return AppUpdateRepository(
-            httpClient = httpClient,
-            releaseSource = GithubReleaseSource(httpClient, clock),
+            engineFeature = engineFeature,
             preferencesFlow = preferencesFlow,
             cacheStore = cacheStore,
-            updatesDir = updatesDir,
-            fileSystem = fileSystem,
-            delivery = delivery,
             installedVersion = installedVersion,
             clock = clock,
             scope = scope,
@@ -141,46 +129,46 @@ class AppUpdateRepositoryTest {
     }
 
     @Test
-    fun checkForUpdate_proxyChannel_queriesGithubApiDirectlyAndSelectsPreferredPackage() = runTest {
-        var requestedUrl = ""
-        val engine = MockEngine { request ->
-            requestedUrl = request.url.toString()
-            respondJson(githubReleaseJson("0.2.0", "TeishuCan-0.2.0-universal.apk", "TeishuCan-0.2.0-arm64-v8a.apk"))
-        }
+    fun unavailableEngine_disablesChecksAndIgnoresCachedRelease() = runTest {
         val repo = createRepository(
-            engine = engine,
-            preferences = AppPreferences(githubUpdateChannel = GithubUpdateChannel.Proxy7ed),
-            installedVersion = { "0.1.0" },
+            engineFeature = PlatformFeature.Unavailable,
+            initialCache = UpdateCheckCache(
+                checkedAt = Instant.parse("2026-12-01T00:00:00Z"),
+                release = latestRelease("0.2.0"),
+            ),
+            scope = backgroundScope,
+        )
+
+        assertFalse(repo.isSupported)
+        assertFalse(repo.isSelfInstallSupported)
+        assertNull(repo.state.value.offer)
+        assertNull(repo.checkForUpdate())
+        repo.checkIfStale()
+        assertNull(repo.state.value.offer)
+    }
+
+    @Test
+    fun checkForUpdate_releasePageEngine_offersReleaseWithoutPackage() = runTest {
+        val engine = FakeReleasePageEngine { latestRelease("0.2.0") }
+        val repo = createRepository(
+            engineFeature = PlatformFeature.Available(engine),
             scope = backgroundScope,
         )
 
         val release = repo.checkForUpdate()
 
-        assertEquals(LatestReleaseApiUrl, requestedUrl)
-        assertNotNull(release)
-        assertEquals("0.2.0", release.version)
-        assertEquals("v0.2.0", release.displayTag)
-        assertEquals("TeishuCan-0.2.0-arm64-v8a.apk", release.asset?.name)
-        assertEquals(release, repo.awaitOffer { it != null }?.release)
-    }
-
-    @Test
-    fun checkForUpdate_releasePageDelivery_offersReleaseWithoutPackage() = runTest {
-        val engine = MockEngine { respondJson(githubReleaseJson("0.2.0", "TeishuCan-0.2.0-universal.apk")) }
-        val repo = createRepository(engine = engine, delivery = UpdateDelivery.ReleasePage, scope = backgroundScope)
-
-        val release = repo.checkForUpdate()
-
+        assertTrue(repo.isSupported)
         assertFalse(repo.isSelfInstallSupported)
         assertEquals("0.2.0", release?.version)
-        assertNull(release?.asset)
+        assertEquals("v0.2.0", release?.displayTag)
+        assertFalse(release?.isPackageAvailable == true)
     }
 
     @Test
     fun checkForUpdate_devBuildAheadOfRelease_returnsNull() = runTest {
-        val engine = MockEngine { respondJson(githubReleaseJson("0.2.0")) }
+        val engine = FakeSelfInstallEngine(onCheck = { latestRelease("0.2.0") })
         val repo = createRepository(
-            engine = engine,
+            engineFeature = PlatformFeature.Available(engine),
             installedVersion = { "0.3.0-dev.3+gabc1234" },
             scope = backgroundScope,
         )
@@ -190,27 +178,25 @@ class AppUpdateRepositoryTest {
     }
 
     @Test
-    fun checkForUpdate_httpError_preservesPreviouslyCachedRelease() = runTest {
+    fun checkForUpdate_engineError_preservesPreviouslyCachedRelease() = runTest {
         var shouldFail = false
-        val engine = MockEngine {
-            if (shouldFail) {
-                respondError(HttpStatusCode.ServiceUnavailable)
-            } else {
-                respondJson(githubReleaseJson("0.2.0"))
-            }
-        }
-        val repo = createRepository(engine = engine, scope = backgroundScope)
+        val engine = FakeSelfInstallEngine(
+            onCheck = {
+                if (shouldFail) throw IOException("HTTP 503")
+                latestRelease("0.2.0")
+            },
+        )
+        val repo = createRepository(
+            engineFeature = PlatformFeature.Available(engine),
+            scope = backgroundScope,
+        )
 
         assertNotNull(repo.checkForUpdate())
         assertEquals("0.2.0", repo.awaitOffer { it != null }?.release?.version)
 
         shouldFail = true
-        try {
-            repo.checkForUpdate()
-            fail("Expected IOException")
-        } catch (expected: IOException) {
-            assertTrue(expected.message.orEmpty().contains("503"))
-        }
+        val failure = assertFailsWith<IOException> { repo.checkForUpdate() }
+        assertTrue(failure.message.orEmpty().contains("503"))
         assertEquals("0.2.0", repo.state.value.offer?.release?.version)
     }
 
@@ -219,21 +205,18 @@ class AppUpdateRepositoryTest {
         val clock = MutableClock(Instant.parse("2026-12-02T08:00:00Z"))
         val retryAt = clock.now + 30.minutes
         var requestCount = 0
-        val engine = MockEngine {
-            requestCount++
-            if (requestCount == 1) {
-                respondError(
-                    HttpStatusCode.Forbidden,
-                    headers = headersOf(
-                        "x-ratelimit-remaining" to listOf("0"),
-                        "x-ratelimit-reset" to listOf(retryAt.epochSeconds.toString()),
-                    ),
-                )
-            } else {
-                respondJson(githubReleaseJson("0.2.0"))
-            }
-        }
-        val repo = createRepository(engine = engine, clock = clock, scope = backgroundScope)
+        val engine = FakeSelfInstallEngine(
+            onCheck = {
+                requestCount++
+                if (requestCount == 1) throw UpdateRateLimitedException(retryAt)
+                latestRelease("0.2.0")
+            },
+        )
+        val repo = createRepository(
+            engineFeature = PlatformFeature.Available(engine),
+            clock = clock,
+            scope = backgroundScope,
+        )
 
         assertEquals(retryAt, assertFailsWith<UpdateRateLimitedException> { repo.checkForUpdate() }.retryAt)
         clock.now += 10.minutes
@@ -247,34 +230,27 @@ class AppUpdateRepositoryTest {
     }
 
     @Test
-    fun checkIfStale_throttlesWithinIntervalAndCleansInstalledApkAfterUpgrade() = runTest {
-        val fs = FakeFileSystem()
+    fun checkIfStale_throttlesWithinIntervalAndCleansCacheAfterUpgrade() = runTest {
         var requestCount = 0
-        val packageName = "TeishuCan-0.2.0-arm64-v8a.apk"
-        val engine = MockEngine {
-            requestCount++
-            respondJson(githubReleaseJson("0.2.0", packageName))
-        }
+        val engine = FakeSelfInstallEngine(
+            onCheck = {
+                requestCount++
+                latestRelease("0.2.0")
+            },
+        )
         val clock = MutableClock(Instant.parse("2026-12-02T08:00:00Z"))
         var installed = "0.1.0"
-        val updatesDir = "/cache/updates".toPath()
-        fs.writeUtf8(updatesDir / packageName, "installed-apk")
-        fs.writeUtf8(updatesDir / "$packageName.part", "stale-part")
-
         val repo = createRepository(
-            engine = engine,
-            fileSystem = fs,
+            engineFeature = PlatformFeature.Available(engine),
             installedVersion = { installed },
             clock = clock,
-            updatesDir = updatesDir,
             scope = backgroundScope,
         )
 
         repo.checkIfStale()
         assertEquals(1, requestCount)
         assertEquals("0.2.0", repo.awaitOffer { it != null }?.release?.version)
-        assertFalse(fs.exists(updatesDir / "$packageName.part"))
-        assertTrue(fs.exists(updatesDir / packageName))
+        assertEquals("0.2.0", engine.cleanupKeepVersions.last())
 
         clock.now += 2.hours
         repo.checkIfStale()
@@ -284,7 +260,7 @@ class AppUpdateRepositoryTest {
         repo.checkIfStale()
         assertEquals(1, requestCount)
         assertNull(repo.awaitOffer { it == null })
-        assertFalse(fs.exists(updatesDir / packageName))
+        assertNull(engine.cleanupKeepVersions.last())
 
         clock.now += 25.hours
         repo.checkIfStale()
@@ -293,23 +269,20 @@ class AppUpdateRepositoryTest {
 
     @Test
     fun checkIfStale_autoCheckDisabled_skipsNetworkButCleansUpgradedCacheAndAllowsManualCheck() = runTest {
-        val fs = FakeFileSystem()
         var requestCount = 0
-        val engine = MockEngine {
-            requestCount++
-            respondJson(githubReleaseJson("0.2.0"))
-        }
+        val engine = FakeSelfInstallEngine(
+            onCheck = {
+                requestCount++
+                latestRelease("0.2.0")
+            },
+        )
         val clock = MutableClock(Instant.parse("2026-12-02T08:00:00Z"))
         var installed = "0.1.0"
-        val updatesDir = "/cache/updates".toPath()
-        fs.createDirectories(updatesDir)
         val repo = createRepository(
-            engine = engine,
-            fileSystem = fs,
+            engineFeature = PlatformFeature.Available(engine),
             preferences = AppPreferences(isAutoUpdateCheckEnabled = false),
             installedVersion = { installed },
             clock = clock,
-            updatesDir = updatesDir,
             scope = backgroundScope,
         )
 
@@ -320,30 +293,31 @@ class AppUpdateRepositoryTest {
         assertNotNull(repo.checkForUpdate())
         assertEquals(1, requestCount)
         assertEquals("0.2.0", repo.awaitOffer { it != null }?.release?.version)
-        fs.writeUtf8(updatesDir / "TeishuCan-0.2.0-arm64-v8a.apk", "installed-apk")
 
         installed = "0.2.0"
         clock.now += 25.hours
         repo.checkIfStale()
         assertEquals(1, requestCount)
         assertNull(repo.awaitOffer { it == null })
-        assertFalse(fs.exists(updatesDir / "TeishuCan-0.2.0-arm64-v8a.apk"))
+        assertNull(engine.cleanupKeepVersions.last())
     }
 
     @Test
     fun checkOnForeground_togglingAutoCheck_skipsWhenDisabledAndChecksWhenReEnabled() = runTest {
         var requestCount = 0
         var remoteVersion = "0.2.0"
-        val engine = MockEngine {
-            requestCount++
-            respondJson(githubReleaseJson(remoteVersion))
-        }
+        val engine = FakeSelfInstallEngine(
+            onCheck = {
+                requestCount++
+                latestRelease(remoteVersion)
+            },
+        )
         val clock = MutableClock(Instant.parse("2026-12-02T08:00:00Z"))
         var installed = "0.1.0"
         val preferencesState = MutableStateFlow(AppPreferences(isAutoUpdateCheckEnabled = true))
         val isForeground = MutableStateFlow(true)
         val repo = createRepository(
-            engine = engine,
+            engineFeature = PlatformFeature.Available(engine),
             preferencesFlow = preferencesState,
             installedVersion = { installed },
             clock = clock,
@@ -374,13 +348,18 @@ class AppUpdateRepositoryTest {
         val gate = CompletableDeferred<Unit>()
         val started = CompletableDeferred<Unit>()
         var requestCount = 0
-        val engine = MockEngine {
-            requestCount++
-            started.complete(Unit)
-            gate.await()
-            respondJson(githubReleaseJson("0.2.0"))
-        }
-        val repo = createRepository(engine = engine, scope = backgroundScope)
+        val engine = FakeSelfInstallEngine(
+            onCheck = {
+                requestCount++
+                started.complete(Unit)
+                gate.await()
+                latestRelease("0.2.0")
+            },
+        )
+        val repo = createRepository(
+            engineFeature = PlatformFeature.Available(engine),
+            scope = backgroundScope,
+        )
 
         val caller = launch { repo.checkForUpdate() }
         started.await()
@@ -392,154 +371,66 @@ class AppUpdateRepositoryTest {
     }
 
     @Test
-    fun state_newerReleaseFound_dropsDownloadOfPreviousVersion() = runTest {
-        val payload = "fake-apk-binary-content".encodeToByteArray()
+    fun startDownload_andInstall_transitionsToReadyAndDropsStateOnNewerReleaseOrVerificationFailure() = runTest {
         var remoteVersion = "0.2.0"
-        val engine = MockEngine { request ->
-            if (request.url.toString() == LatestReleaseApiUrl) {
-                respondJson(
-                    githubReleaseJson(
-                        remoteVersion,
-                        "TeishuCan-$remoteVersion-arm64-v8a.apk",
-                        sha256 = payload.toByteString().sha256().hex(),
-                        size = payload.size,
-                    ),
-                )
-            } else {
-                respond(
-                    content = payload,
-                    status = HttpStatusCode.OK,
-                    headers = headersOf(HttpHeaders.ContentLength, payload.size.toString()),
-                )
-            }
-        }
-        val repo = createRepository(engine = engine, scope = backgroundScope)
+        var installShouldFail = false
+        var observedChannel: GithubUpdateChannel? = null
+        val engine = FakeSelfInstallEngine(
+            onCheck = { latestRelease(remoteVersion) },
+            onDownload = { _, prefs, onProgress ->
+                observedChannel = prefs.githubUpdateChannel
+                onProgress(0.5f)
+                onProgress(1f)
+            },
+            onInstall = {
+                if (installShouldFail) throw UpdateVerificationException("missing file")
+                UpdateInstallResult.InstallerOpened
+            },
+        )
+        val repo = createRepository(
+            engineFeature = PlatformFeature.Available(engine),
+            preferences = AppPreferences(githubUpdateChannel = GithubUpdateChannel.Proxy7ed),
+            scope = backgroundScope,
+        )
 
         repo.checkForUpdate()
         repo.awaitOffer { it != null }
         repo.startDownload()
         val downloaded = repo.awaitOffer { it?.download is UpdateDownload.Ready }
         assertEquals("0.2.0", downloaded?.release?.version)
+        assertEquals(GithubUpdateChannel.Proxy7ed, observedChannel)
+        assertEquals(UpdateInstallResult.InstallerOpened, repo.install())
+
+        installShouldFail = true
+        assertFailsWith<UpdateVerificationException> { repo.install() }
+        assertNull(repo.awaitOffer { it?.download == null }?.download)
+
+        installShouldFail = false
+        repo.startDownload()
+        repo.awaitOffer { it?.download is UpdateDownload.Ready }
 
         remoteVersion = "0.3.0"
         repo.checkForUpdate()
-
         assertNull(repo.awaitOffer { it?.release?.version == "0.3.0" }?.download)
     }
 
     @Test
-    fun downloadPackage_proxyChannelWithValidSha256_downloadsThroughProxyAndReusesCachedFile() = runTest {
-        val fs = FakeFileSystem()
-        val payload = "fake-apk-binary-content".encodeToByteArray()
-        val expectedSha = payload.toByteString().sha256().hex()
-        val packageUrl = "https://github.com/Illustar0/TeishuCan/releases/download/v0.2.0/TeishuCan-0.2.0-arm64-v8a.apk"
-        var requestCount = 0
-        var requestedUrl = ""
-        val engine = MockEngine { request ->
-            requestCount++
-            requestedUrl = request.url.toString()
-            respond(
-                content = payload,
-                status = HttpStatusCode.OK,
-                headers = headersOf(
-                    HttpHeaders.ContentType to listOf("application/octet-stream"),
-                    HttpHeaders.ContentLength to listOf(payload.size.toString()),
-                ),
-            )
-        }
-        val repo = createRepository(engine = engine, fileSystem = fs, scope = backgroundScope)
-        val release = AppRelease(
-            version = "0.2.0",
-            tag = "v0.2.0",
-            notes = "",
-            releaseUrl = "",
-            asset = UpdateAsset(
-                name = "TeishuCan-0.2.0-arm64-v8a.apk",
-                url = packageUrl,
-                sha256 = expectedSha,
-                size = payload.size.toLong(),
-            ),
+    fun startDownload_verificationFailure_capturesUpdateVerificationExceptionDirectly() = runTest {
+        val engine = FakeSelfInstallEngine(
+            onCheck = { latestRelease("0.2.0") },
+            onDownload = { _, _, _ -> throw UpdateVerificationException("bad hash") },
         )
-        val progress = mutableListOf<Float?>()
-
-        val downloaded = repo.downloadPackage(release, GithubUpdateChannel.Proxy7ed, "") { progress += it }
-        val reused = repo.downloadPackage(release, GithubUpdateChannel.Proxy7ed, "") {}
-
-        assertEquals("https://gh.sevencdn.com/$packageUrl", requestedUrl)
-        assertEquals(1, requestCount)
-        assertEquals(downloaded, reused)
-        assertEquals(true, fs.metadataOrNull(downloaded)?.isRegularFile)
-        assertEquals(payload.toList(), fs.readBytes(downloaded).toList())
-        assertEquals(1f, progress.last())
-    }
-
-    @Test
-    fun downloadPackage_checksumMismatch_deletesPartialFileAndThrows() = runTest {
-        val fs = FakeFileSystem()
-        val updatesDir = "/cache/updates".toPath()
-        val payload = "tampered-apk".encodeToByteArray()
-        val engine = MockEngine {
-            respond(
-                content = payload,
-                status = HttpStatusCode.OK,
-                headers = headersOf(HttpHeaders.ContentLength, payload.size.toString()),
-            )
-        }
-        val repo = createRepository(engine = engine, fileSystem = fs, updatesDir = updatesDir, scope = backgroundScope)
-        val release = AppRelease(
-            version = "0.2.0",
-            tag = "v0.2.0",
-            notes = "",
-            releaseUrl = "",
-            asset = UpdateAsset(
-                name = "TeishuCan-0.2.0-arm64-v8a.apk",
-                url = "https://github.com/Illustar0/TeishuCan/releases/download/v0.2.0/TeishuCan-0.2.0-arm64-v8a.apk",
-                sha256 = "0000000000000000000000000000000000000000000000000000000000000000",
-                size = payload.size.toLong(),
-            ),
+        val repo = createRepository(
+            engineFeature = PlatformFeature.Available(engine),
+            scope = backgroundScope,
         )
 
-        try {
-            repo.downloadPackage(release, GithubUpdateChannel.Official, "") {}
-            fail("Expected UpdateChecksumMismatchException")
-        } catch (_: UpdateChecksumMismatchException) {
-            val remaining = fs.listOrNull(updatesDir).orEmpty()
-            assertTrue(remaining.isEmpty())
-        }
-    }
+        repo.checkForUpdate()
+        repo.awaitOffer { it != null }
+        repo.startDownload()
 
-    @Test
-    fun downloadPackage_blankSha256_rejectsUnverifiedPayload() = runTest {
-        val fs = FakeFileSystem()
-        val updatesDir = "/cache/updates".toPath()
-        val payload = "unverified-apk".encodeToByteArray()
-        val engine = MockEngine {
-            respond(
-                content = payload,
-                status = HttpStatusCode.OK,
-                headers = headersOf(HttpHeaders.ContentLength, payload.size.toString()),
-            )
-        }
-        val repo = createRepository(engine = engine, fileSystem = fs, updatesDir = updatesDir, scope = backgroundScope)
-        val release = AppRelease(
-            version = "0.2.0",
-            tag = "v0.2.0",
-            notes = "",
-            releaseUrl = "",
-            asset = UpdateAsset(
-                name = "TeishuCan-0.2.0-arm64-v8a.apk",
-                url = "https://github.com/Illustar0/TeishuCan/releases/download/v0.2.0/TeishuCan-0.2.0-arm64-v8a.apk",
-                sha256 = "",
-                size = payload.size.toLong(),
-            ),
-        )
-
-        try {
-            repo.downloadPackage(release, GithubUpdateChannel.Official, "") {}
-            fail("Expected UpdateChecksumMismatchException")
-        } catch (_: UpdateChecksumMismatchException) {
-            val remaining = fs.listOrNull(updatesDir).orEmpty()
-            assertTrue(remaining.isEmpty())
-        }
+        val failure = repo.failure.failure.first { it != null }
+        assertIs<UpdateVerificationException>(failure)
+        assertNull(repo.awaitOffer { it?.download == null }?.download)
     }
 }

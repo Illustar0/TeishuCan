@@ -12,9 +12,9 @@ import com.illustar0.teishucan.data.UpdateCheckException
 import com.illustar0.teishucan.data.UpdateRateLimitedException
 import com.illustar0.teishucan.domain.UpdateOffer
 import com.illustar0.teishucan.platform.DocumentExporter
-import com.illustar0.teishucan.platform.InvalidUpdateApkException
 import com.illustar0.teishucan.platform.UpdateInstallException
 import com.illustar0.teishucan.platform.UpdateInstallResult
+import com.illustar0.teishucan.platform.UpdateVerificationException
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
@@ -29,7 +29,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import okio.Path
 
 private val log = Logger.withTag("TeishuCan.Update")
 private val logsLog = Logger.withTag("TeishuCan.Logs")
@@ -42,6 +41,7 @@ enum class AboutNotice {
 
 @Immutable
 data class AboutUpdateUiState(
+    val isUpdateSupported: Boolean = true,
     val isChecking: Boolean = false,
     val offer: UpdateOffer? = null,
     val isDialogVisible: Boolean = false,
@@ -75,6 +75,7 @@ class AboutViewModel(
         isExportingLogs,
     ) { update, dialogVisible, exportingLogs ->
         AboutUpdateUiState(
+            isUpdateSupported = updates.isSupported,
             isChecking = update.isChecking,
             offer = update.offer,
             isDialogVisible = dialogVisible && update.offer != null,
@@ -84,7 +85,10 @@ class AboutViewModel(
     }.stateIn(
         viewModelScope,
         SharingStarted.Eagerly,
-        AboutUpdateUiState(isSelfInstallSupported = updates.isSelfInstallSupported),
+        AboutUpdateUiState(
+            isUpdateSupported = updates.isSupported,
+            isSelfInstallSupported = updates.isSelfInstallSupported,
+        ),
     )
 
     fun onUpdateClick() {
@@ -119,20 +123,20 @@ class AboutViewModel(
         updates.startDownload()
     }
 
-    fun installUpdate(file: Path) {
+    fun installUpdate() {
         try {
-            when (updates.install(file)) {
+            when (updates.install()) {
                 UpdateInstallResult.PermissionRequired -> {
                     noticeChannel.trySend(AboutNotice.InstallPermissionRequired)
                 }
 
                 UpdateInstallResult.InstallerOpened -> Unit
             }
-        } catch (cause: InvalidUpdateApkException) {
-            log.w(cause) { "Rejected invalid update package ${file.name}: $cause" }
+        } catch (cause: UpdateVerificationException) {
+            log.w(cause) { "Rejected invalid update package: $cause" }
             viewModelScope.launch { updateFailure.capture { throw cause } }
         } catch (cause: Exception) {
-            log.e(cause) { "Could not open system installer for ${file.name}: $cause" }
+            log.e(cause) { "Could not start update installer: $cause" }
             viewModelScope.launch { updateFailure.capture { throw UpdateInstallException(cause) } }
         }
     }

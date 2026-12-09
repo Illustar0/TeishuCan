@@ -6,6 +6,7 @@ import com.illustar0.teishucan.data.AppLogRepository
 import com.illustar0.teishucan.data.AppUpdateRepository
 import com.illustar0.teishucan.data.DiagnosticHeader
 import com.illustar0.teishucan.data.FileLogWriter
+import com.illustar0.teishucan.data.GithubReleasePageEngine
 import com.illustar0.teishucan.data.GithubReleaseSource
 import com.illustar0.teishucan.data.JsonDataStore
 import com.illustar0.teishucan.data.JsonSerializer
@@ -14,7 +15,7 @@ import com.illustar0.teishucan.data.UpdateCheckCache
 import com.illustar0.teishucan.data.UpdateCheckException
 import com.illustar0.teishucan.domain.AppPreferences
 import com.illustar0.teishucan.platform.DocumentExporter
-import com.illustar0.teishucan.platform.UpdateDelivery
+import com.illustar0.teishucan.platform.PlatformFeature
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respondError
@@ -125,13 +126,9 @@ class AboutViewModelTest {
             fileSystem = fileSystem,
         )
         return AppUpdateRepository(
-            httpClient = httpClient,
-            releaseSource = GithubReleaseSource(httpClient),
+            engineFeature = PlatformFeature.Available(GithubReleasePageEngine(GithubReleaseSource(httpClient))),
             preferencesFlow = MutableStateFlow(AppPreferences()),
             cacheStore = cacheStore,
-            updatesDir = "/cache/updates".toPath(),
-            fileSystem = fileSystem,
-            delivery = UpdateDelivery.ReleasePage,
             installedVersion = { "0.1.0" },
             scope = scope,
             ioDispatcher = mainDispatcher,

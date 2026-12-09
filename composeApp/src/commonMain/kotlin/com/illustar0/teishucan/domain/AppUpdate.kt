@@ -5,7 +5,6 @@ import io.github.z4kn4fein.semver.VersionFormatException
 import io.ktor.http.URLProtocol
 import io.ktor.http.parseUrl
 import kotlinx.serialization.Serializable
-import okio.Path
 
 const val Proxy7edBaseUrl = "https://gh.sevencdn.com/"
 
@@ -38,7 +37,7 @@ data class AppRelease(
     val tag: String,
     val notes: String,
     val releaseUrl: String,
-    val asset: UpdateAsset?,
+    val isPackageAvailable: Boolean = false,
 ) {
     /** 优先展示发布标签（如 `v0.2.0`），缺失时补齐 `v` 前缀。 */
     val displayTag: String
@@ -60,7 +59,7 @@ data class UpdateOffer(
 sealed interface UpdateDownload {
     data class InProgress(val progress: Float? = null) : UpdateDownload
 
-    data class Ready(val file: Path) : UpdateDownload
+    data object Ready : UpdateDownload
 }
 
 fun isValidSha256Hex(value: String): Boolean = Sha256HexPattern.matches(value)

@@ -264,6 +264,8 @@ fun SettingsRoute(
         themeMode = themeMode,
         appPreferences = appPreferences,
         isUpdateAvailable = isUpdateAvailable,
+        isUpdateSupported = settingsViewModel.isUpdateSupported,
+        isSelfInstallUpdateSupported = settingsViewModel.isSelfInstallUpdateSupported,
         onAppPreferencesUpdate = onAppPreferencesUpdate,
         appLanguage = appLanguage,
         onAppLanguageChange = ::applyAppLanguage,
@@ -290,6 +292,8 @@ fun SettingsPage(
     themeMode: ThemeMode,
     appPreferences: AppPreferences,
     isUpdateAvailable: Boolean,
+    isUpdateSupported: Boolean,
+    isSelfInstallUpdateSupported: Boolean,
     onAppPreferencesUpdate: ((AppPreferences) -> AppPreferences) -> Unit,
     appLanguage: AppLanguage,
     onAppLanguageChange: (AppLanguage) -> Unit,
@@ -386,12 +390,15 @@ fun SettingsPage(
                     onClearCache = { isClearCacheVisible = true },
                 )
             }
-            item(key = "updates") {
-                UpdateSettingsSection(
-                    appPreferences = appPreferences,
-                    onAppPreferencesUpdate = onAppPreferencesUpdate,
-                    onOpenCustomProxyDialog = { isCustomProxyDialogVisible = true },
-                )
+            if (isUpdateSupported) {
+                item(key = "updates") {
+                    UpdateSettingsSection(
+                        appPreferences = appPreferences,
+                        isSelfInstallUpdateSupported = isSelfInstallUpdateSupported,
+                        onAppPreferencesUpdate = onAppPreferencesUpdate,
+                        onOpenCustomProxyDialog = { isCustomProxyDialogVisible = true },
+                    )
+                }
             }
             item(key = "other") {
                 SettingsSection(title = Res.string.settings_section_other) {
@@ -399,7 +406,7 @@ fun SettingsPage(
                         title = stringResource(Res.string.settings_about),
                         summary = stringResource(Res.string.settings_about_summary),
                         value = displayVersion,
-                        showBadge = isUpdateAvailable && appPreferences.isUpdateBadgeEnabled,
+                        showBadge = isUpdateSupported && isUpdateAvailable && appPreferences.isUpdateBadgeEnabled,
                         onClick = onOpenAbout,
                     )
                 }
@@ -429,15 +436,17 @@ fun SettingsPage(
             onConfirm = onClearCache,
             onDismissRequest = { isClearCacheVisible = false },
         )
-        CustomProxyDialog(
-            show = isCustomProxyDialogVisible,
-            initialUrl = appPreferences.customGithubProxyUrl,
-            onSave = { url ->
-                onAppPreferencesUpdate { it.copy(customGithubProxyUrl = url) }
-                isCustomProxyDialogVisible = false
-            },
-            onDismissRequest = { isCustomProxyDialogVisible = false },
-        )
+        if (isUpdateSupported && isSelfInstallUpdateSupported) {
+            CustomProxyDialog(
+                show = isCustomProxyDialogVisible,
+                initialUrl = appPreferences.customGithubProxyUrl,
+                onSave = { url ->
+                    onAppPreferencesUpdate { it.copy(customGithubProxyUrl = url) }
+                    isCustomProxyDialogVisible = false
+                },
+                onDismissRequest = { isCustomProxyDialogVisible = false },
+            )
+        }
     }
 }
 
@@ -741,6 +750,7 @@ private fun DataSettingsSection(
 @Composable
 private fun UpdateSettingsSection(
     appPreferences: AppPreferences,
+    isSelfInstallUpdateSupported: Boolean,
     onAppPreferencesUpdate: ((AppPreferences) -> AppPreferences) -> Unit,
     onOpenCustomProxyDialog: () -> Unit,
 ) {
@@ -761,28 +771,30 @@ private fun UpdateSettingsSection(
             title = stringResource(Res.string.settings_show_update_badge),
             summary = stringResource(Res.string.settings_show_update_badge_summary),
         )
-        GlassDropdownPreference(
-            title = stringResource(Res.string.settings_about_update_channel),
-            items = GithubUpdateChannel.entries.map { stringResource(it.labelRes) },
-            selectedIndex = appPreferences.githubUpdateChannel.ordinal,
-            backdrop = LocalOverlayBackdrop.current,
-            onSelectedIndexChange = { index ->
-                val selected = GithubUpdateChannel.entries[index]
-                onAppPreferencesUpdate { it.copy(githubUpdateChannel = selected) }
-            },
-        )
-        AnimatedVisibility(
-            visible = appPreferences.githubUpdateChannel == GithubUpdateChannel.Custom,
-            enter = fadeIn() + expandVertically(),
-            exit = fadeOut() + shrinkVertically(),
-        ) {
-            ArrowPreference(
-                title = stringResource(Res.string.settings_about_custom_proxy),
-                summary = appPreferences.customGithubProxyUrl.ifBlank {
-                    stringResource(Res.string.settings_about_custom_proxy_unset)
+        if (isSelfInstallUpdateSupported) {
+            GlassDropdownPreference(
+                title = stringResource(Res.string.settings_about_update_channel),
+                items = GithubUpdateChannel.entries.map { stringResource(it.labelRes) },
+                selectedIndex = appPreferences.githubUpdateChannel.ordinal,
+                backdrop = LocalOverlayBackdrop.current,
+                onSelectedIndexChange = { index ->
+                    val selected = GithubUpdateChannel.entries[index]
+                    onAppPreferencesUpdate { it.copy(githubUpdateChannel = selected) }
                 },
-                onClick = onOpenCustomProxyDialog,
             )
+            AnimatedVisibility(
+                visible = appPreferences.githubUpdateChannel == GithubUpdateChannel.Custom,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically(),
+            ) {
+                ArrowPreference(
+                    title = stringResource(Res.string.settings_about_custom_proxy),
+                    summary = appPreferences.customGithubProxyUrl.ifBlank {
+                        stringResource(Res.string.settings_about_custom_proxy_unset)
+                    },
+                    onClick = onOpenCustomProxyDialog,
+                )
+            }
         }
     }
 }
@@ -1023,6 +1035,8 @@ private fun SettingsPagePreview() {
             themeMode = ThemeMode.System,
             appPreferences = AppPreferences(),
             isUpdateAvailable = false,
+            isUpdateSupported = true,
+            isSelfInstallUpdateSupported = true,
             onAppPreferencesUpdate = {},
             appLanguage = AppLanguage.System,
             onAppLanguageChange = {},

@@ -8,15 +8,14 @@ import com.illustar0.teishucan.concurrency.PendingFailure
 import com.illustar0.teishucan.data.CalendarSyncException
 import com.illustar0.teishucan.data.LogExportException
 import com.illustar0.teishucan.data.UpdateCheckException
-import com.illustar0.teishucan.data.UpdateChecksumMismatchException
 import com.illustar0.teishucan.data.UpdateDownloadException
 import com.illustar0.teishucan.data.UpdateRateLimitedException
 import com.illustar0.teishucan.domain.CampusFeature
 import com.illustar0.teishucan.domain.CampusRequestException
 import com.illustar0.teishucan.domain.InvalidMeterLocationException
 import com.illustar0.teishucan.domain.campusReason
-import com.illustar0.teishucan.platform.InvalidUpdateApkException
 import com.illustar0.teishucan.platform.UpdateInstallException
+import com.illustar0.teishucan.platform.UpdateVerificationException
 import com.illustar0.teishucan.platform.rememberPlatformToastPresenter
 import com.illustar0.teishucan.resources.Res
 import com.illustar0.teishucan.resources.about_update_download_failed
@@ -63,9 +62,7 @@ private val Exception.messageRes: StringResource?
         is InvalidMeterLocationException -> Res.string.electricity_meter_reselect_location
         is UpdateCheckException -> Res.string.settings_about_update_check_failed
         is UpdateRateLimitedException -> Res.string.about_update_rate_limited
-        is UpdateChecksumMismatchException,
-        is InvalidUpdateApkException,
-        -> Res.string.about_update_verification_failed
+        is UpdateVerificationException -> Res.string.about_update_verification_failed
 
         is UpdateDownloadException -> Res.string.about_update_download_failed
         is UpdateInstallException -> Res.string.about_update_install_failed

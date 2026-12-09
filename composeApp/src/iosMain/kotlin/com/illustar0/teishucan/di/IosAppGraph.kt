@@ -1,12 +1,14 @@
 package com.illustar0.teishucan.di
 
+import com.illustar0.teishucan.data.GithubReleasePageEngine
+import com.illustar0.teishucan.data.GithubReleaseSource
 import com.illustar0.teishucan.data.SystemCalendarGateway
 import com.illustar0.teishucan.platform.DiagnosticsBackend
 import com.illustar0.teishucan.platform.EventKitCalendarGateway
 import com.illustar0.teishucan.platform.FirebaseDiagnosticsBackend
 import com.illustar0.teishucan.platform.PlatformFeature
 import com.illustar0.teishucan.platform.SystemPasswordManager
-import com.illustar0.teishucan.platform.UpdateDelivery
+import com.illustar0.teishucan.platform.UpdateEngine
 import com.illustar0.teishucan.platform.isFirebaseConfigured
 import com.illustar0.teishucan.reminder.ClassReminderEngine
 import com.illustar0.teishucan.reminder.ClassReminderNotificationDelegate
@@ -40,9 +42,11 @@ interface IosAppGraph : SharedAppGraph {
         }
     }
 
-    /** iOS 不允许应用安装自己下载的安装包，发现新版本时只能引导用户去 Release 页面。 */
+    /** iOS 不允许应用安装自己下载的安装包，发现新版本时只能引导用户前往 Release 页面。 */
     @Provides
-    fun provideUpdateDelivery(): UpdateDelivery = UpdateDelivery.ReleasePage
+    @SingleIn(AppScope::class)
+    fun provideUpdateEngine(httpClient: HttpClient): PlatformFeature<UpdateEngine> =
+        PlatformFeature.Available(GithubReleasePageEngine(GithubReleaseSource(httpClient)))
 
     @Provides
     fun provideWidgetSnapshotStorage(): WidgetSnapshotStorage = AppGroupWidgetSnapshotStorage()

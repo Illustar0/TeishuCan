@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
+import com.illustar0.teishucan.data.AppUpdateRepository
 import com.illustar0.teishucan.data.DiagnosticsController
 import com.illustar0.teishucan.data.ElectricityRepository
 import com.illustar0.teishucan.data.OfflineCacheRepository
@@ -37,6 +38,7 @@ class SettingsViewModel(
     electricity: ElectricityRepository,
     portraits: PortraitRepository,
     diagnostics: DiagnosticsController,
+    updates: AppUpdateRepository,
     private val offlineCache: OfflineCacheRepository,
 ) : ViewModel() {
     private val cacheSizeFlow = MutableStateFlow<Long?>(null)
@@ -45,6 +47,8 @@ class SettingsViewModel(
     val portrait: StateFlow<ImageBitmap?> = portraits.portrait
 
     val isDiagnosticsSupported: Boolean = diagnostics.isSupported
+    val isUpdateSupported: Boolean = updates.isSupported
+    val isSelfInstallUpdateSupported: Boolean = updates.isSelfInstallSupported
 
     val meterCount: StateFlow<Int?> = electricity.meters
         .map { it?.size }

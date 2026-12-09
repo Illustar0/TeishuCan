@@ -10,11 +10,10 @@ import android.provider.Settings
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import co.touchlab.kermit.Logger
+import com.illustar0.teishucan.data.LocalPackageInstaller
 import dev.zacsweers.metro.AppScope
-import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import dev.zacsweers.metro.binding
 import java.io.File
 import okio.Path
 
@@ -25,9 +24,8 @@ private const val FileProviderAuthoritySuffix = ".fileprovider"
 private const val UniversalAbi = "universal"
 
 @SingleIn(AppScope::class)
-@ContributesBinding(AppScope::class, binding = binding<UpdateDelivery>())
 @Inject
-class AndroidApkDelivery(private val context: Context) : UpdateDelivery.SelfInstall {
+class AndroidApkInstaller(private val context: Context) : LocalPackageInstaller {
     /** 先按设备偏好选单一 ABI 的 APK，都没有时退回包含全部 ABI 的通用包。 */
     override val packageSuffixes: List<String> = (Build.SUPPORTED_ABIS.toList() + UniversalAbi).map { "$it.apk" }
 
@@ -46,15 +44,15 @@ class AndroidApkDelivery(private val context: Context) : UpdateDelivery.SelfInst
 fun verifyUpdateApkArchive(context: Context, apk: File) {
     val packageManager = context.packageManager
     val archiveInfo = packageManager.archiveInfoOrNull(apk.path)
-        ?: throw InvalidUpdateApkException("Cannot parse APK archive")
+        ?: throw UpdateVerificationException("Cannot parse APK archive")
     if (archiveInfo.packageName != context.packageName) {
-        throw InvalidUpdateApkException(
+        throw UpdateVerificationException(
             "APK package mismatch: expected=${context.packageName}, actual=${archiveInfo.packageName}",
         )
     }
     val installedVersionCode = packageManager.installedInfo(context.packageName).longVersionCode
     if (archiveInfo.longVersionCode < installedVersionCode) {
-        throw InvalidUpdateApkException(
+        throw UpdateVerificationException(
             "APK versionCode downgrade: installed=$installedVersionCode, archive=${archiveInfo.longVersionCode}",
         )
     }

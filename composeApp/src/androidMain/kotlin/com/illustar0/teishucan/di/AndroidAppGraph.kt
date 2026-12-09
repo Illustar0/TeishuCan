@@ -3,13 +3,17 @@ package com.illustar0.teishucan.di
 import android.content.Context
 import android.os.Build
 import com.illustar0.teishucan.data.SystemCalendarGateway
+import com.illustar0.teishucan.data.createGithubPackageUpdateEngine
+import com.illustar0.teishucan.platform.AndroidApkInstaller
 import com.illustar0.teishucan.platform.AndroidAppShortcuts
 import com.illustar0.teishucan.platform.AndroidDiagnosticsBackend
 import com.illustar0.teishucan.platform.AndroidSystemCalendarGateway
 import com.illustar0.teishucan.platform.AndroidSystemPasswordManager
 import com.illustar0.teishucan.platform.DiagnosticsBackend
+import com.illustar0.teishucan.platform.PlatformEnvironment
 import com.illustar0.teishucan.platform.PlatformFeature
 import com.illustar0.teishucan.platform.SystemPasswordManager
+import com.illustar0.teishucan.platform.UpdateEngine
 import com.illustar0.teishucan.reminder.AndroidClassReminderEngine
 import com.illustar0.teishucan.reminder.ClassReminderEngine
 import com.illustar0.teishucan.widget.ClassWidgets
@@ -20,6 +24,7 @@ import dev.zacsweers.metro.SingleIn
 import dev.zacsweers.metro.createGraphFactory
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.android.Android
+import kotlinx.coroutines.CoroutineDispatcher
 
 private const val HttpConnectTimeoutMs = 15_000
 private const val HttpSocketTimeoutMs = 30_000
@@ -43,6 +48,22 @@ interface AndroidAppGraph : SharedAppGraph {
             socketTimeout = HttpSocketTimeoutMs
         }
     }
+
+    @Provides
+    @SingleIn(AppScope::class)
+    fun provideUpdateEngine(
+        environment: PlatformEnvironment,
+        httpClient: HttpClient,
+        installer: AndroidApkInstaller,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher,
+    ): PlatformFeature<UpdateEngine> = PlatformFeature.Available(
+        createGithubPackageUpdateEngine(
+            environment = environment,
+            httpClient = httpClient,
+            installer = installer,
+            ioDispatcher = ioDispatcher,
+        ),
+    )
 
     @Provides
     fun provideClassReminderEngine(implementation: AndroidClassReminderEngine): PlatformFeature<ClassReminderEngine> =

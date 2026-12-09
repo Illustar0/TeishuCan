@@ -1,5 +1,7 @@
 package com.illustar0.teishucan.di
 
+import com.illustar0.teishucan.data.GithubReleasePageEngine
+import com.illustar0.teishucan.data.GithubReleaseSource
 import com.illustar0.teishucan.data.InMemorySessionStore
 import com.illustar0.teishucan.data.MacKeychainSessionStore
 import com.illustar0.teishucan.data.SessionStore
@@ -7,7 +9,7 @@ import com.illustar0.teishucan.data.SystemCalendarGateway
 import com.illustar0.teishucan.platform.DiagnosticsBackend
 import com.illustar0.teishucan.platform.PlatformFeature
 import com.illustar0.teishucan.platform.SystemPasswordManager
-import com.illustar0.teishucan.platform.UpdateDelivery
+import com.illustar0.teishucan.platform.UpdateEngine
 import com.illustar0.teishucan.reminder.ClassReminderEngine
 import com.illustar0.teishucan.reminder.LocalNotificationReminderEngine
 import com.illustar0.teishucan.reminder.MacNotificationCenter
@@ -62,9 +64,11 @@ interface JvmAppGraph : SharedAppGraph {
     fun provideSessionStore(@IoDispatcher ioDispatcher: CoroutineDispatcher): SessionStore =
         if (Platform.Current == Platform.MacOS) MacKeychainSessionStore(ioDispatcher) else InMemorySessionStore()
 
-    /** 桌面端暂不在应用内安装更新，发现新版本时引导用户去 Release 页面。 */
+    /** 桌面端暂不在应用内安装更新，发现新版本时引导用户前往 Release 页面。 */
     @Provides
-    fun provideUpdateDelivery(): UpdateDelivery = UpdateDelivery.ReleasePage
+    @SingleIn(AppScope::class)
+    fun provideUpdateEngine(httpClient: HttpClient): PlatformFeature<UpdateEngine> =
+        PlatformFeature.Available(GithubReleasePageEngine(GithubReleaseSource(httpClient)))
 
     /** macOS 用系统通知提醒上课，只在打包好的 .app 里可用；`./gradlew run` 起的进程没有 bundle id，系统不给它发通知。 */
     @Provides

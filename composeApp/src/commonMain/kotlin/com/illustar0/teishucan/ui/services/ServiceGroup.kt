@@ -21,6 +21,7 @@ import com.illustar0.teishucan.resources.ic_lucide_inbox
 import com.illustar0.teishucan.resources.ic_lucide_landmark
 import com.illustar0.teishucan.resources.ic_lucide_library_big
 import com.illustar0.teishucan.resources.ic_lucide_triangle_alert
+import com.illustar0.teishucan.resources.ic_lucide_volleyball
 import com.illustar0.teishucan.resources.service_academic_warnings
 import com.illustar0.teishucan.resources.service_academic_warnings_summary
 import com.illustar0.teishucan.resources.service_available_classrooms
@@ -51,6 +52,8 @@ import com.illustar0.teishucan.resources.service_program_completion
 import com.illustar0.teishucan.resources.service_program_completion_summary
 import com.illustar0.teishucan.resources.service_school_calendar
 import com.illustar0.teishucan.resources.service_school_calendar_summary
+import com.illustar0.teishucan.resources.service_sports_venue_reservation
+import com.illustar0.teishucan.resources.service_sports_venue_reservation_summary
 import com.illustar0.teishucan.resources.service_student_status
 import com.illustar0.teishucan.resources.service_student_status_summary
 import com.illustar0.teishucan.resources.service_timetable
@@ -157,6 +160,12 @@ internal enum class ServiceEntry(
         summaryRes = Res.string.service_mail_summary,
         group = ServiceGroup.CampusLife,
         target = ServiceTarget.Web(CampusService.Mail),
+    ),
+    SportsVenueReservation(
+        titleRes = Res.string.service_sports_venue_reservation,
+        summaryRes = Res.string.service_sports_venue_reservation_summary,
+        group = ServiceGroup.CampusLife,
+        target = ServiceTarget.Web(CampusService.SportsVenueReservation),
     ),
     StudentStatus(
         titleRes = Res.string.service_student_status,
@@ -282,6 +291,7 @@ private val ServiceEntry.icon: Painter
         ServiceEntry.PresidentMailbox -> painterResource(Res.drawable.ic_lucide_inbox)
         ServiceEntry.CampusCard -> painterResource(Res.drawable.ic_lucide_id_card)
         ServiceEntry.Mail -> rememberSymbolPainter(MiuixIcons.Symbol.Email)
+        ServiceEntry.SportsVenueReservation -> painterResource(Res.drawable.ic_lucide_volleyball)
         ServiceEntry.StudentStatus -> rememberSymbolPainter(MiuixIcons.Symbol.ContactsBook)
         ServiceEntry.ProgramCompletion -> painterResource(Res.drawable.ic_lucide_clipboard_check)
         ServiceEntry.AcademicWarnings -> painterResource(Res.drawable.ic_lucide_triangle_alert)

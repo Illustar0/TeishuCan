@@ -25,6 +25,8 @@
     <string name="service_online_service_hall_summary">办理校内各类线上业务</string>
     <string name="service_leave">请假</string>
     <string name="service_leave_summary">提交和查看请假申请</string>
+    <string name="service_sports_venue_reservation">体育场馆预约</string>
+    <string name="service_sports_venue_reservation_summary">预约校内运动场馆</string>
     <string name="services_academic">教务</string>
     <string name="services_eas_records">学籍与培养</string>
     <string name="services_eas_exams_and_grades">考试与成绩</string>

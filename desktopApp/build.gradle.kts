@@ -44,6 +44,8 @@ nucleus.application {
         targetFormats(TargetFormat.Dmg)
         packageName = "TeishuCan"
         packageVersion = projectVersion.versionCore
+        // 清理依赖 JAR 中非当前系统与架构的原生库（如其他平台的 libzzu、JNA），避免被打入原生镜像堆。
+        cleanupNativeLibs = true
         protocol("TeishuCan", "teishucan")
 
         macOS {

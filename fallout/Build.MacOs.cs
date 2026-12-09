@@ -8,27 +8,27 @@ partial class Build
     Tool Hdiutil => ToolResolver.GetEnvironmentOrPathTool("hdiutil");
 
     Target BuildMacOs => target => target
-        .Description("Builds the release macOS app bundle with ProGuard and embedded widgets.")
+        .Description("Builds the GraalVM native macOS app bundle with embedded widgets.")
         .OnlyWhenStatic(() => OperatingSystem.IsMacOS())
         .Executes(() =>
         {
             RunGradle(
-                ":desktopApp:createReleaseDistributable",
+                ":desktopApp:createGraalvmNativeDistributable",
                 WithEnvironment(("TEISHUCAN_OFFICIAL_BUILD", IsOfficialBuild ? "true" : "false")));
         });
 
     Target PackageMacOs => target => target
-        .Description("Packages the macOS DMG and verifies the bundled app signature.")
+        .Description("Packages the GraalVM native macOS DMG and verifies the bundled app signature.")
         .Executes(() =>
         {
             Assert.True(OperatingSystem.IsMacOS(), "PackageMacOs requires macOS.");
             var version = GetVersion();
 
             RunGradle(
-                ":desktopApp:packageDmg",
+                ":desktopApp:packageGraalvmDmg",
                 WithEnvironment(("TEISHUCAN_OFFICIAL_BUILD", IsOfficialBuild ? "true" : "false")));
 
-            var dmgDirectory = RootDirectory / "desktopApp/build/compose/binaries/main/dmg";
+            var dmgDirectory = RootDirectory / "desktopApp/build/compose/binaries/main/graalvm-dmg";
             var dmgs = dmgDirectory.GlobFiles("*.dmg");
             Assert.HasSingleItem(dmgs, $"Expected 1 DMG in '{dmgDirectory}' but found {dmgs.Count}.");
 

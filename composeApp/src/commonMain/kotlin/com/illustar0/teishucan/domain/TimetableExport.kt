@@ -24,6 +24,7 @@ data class TimetableExportSettings(
     val customCalendarColor: SeedColor = SeedColor.Blue,
     val reminder: TimetableExportReminder = TimetableExportReminder.Minutes15,
     val onlyPinned: Boolean = true,
+    val syncedTermFingerprints: Map<String, String> = emptyMap(),
 ) {
     fun resolvedCustomCalendarName(defaultName: String): String =
         customCalendarName.trim().ifEmpty { defaultName }
@@ -62,3 +63,60 @@ data class CalendarSyncRequest(
     val reminderMinutes: Int?,
     val formatting: CalendarEventFormatting,
 )
+
+private const val FnvOffsetBasis64 = -3750763034362895579L // 0xcbf29ce484222325
+private const val FnvPrime64 = 1099511628211L
+private const val HexWidth64 = 16
+private const val HexRadix = 16
+
+/**
+ * 为一次系统日历同步计算稳定的内容指纹，用于识别课表变更、冲突置顶调整或提醒设置变动。
+ */
+fun calendarSyncFingerprint(
+    termId: String,
+    lessons: List<TimetableEntry>,
+    reminderMinutes: Int?,
+): String {
+    var hash = FnvOffsetBasis64
+    fun mix(text: String) {
+        for (ch in text) {
+            hash = hash xor ch.code.toLong()
+            hash *= FnvPrime64
+        }
+        hash = hash xor '\u001F'.code.toLong()
+        hash *= FnvPrime64
+    }
+    mix(termId)
+    mix(reminderMinutes?.toString().orEmpty())
+    for (lesson in lessons) {
+        mix(lesson.classId.toString())
+        mix(lesson.date.toString())
+        mix(lesson.startTime.toString())
+        mix(lesson.endTime.toString())
+        mix(lesson.startPeriod.toString())
+        mix(lesson.periodSpan.toString())
+        mix(lesson.title)
+        mix(lesson.teacher.trim())
+        mix(lesson.location?.trim().orEmpty())
+    }
+    return hash.toULong().toString(HexRadix).padStart(HexWidth64, '0')
+}
+
+/**
+ * 判断已同步到系统日历的学期日程是否已落后于当前课表或导出设置。
+ *
+ * 兼容旧版本升级：尚未记录过指纹时，仅在日程节数与当前待导出节数不一致时提示更新。
+ */
+fun isCalendarSyncOutdated(
+    syncedStatus: SyncedCalendarStatus?,
+    recordedFingerprint: String?,
+    currentFingerprint: String?,
+    currentLessonCount: Int,
+): Boolean {
+    if (syncedStatus == null || currentFingerprint == null) return false
+    return if (recordedFingerprint != null) {
+        recordedFingerprint != currentFingerprint
+    } else {
+        syncedStatus.eventCount != currentLessonCount
+    }
+}

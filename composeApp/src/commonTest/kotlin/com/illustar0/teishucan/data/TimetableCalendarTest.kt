@@ -3,10 +3,14 @@ package com.illustar0.teishucan.data
 import com.illustar0.teishucan.domain.CalendarEventFormatting
 import com.illustar0.teishucan.domain.ScheduleDayPart
 import com.illustar0.teishucan.domain.ScheduleUnit
+import com.illustar0.teishucan.domain.SyncedCalendarStatus
 import com.illustar0.teishucan.domain.TimetableEntry
+import com.illustar0.teishucan.domain.calendarSyncFingerprint
+import com.illustar0.teishucan.domain.isCalendarSyncOutdated
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
@@ -91,5 +95,31 @@ class TimetableCalendarTest {
 
         assertNull(spec.location)
         assertEquals("第 5–6 节", spec.description)
+    }
+
+    @Test
+    fun calendarSyncFingerprint_changesWhenLessonOrReminderChanges() {
+        val base = calendarSyncFingerprint("194", listOf(sampleEntry), reminderMinutes = 15)
+        val same = calendarSyncFingerprint("194", listOf(sampleEntry), reminderMinutes = 15)
+        val movedRoom = calendarSyncFingerprint(
+            "194",
+            listOf(sampleEntry.copy(location = "南核心_205")),
+            reminderMinutes = 15,
+        )
+        val changedReminder = calendarSyncFingerprint("194", listOf(sampleEntry), reminderMinutes = 30)
+
+        assertEquals(base, same)
+        assertNotEquals(base, movedRoom)
+        assertNotEquals(base, changedReminder)
+    }
+
+    @Test
+    fun isCalendarSyncOutdated_tracksRecordedFingerprintAndFallsBackToCountForLegacySyncs() {
+        val synced = SyncedCalendarStatus(calendarId = "1", calendarName = "课表", eventCount = 2)
+        assertFalse(isCalendarSyncOutdated(null, "a", "b", currentLessonCount = 2))
+        assertFalse(isCalendarSyncOutdated(synced, "abc", "abc", currentLessonCount = 2))
+        assertTrue(isCalendarSyncOutdated(synced, "abc", "def", currentLessonCount = 2))
+        assertFalse(isCalendarSyncOutdated(synced, recordedFingerprint = null, "def", currentLessonCount = 2))
+        assertTrue(isCalendarSyncOutdated(synced, recordedFingerprint = null, "def", currentLessonCount = 3))
     }
 }

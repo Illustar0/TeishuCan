@@ -29,8 +29,10 @@ import com.illustar0.teishucan.domain.SyncedCalendarStatus
 import com.illustar0.teishucan.domain.TimetableEntry
 import com.illustar0.teishucan.domain.TimetableExportSettings
 import com.illustar0.teishucan.domain.TimetableTerm
+import com.illustar0.teishucan.domain.calendarSyncFingerprint
 import com.illustar0.teishucan.domain.defaultTerm
 import com.illustar0.teishucan.domain.fromEnrollmentOf
+import com.illustar0.teishucan.domain.isCalendarSyncOutdated
 import com.illustar0.teishucan.domain.lessonsForExport
 import com.illustar0.teishucan.platform.DocumentExporter
 import com.illustar0.teishucan.platform.rememberPlatformToastPresenter
@@ -199,7 +201,22 @@ class TimetableViewModel(
     }.combine(timetable.conflictChoices) { state, choices ->
         state.copy(conflictChoices = choices)
     }.combine(exportUiState) { state, export ->
-        state.copy(export = export)
+        val readyTerm = state.term?.takeIf { state.status == TimetableStatus.Ready }
+        val currentLessons = readyTerm?.lessonsForExport(state.conflictChoices, export.settings.onlyPinned).orEmpty()
+        val currentFingerprint = readyTerm?.let { term ->
+            calendarSyncFingerprint(term.id, currentLessons, export.settings.reminder.minutes)
+        }
+        val recordedFingerprint = readyTerm?.let { export.settings.syncedTermFingerprints[it.id] }
+        state.copy(
+            export = export.copy(
+                isSyncOutdated = isCalendarSyncOutdated(
+                    syncedStatus = export.syncedStatus,
+                    recordedFingerprint = recordedFingerprint,
+                    currentFingerprint = currentFingerprint,
+                    currentLessonCount = currentLessons.size,
+                ),
+            ),
+        )
     }.stateIn(
         viewModelScope,
         // init 与 runSignedIn 在 ViewModel 存续期间一直收集 state，按订阅停止不会生效。

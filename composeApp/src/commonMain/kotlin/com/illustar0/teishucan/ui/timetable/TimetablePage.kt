@@ -87,6 +87,8 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.plus
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.Badge
+import top.yukonga.miuix.kmp.basic.BadgedBox
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
@@ -221,11 +223,19 @@ fun TimetablePage(
                     actions = {
                         if (readyTerm != null) {
                             GlassIconButton(onClick = exportCallbacks.onOpenSheet) {
-                                Icon(
-                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Share),
-                                    contentDescription = stringResource(Res.string.timetable_export_title),
-                                    tint = MiuixTheme.colorScheme.onBackground,
-                                )
+                                BadgedBox(
+                                    badge = {
+                                        if (state.export.isSyncOutdated) {
+                                            Badge(containerColor = MiuixTheme.colorScheme.primary)
+                                        }
+                                    },
+                                ) {
+                                    Icon(
+                                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Share),
+                                        contentDescription = stringResource(Res.string.timetable_export_title),
+                                        tint = MiuixTheme.colorScheme.onBackground,
+                                    )
+                                }
                             }
                         }
                         if (term != null) {

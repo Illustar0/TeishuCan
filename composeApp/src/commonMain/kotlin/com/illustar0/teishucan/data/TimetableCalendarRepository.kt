@@ -4,6 +4,7 @@ import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.domain.CalendarSyncRequest
 import com.illustar0.teishucan.domain.DeviceCalendar
 import com.illustar0.teishucan.domain.SyncedCalendarStatus
+import com.illustar0.teishucan.domain.calendarSyncFingerprint
 import com.illustar0.teishucan.platform.PlatformFeature
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
@@ -45,8 +46,22 @@ class TimetableCalendarRepository(
         val gateway = requireGateway()
         try {
             val status = gateway.syncTerm(request)
-            if (request.targetCalendarId != null && request.targetCalendarId != status.calendarId) {
-                exportSettings.update { it.copy(targetCalendarId = null) }
+            val fingerprint = calendarSyncFingerprint(
+                termId = request.term.id,
+                lessons = request.lessons,
+                reminderMinutes = request.reminderMinutes,
+            )
+            exportSettings.update { settings ->
+                settings.copy(
+                    targetCalendarId = if (request.targetCalendarId != null &&
+                        request.targetCalendarId != status.calendarId
+                    ) {
+                        null
+                    } else {
+                        settings.targetCalendarId
+                    },
+                    syncedTermFingerprints = settings.syncedTermFingerprints + (request.term.id to fingerprint),
+                )
             }
             status
         } catch (cause: CancellationException) {
@@ -61,7 +76,11 @@ class TimetableCalendarRepository(
     suspend fun removeTermEvents(termId: String): Int = syncMutex.withLock {
         val gateway = requireGateway()
         try {
-            gateway.removeTermEvents(termId)
+            val deleted = gateway.removeTermEvents(termId)
+            exportSettings.update { settings ->
+                settings.copy(syncedTermFingerprints = settings.syncedTermFingerprints - termId)
+            }
+            deleted
         } catch (cause: CancellationException) {
             throw cause
         } catch (cause: Exception) {

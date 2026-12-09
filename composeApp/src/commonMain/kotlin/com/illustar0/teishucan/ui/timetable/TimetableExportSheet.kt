@@ -53,6 +53,8 @@ import com.illustar0.teishucan.resources.timetable_export_custom_calendar_summar
 import com.illustar0.teishucan.resources.timetable_export_ics_button
 import com.illustar0.teishucan.resources.timetable_export_local_account_summary
 import com.illustar0.teishucan.resources.timetable_export_only_pinned
+import com.illustar0.teishucan.resources.timetable_export_outdated_summary
+import com.illustar0.teishucan.resources.timetable_export_outdated_title
 import com.illustar0.teishucan.resources.timetable_export_permission_summary
 import com.illustar0.teishucan.resources.timetable_export_permission_title
 import com.illustar0.teishucan.resources.timetable_export_pick_device_calendar
@@ -111,6 +113,7 @@ data class TimetableExportUiState(
     val settings: TimetableExportSettings = TimetableExportSettings(),
     val deviceCalendars: List<DeviceCalendar> = emptyList(),
     val syncedStatus: SyncedCalendarStatus? = null,
+    val isSyncOutdated: Boolean = false,
     val hasCalendarPermission: Boolean = false,
     val isPermissionDenied: Boolean = false,
     val isBusy: Boolean = false,
@@ -299,6 +302,24 @@ private fun ExportMainContent(
                         title = stringResource(Res.string.timetable_export_permission_title),
                         summary = stringResource(Res.string.timetable_export_permission_summary),
                         onClick = callbacks.onFixCalendarPermission,
+                    )
+                }
+            }
+        }
+
+        AnimatedVisibility(visible = exportState.isSystemCalendarSupported && exportState.isSyncOutdated) {
+            GlassCard(modifier = Modifier.padding(bottom = CardSpacing)) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = stringResource(Res.string.timetable_export_outdated_title),
+                        style = MiuixTheme.textStyles.headline1,
+                        color = MiuixTheme.colorScheme.primary,
+                    )
+                    Text(
+                        text = stringResource(Res.string.timetable_export_outdated_summary),
+                        modifier = Modifier.padding(top = 4.dp),
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
                 }
             }

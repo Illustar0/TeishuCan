@@ -144,6 +144,8 @@
     <string name="timetable_export_only_pinned">Export only pinned classes for overlapping slots</string>
     <string name="timetable_export_scope_summary">%1$s · %2$d sessions</string>
     <string name="timetable_export_synced_summary">Synced to "%1$s" · %2$d sessions</string>
+    <string name="timetable_export_outdated_title">Calendar Events Outdated</string>
+    <string name="timetable_export_outdated_summary">Your timetable or export settings changed. Update calendar events to stay in sync.</string>
     <string name="timetable_export_permission_title">Calendar Access</string>
     <string name="timetable_export_permission_summary">Allow adding and updating class events in the system calendar</string>
     <string name="timetable_export_ics_button">Export .ics</string>

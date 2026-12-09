@@ -141,6 +141,8 @@
     <string name="timetable_export_only_pinned">冲突时段仅导出置顶课程</string>
     <string name="timetable_export_scope_summary">%1$s · %2$d 节课</string>
     <string name="timetable_export_synced_summary">已同步至「%1$s」· %2$d 节课</string>
+    <string name="timetable_export_outdated_title">日历日程需要更新</string>
+    <string name="timetable_export_outdated_summary">课表或导出设置已更新，建议重新同步到系统日历。</string>
     <string name="timetable_export_permission_title">日历读写权限</string>
     <string name="timetable_export_permission_summary">允许写入和更新系统日历中的课程日程</string>
     <string name="timetable_export_ics_button">导出 .ics</string>

@@ -25,7 +25,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -47,6 +51,8 @@ import com.illustar0.teishucan.domain.TimetableEntry
 import com.illustar0.teishucan.platform.PlatformCapabilities
 import com.illustar0.teishucan.resources.Res
 import com.illustar0.teishucan.resources.destination_home
+import com.illustar0.teishucan.resources.home_agenda_remaining_today
+import com.illustar0.teishucan.resources.home_agenda_tomorrow_total
 import com.illustar0.teishucan.resources.home_campus_card_balance
 import com.illustar0.teishucan.resources.home_electricity_empty
 import com.illustar0.teishucan.resources.home_kilowatt_hour_unit
@@ -60,6 +66,8 @@ import com.illustar0.teishucan.resources.home_next_class_none
 import com.illustar0.teishucan.resources.home_next_class_time
 import com.illustar0.teishucan.resources.home_next_class_tomorrow
 import com.illustar0.teishucan.resources.home_not_fetched
+import com.illustar0.teishucan.resources.home_open_campus_card_recharge
+import com.illustar0.teishucan.resources.home_open_electricity_settings
 import com.illustar0.teishucan.resources.home_profile_faculty
 import com.illustar0.teishucan.resources.home_profile_identity
 import com.illustar0.teishucan.resources.home_profile_name
@@ -155,6 +163,7 @@ data class HomeState(
 private data class HomeStat(
     val title: String,
     val value: AnnotatedString,
+    val actionLabel: String,
     val isPlaceholder: Boolean = false,
     val onClick: () -> Unit,
     val hasArrow: Boolean = true,
@@ -355,7 +364,19 @@ private fun NextClassCard(agenda: ClassAgenda) {
                     )
                     Spacer(modifier = Modifier.height(NextClassPlaceGap))
                     LeadDescription(entry.location.orEmpty())
-                    DayPeriodStrip(day = day, target = lesson, modifier = Modifier.padding(top = 10.dp))
+                    val isTomorrow = day == agenda.tomorrow
+                    val progressSummary = if (isTomorrow) {
+                        stringResource(Res.string.home_agenda_tomorrow_total, day.lessons.size)
+                    } else {
+                        stringResource(Res.string.home_agenda_remaining_today, day.unfinished.size)
+                    }
+                    DayPeriodStrip(
+                        day = day,
+                        target = lesson,
+                        modifier = Modifier
+                            .padding(top = 10.dp)
+                            .semantics { stateDescription = progressSummary },
+                    )
                 }
             }
         }
@@ -455,6 +476,7 @@ private fun homeStats(
         HomeStat(
             title = stringResource(Res.string.home_campus_card_balance),
             value = balance ?: notFetched,
+            actionLabel = stringResource(Res.string.home_open_campus_card_recharge),
             isPlaceholder = balance == null,
             onClick = actions.onOpenRecharge,
             hasArrow = false,
@@ -463,6 +485,7 @@ private fun homeStats(
         HomeStat(
             title = stringResource(Res.string.home_remaining_electricity),
             value = electricity ?: if (state.hasMeters) notFetched else addMeterPrompt,
+            actionLabel = stringResource(Res.string.home_open_electricity_settings),
             isPlaceholder = electricity == null,
             onClick = actions.onOpenElectricitySettings,
         ),
@@ -515,7 +538,10 @@ private fun StatCard(
     modifier: Modifier = Modifier,
 ) {
     Card(
-        modifier = modifier.semantics(mergeDescendants = true) {},
+        modifier = modifier.semantics(mergeDescendants = true) {
+            role = Role.Button
+            onClick(label = stat.actionLabel, action = null)
+        },
         insideMargin = PaddingValues(16.dp),
         pressFeedbackType = PressFeedbackType.Sink,
         showIndication = true,

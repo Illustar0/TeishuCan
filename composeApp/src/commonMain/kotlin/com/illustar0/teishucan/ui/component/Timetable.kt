@@ -26,6 +26,8 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle as ComposeTextStyle
@@ -44,8 +46,12 @@ import com.illustar0.teishucan.domain.TimetableWeek
 import com.illustar0.teishucan.domain.frontIn
 import com.illustar0.teishucan.domain.labelOf
 import com.illustar0.teishucan.resources.Res
+import com.illustar0.teishucan.resources.calendar_today
 import com.illustar0.teishucan.resources.timetable_entry_conflict_position
+import com.illustar0.teishucan.resources.timetable_entry_period_range
 import com.illustar0.teishucan.resources.timetable_entry_position
+import com.illustar0.teishucan.resources.timetable_entry_schedule
+import com.illustar0.teishucan.resources.timetable_period
 import com.illustar0.teishucan.ui.component.animation.CalmMotion
 import com.illustar0.teishucan.ui.component.animation.FrameTransition
 import com.illustar0.teishucan.ui.component.animation.rememberFrameTransition
@@ -124,10 +130,17 @@ private fun DayHeaderRow(
             val isToday = date == today
             val color = if (isToday) colors.highlightedDayColor else colors.dayColor
             val fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal
+            val todayLabel = if (isToday) stringResource(Res.string.calendar_today) else null
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(vertical = 8.dp),
+                    .padding(vertical = 8.dp)
+                    .semantics(mergeDescendants = true) {
+                        if (isToday) {
+                            selected = true
+                            todayLabel?.let { stateDescription = it }
+                        }
+                    },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
@@ -165,10 +178,23 @@ private fun PeriodLabelColumn(
         repeat(periodCount) { index ->
             val periodNumber = index + 1
             val unit = unitByIndex[periodNumber]
+            val periodLabel = unit?.label ?: periodNumber.toString()
+            val periodTitle = stringResource(Res.string.timetable_period, periodLabel)
+            val periodDescription = if (unit != null) {
+                stringResource(
+                    Res.string.timetable_entry_schedule,
+                    periodTitle,
+                    timeFormatter.format(unit.startTime),
+                    timeFormatter.format(unit.endTime),
+                )
+            } else {
+                periodTitle
+            }
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(periodHeight),
+                    .height(periodHeight)
+                    .semantics(mergeDescendants = true) { contentDescription = periodDescription },
                 contentAlignment = Alignment.Center,
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -225,6 +251,7 @@ private fun EntryGrid(
                     EntryCell(
                         card = card,
                         startPeriodLabel = units.labelOf(card.entry.startPeriod),
+                        endPeriodLabel = units.labelOf(card.entry.lastPeriod),
                         contentAlpha = { restack.contentAlphaOf(card) },
                         colors = colors,
                         onClick = { onEntriesClick(card.stack) },
@@ -287,11 +314,13 @@ private fun EntryGrid(
 private fun EntryCell(
     card: TimetableCardSpec,
     startPeriodLabel: String,
+    endPeriodLabel: String,
     contentAlpha: () -> Float,
     colors: TimetableColors,
     onClick: () -> Unit,
 ) {
     val entry = card.entry
+    val timeFormatter = rememberLocalizedFormatter(PeriodTimeSkeleton)
     // 底色随叠放深度变化，与卡片移动用同一条弹簧。
     val surfaceColor by animateColorAsState(
         targetValue = colors.stackSurfaceColor(card.depthFromFront),
@@ -300,12 +329,30 @@ private fun EntryCell(
     val semantics = if (card.showsContent) {
         val dayName = localizedDayName(entry.day, DayNameStyle.Full)
         val conflictCount = card.stack.entries.size
-        val position = if (conflictCount > 1) {
-            stringResource(Res.string.timetable_entry_conflict_position, dayName, startPeriodLabel, conflictCount)
-        } else {
-            stringResource(Res.string.timetable_entry_position, dayName, startPeriodLabel)
+        val slotPosition = when {
+            conflictCount > 1 -> stringResource(
+                Res.string.timetable_entry_conflict_position,
+                dayName,
+                startPeriodLabel,
+                conflictCount,
+            )
+
+            endPeriodLabel != startPeriodLabel -> stringResource(
+                Res.string.timetable_entry_period_range,
+                dayName,
+                startPeriodLabel,
+                endPeriodLabel,
+            )
+
+            else -> stringResource(Res.string.timetable_entry_position, dayName, startPeriodLabel)
         }
-        Modifier.semantics(mergeDescendants = true) { stateDescription = position }
+        val scheduleSummary = stringResource(
+            Res.string.timetable_entry_schedule,
+            slotPosition,
+            timeFormatter.format(entry.startTime),
+            timeFormatter.format(entry.endTime),
+        )
+        Modifier.semantics(mergeDescendants = true) { stateDescription = scheduleSummary }
     } else {
         Modifier.clearAndSetSemantics {}
     }

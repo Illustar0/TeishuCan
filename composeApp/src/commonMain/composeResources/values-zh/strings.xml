@@ -88,6 +88,10 @@
     <string name="home_next_class_time">下一节课 %1$s</string>
     <string name="home_next_class_tomorrow">明天</string>
     <string name="home_next_class_none">暂无。享受生活吧~</string>
+    <string name="home_open_campus_card_recharge">打开校园卡充值</string>
+    <string name="home_open_electricity_settings">查看宿舍电表</string>
+    <string name="home_agenda_remaining_today">今天还剩 %1$d 节课</string>
+    <string name="home_agenda_tomorrow_total">明天共 %1$d 节课</string>
 
     <string name="timetable_entry_position">%1$s第 %2$s 节</string>
     <string name="timetable_entry_conflict_position">%1$s第 %2$s 节，共 %3$d 门冲突课程</string>
@@ -174,6 +178,7 @@
     <string name="classrooms_status_free">空闲</string>
     <string name="classrooms_status_occupied">已占用</string>
     <string name="classrooms_free_periods_summary">空闲 %1$d/%2$d 节</string>
+    <string name="classrooms_open_detail">查看占用详情</string>
     <string name="classrooms_detail_location">位置</string>
     <string name="classrooms_detail_period_overview">节次占用概览</string>
     <string name="classrooms_detail_period_free">空闲</string>

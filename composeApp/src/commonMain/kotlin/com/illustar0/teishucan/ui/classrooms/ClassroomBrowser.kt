@@ -43,6 +43,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -78,6 +79,7 @@ import com.illustar0.teishucan.resources.classrooms_free_periods_summary
 import com.illustar0.teishucan.resources.classrooms_load_failed
 import com.illustar0.teishucan.resources.classrooms_loading
 import com.illustar0.teishucan.resources.classrooms_loading_percent
+import com.illustar0.teishucan.resources.classrooms_open_detail
 import com.illustar0.teishucan.resources.classrooms_result_available_count
 import com.illustar0.teishucan.resources.classrooms_result_total_count
 import com.illustar0.teishucan.resources.classrooms_status_all_day_free
@@ -426,7 +428,9 @@ internal fun LazyListScope.classroomBuildingGroups(
         ) {
             SmallTitle(
                 text = headerTitle,
-                modifier = Modifier.padding(top = topPadding),
+                modifier = Modifier
+                    .padding(top = topPadding)
+                    .semantics { heading() },
             )
         }
         val lastIndex = group.rooms.lastIndex
@@ -519,6 +523,7 @@ internal fun ClassroomRow(
         modifier = modifier
             .fillMaxWidth()
             .clickable(
+                onClickLabel = stringResource(Res.string.classrooms_open_detail),
                 role = Role.Button,
                 onClick = onClick,
             )

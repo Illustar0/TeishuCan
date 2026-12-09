@@ -91,6 +91,10 @@
     <string name="home_next_class_time">Next at %1$s</string>
     <string name="home_next_class_tomorrow">Tomorrow</string>
     <string name="home_next_class_none">No upcoming classes. Enjoy your day~</string>
+    <string name="home_open_campus_card_recharge">Open campus card recharge</string>
+    <string name="home_open_electricity_settings">View dorm electricity meters</string>
+    <string name="home_agenda_remaining_today">%1$d classes remaining today</string>
+    <string name="home_agenda_tomorrow_total">%1$d classes tomorrow</string>
 
     <string name="timetable_entry_position">%1$s, Period %2$s</string>
     <string name="timetable_entry_conflict_position">%1$s, Period %2$s · %3$d overlapping classes</string>
@@ -177,6 +181,7 @@
     <string name="classrooms_status_free">Free</string>
     <string name="classrooms_status_occupied">Occupied</string>
     <string name="classrooms_free_periods_summary">%1$d/%2$d free</string>
+    <string name="classrooms_open_detail">View room occupancy</string>
     <string name="classrooms_detail_location">Location</string>
     <string name="classrooms_detail_period_overview">Period Availability</string>
     <string name="classrooms_detail_period_free">Free</string>

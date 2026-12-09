@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.illustar0.teishucan.domain.CampusService
 import com.illustar0.teishucan.resources.Res
@@ -251,7 +253,9 @@ internal fun ServiceGroupSection(
     Column {
         SmallTitle(
             text = stringResource(group.titleRes),
-            modifier = Modifier.padding(top = 12.dp),
+            modifier = Modifier
+                .padding(top = 12.dp)
+                .semantics { heading() },
         )
         Card(modifier = Modifier.padding(horizontal = CardSpacing)) {
             group.entries.forEach { entry ->

@@ -16,6 +16,8 @@ import com.illustar0.teishucan.widget.MacWidgetSnapshotStorage
 import com.illustar0.teishucan.widget.WidgetKitClassWidgets
 import com.illustar0.teishucan.widget.WidgetSnapshotStorage
 import dev.nucleusframework.core.runtime.Platform
+import dev.nucleusframework.nativehttp.okhttp.NativeOkHttpClient.withNativeSsl
+import dev.nucleusframework.nativeproxy.NativeProxy
 import dev.nucleusframework.notification.NotificationCenter
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.DependencyGraph
@@ -36,11 +38,21 @@ interface JvmAppGraph : SharedAppGraph {
 
     @Provides
     @SingleIn(AppScope::class)
-    fun provideHttpClient(): HttpClient = HttpClient(OkHttp) {
-        followRedirects = true
-        install(HttpTimeout) {
-            connectTimeoutMillis = HttpConnectTimeoutMs
-            socketTimeoutMillis = HttpSocketTimeoutMs
+    fun provideHttpClient(): HttpClient {
+        // 接入系统代理并监听变更，OkHttp 默认沿用 JVM 全局 ProxySelector。
+        NativeProxy.install()
+        return HttpClient(OkHttp) {
+            engine {
+                config {
+                    // 合并系统根证书库，避免 GraalVM 镜像只认内置 cacerts。
+                    withNativeSsl()
+                }
+            }
+            followRedirects = true
+            install(HttpTimeout) {
+                connectTimeoutMillis = HttpConnectTimeoutMs
+                socketTimeoutMillis = HttpSocketTimeoutMs
+            }
         }
     }
 

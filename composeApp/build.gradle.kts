@@ -200,6 +200,8 @@ kotlin {
         jvmMain.dependencies {
             implementation(libs.ktor.client.okhttp)
             implementation(libs.nucleus.application)
+            implementation(libs.nucleus.native.http.okhttp)
+            implementation(libs.nucleus.native.proxy)
             implementation(libs.nucleus.notification.macos)
             implementation(libs.nucleus.share)
             implementation(libs.nucleus.widget.macos)

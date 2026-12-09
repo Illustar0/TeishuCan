@@ -1,6 +1,6 @@
 <div align="center">
-  <img src="androidApp/src/main/res/mipmap-xxxhdpi/ic_launcher.webp" width="96" alt="TeishuCan 图标" />
-  <h1>TeishuCan</h1>
+  <img src="androidApp/src/main/res/mipmap-xxxhdpi/ic_launcher.webp" width="96" alt="再见郑大图标" />
+  <h1>再见郑大（TeishuCan）</h1>
   <p>一款<s>由 <a href="https://github.com/Illustar0/ZZU.Py">ZZU.Py</a> 原班人马震撼打造的</s>开源、免费、面向郑州大学学生的 Android 校园客户端。</p>
 
 [![Android](https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&logoColor=white)](https://www.android.com/)
@@ -13,7 +13,7 @@
 
 ## 简介
 
-借助 [libzzu](https://github.com/Illustar0/libzzu)，TeishuCan 将分散在不同校园平台中的日常功能集中到同一个应用中，让你更方便地查看课程安排、校园卡余额和宿舍剩余电量，并快速访问教务、图书馆等校园服务。
+借助 [libzzu](https://github.com/Illustar0/libzzu)，再见郑大将分散在不同校园平台中的日常功能集中到同一个应用中，让你更方便地查看课程安排、校园卡余额和宿舍剩余电量，并快速访问教务、图书馆等校园服务。
 
 应用采用 Kotlin 和 Jetpack Compose 开发，使用 Miuix 构建界面，并支持多种个性化主题与交互效果。
 
@@ -29,7 +29,7 @@
 
 ### 安装
 
-TeishuCan 最低支持 **Android 10（API 29）**。
+再见郑大最低支持 **Android 10（API 29）**。
 
 正式版本发布后，可以在 [GitHub Releases](https://github.com/Illustar0/TeishuCan/releases) 中下载 APK；如果暂时没有正式版本，可从 [GitHub Actions](https://github.com/Illustar0/TeishuCan/actions) 中获取开发版本，或自行编译。
 
@@ -50,7 +50,7 @@ TeishuCan 最低支持 **Android 10（API 29）**。
 
 ## 隐私与说明
 
-- TeishuCan 是独立开发的**非官方**校园客户端，按原样提供且不做任何保证。
+- 再见郑大是独立开发的**非官方**校园客户端，按原样提供且不做任何保证。
 - 登录会话保存在由 Android Keystore 保护的本地加密文件中，并排除在系统备份之外。退出登录会清除相应的本地凭据。
 - 应用集成 Firebase Analytics 和 Crashlytics，用于使用统计与崩溃诊断；广告 ID 收集及广告相关权限已禁用。
 - 校园账户、教务数据、支付等事项请以学校官方平台为准。

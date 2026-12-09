@@ -170,11 +170,13 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ContactsCircle
 import top.yukonga.miuix.kmp.icon.symbol.Next
 import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -797,8 +799,9 @@ private fun CustomProxyDialog(
         }
     }
 
-    OverlayDialog(
+    GlassDialog(
         show = show,
+        backdrop = LocalOverlayBackdrop.current,
         title = stringResource(Res.string.settings_about_custom_proxy),
         onDismissRequest = onDismissRequest,
     ) {
@@ -821,13 +824,13 @@ private fun CustomProxyDialog(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(ActionButtonSpacing),
             ) {
-                TextButton(
-                    text = stringResource(Res.string.dialog_cancel),
+                GlassDialogButton(
                     onClick = onDismissRequest,
                     modifier = Modifier.weight(1f),
-                )
-                TextButton(
-                    text = stringResource(Res.string.settings_about_custom_proxy_save),
+                ) {
+                    Text(text = stringResource(Res.string.dialog_cancel), style = MiuixTheme.textStyles.button)
+                }
+                GlassDialogButton(
                     onClick = {
                         val trimmed = inputState.text.toString().trim()
                         if (trimmed.isEmpty() || isValidCustomProxyUrl(trimmed)) {
@@ -837,8 +840,13 @@ private fun CustomProxyDialog(
                         }
                     },
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                )
+                    role = GlassDialogButtonRole.Primary,
+                ) {
+                    Text(
+                        text = stringResource(Res.string.settings_about_custom_proxy_save),
+                        style = MiuixTheme.textStyles.button,
+                    )
+                }
             }
         }
     }

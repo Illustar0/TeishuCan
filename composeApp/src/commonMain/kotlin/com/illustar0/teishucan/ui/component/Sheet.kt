@@ -44,6 +44,7 @@ import com.illustar0.teishucan.resources.detail_copied
 import com.illustar0.teishucan.resources.dialog_cancel
 import com.illustar0.teishucan.resources.timetable_detail_copy
 import com.illustar0.teishucan.ui.theme.ActionButtonSpacing
+import com.illustar0.teishucan.ui.theme.LocalOverlayBackdrop
 import com.illustar0.teishucan.ui.theme.PageSlideSpec
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
@@ -57,12 +58,13 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Copy
 import top.yukonga.miuix.kmp.icon.symbol.Ok
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.LocalContentColor
@@ -199,8 +201,9 @@ fun DestructiveConfirmDialog(
     onConfirm: () -> Unit,
     onDismissRequest: () -> Unit,
 ) {
-    OverlayDialog(
+    GlassDialog(
         show = show,
+        backdrop = LocalOverlayBackdrop.current,
         title = title,
         summary = summary,
         onDismissRequest = onDismissRequest,
@@ -209,20 +212,22 @@ fun DestructiveConfirmDialog(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(ActionButtonSpacing),
         ) {
-            TextButton(
-                text = stringResource(Res.string.dialog_cancel),
+            GlassDialogButton(
                 onClick = onDismissRequest,
                 modifier = Modifier.weight(1f),
-            )
-            TextButton(
-                text = confirmText,
+            ) {
+                Text(text = stringResource(Res.string.dialog_cancel), style = MiuixTheme.textStyles.button)
+            }
+            GlassDialogButton(
                 onClick = {
                     onConfirm()
                     onDismissRequest()
                 },
                 modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.textButtonColors(textColor = MiuixTheme.colorScheme.error),
-            )
+                role = GlassDialogButtonRole.Destructive,
+            ) {
+                Text(text = confirmText, style = MiuixTheme.textStyles.button)
+            }
         }
     }
 }

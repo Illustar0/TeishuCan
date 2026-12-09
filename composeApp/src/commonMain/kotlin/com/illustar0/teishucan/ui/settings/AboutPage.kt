@@ -95,6 +95,7 @@ import com.illustar0.teishucan.ui.theme.ActionButtonSpacing
 import com.illustar0.teishucan.ui.theme.CardSpacing
 import com.illustar0.teishucan.ui.theme.InlineBadgeSpacing
 import com.illustar0.teishucan.ui.theme.LocalIsDarkTheme
+import com.illustar0.teishucan.ui.theme.LocalOverlayBackdrop
 import com.illustar0.teishucan.ui.theme.blurSource
 import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
 import dev.zacsweers.metrox.viewmodel.metroViewModel
@@ -102,7 +103,6 @@ import okio.Path
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Badge
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
@@ -112,7 +112,6 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
@@ -120,6 +119,9 @@ import top.yukonga.miuix.kmp.blur.BlurBlendMode
 import top.yukonga.miuix.kmp.blur.BlurDefaults
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -127,7 +129,6 @@ import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.nav.transition.NavRole
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
@@ -508,8 +509,9 @@ private fun UpdateReleaseDialog(
     val readyFile = (shownOffer.download as? UpdateDownload.Ready)?.file
     val isDownloading = inProgress != null
 
-    OverlayDialog(
+    GlassDialog(
         show = offer != null,
+        backdrop = LocalOverlayBackdrop.current,
         title = stringResource(Res.string.about_update_dialog_title, shownRelease.displayTag),
         onDismissRequest = onDismissRequest,
         onDismissFinished = dialog.release,
@@ -573,20 +575,19 @@ private fun UpdateReleaseDialog(
                 horizontalArrangement = Arrangement.spacedBy(ActionButtonSpacing),
             ) {
                 if (hasReleaseUrl && !isDownloading) {
-                    TextButton(
-                        text = stringResource(Res.string.about_update_open_release),
+                    GlassDialogButton(
                         onClick = { uriHandler.tryOpenUri(shownRelease.releaseUrl) },
                         modifier = Modifier.weight(1f),
-                        colors = if (canDownloadInApp) {
-                            ButtonDefaults.textButtonColors()
-                        } else {
-                            ButtonDefaults.textButtonColorsPrimary()
-                        },
-                    )
+                        role = if (canDownloadInApp) GlassDialogButtonRole.Normal else GlassDialogButtonRole.Primary,
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.about_update_open_release),
+                            style = MiuixTheme.textStyles.button,
+                        )
+                    }
                 }
                 if (canDownloadInApp) {
-                    TextButton(
-                        text = primaryLabel,
+                    GlassDialogButton(
                         onClick = {
                             if (readyFile != null) {
                                 onInstallApk(readyFile)
@@ -596,15 +597,21 @@ private fun UpdateReleaseDialog(
                         },
                         modifier = Modifier.weight(1f),
                         enabled = !isDownloading,
-                        colors = ButtonDefaults.textButtonColorsPrimary(),
-                    )
+                        role = GlassDialogButtonRole.Primary,
+                    ) {
+                        Text(text = primaryLabel, style = MiuixTheme.textStyles.button)
+                    }
                 } else if (!hasReleaseUrl) {
-                    TextButton(
-                        text = stringResource(Res.string.settings_about_open_source_licenses_close),
+                    GlassDialogButton(
                         onClick = onDismissRequest,
                         modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.textButtonColorsPrimary(),
-                    )
+                        role = GlassDialogButtonRole.Primary,
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.settings_about_open_source_licenses_close),
+                            style = MiuixTheme.textStyles.button,
+                        )
+                    }
                 }
             }
         }

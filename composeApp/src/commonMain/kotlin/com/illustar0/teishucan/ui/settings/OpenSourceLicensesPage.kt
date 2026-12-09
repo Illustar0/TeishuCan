@@ -43,6 +43,7 @@ import com.illustar0.teishucan.ui.component.PageTopAppBar
 import com.illustar0.teishucan.ui.component.rememberShownContent
 import com.illustar0.teishucan.ui.theme.ActionButtonSpacing
 import com.illustar0.teishucan.ui.theme.CardSpacing
+import com.illustar0.teishucan.ui.theme.LocalOverlayBackdrop
 import com.illustar0.teishucan.ui.theme.blurSource
 import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
 import com.mikepenz.aboutlibraries.Libs
@@ -59,18 +60,18 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.LocalDismissState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -234,8 +235,9 @@ private fun LicenseDialog(
 ) {
     val uriHandler = LocalUriHandler.current
 
-    OverlayDialog(
+    GlassDialog(
         show = show,
+        backdrop = LocalOverlayBackdrop.current,
         title = library.name,
         summary = stringResource(
             Res.string.settings_about_open_source_licenses_license,
@@ -291,18 +293,26 @@ private fun LicenseDialog(
                 horizontalArrangement = Arrangement.spacedBy(ActionButtonSpacing),
             ) {
                 library.website?.takeIf { it.isNotBlank() }?.let { website ->
-                    TextButton(
-                        text = stringResource(Res.string.settings_about_open_source_licenses_website),
+                    GlassDialogButton(
                         onClick = { uriHandler.openUri(website) },
                         modifier = Modifier.weight(1f),
-                    )
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.settings_about_open_source_licenses_website),
+                            style = MiuixTheme.textStyles.button,
+                        )
+                    }
                 }
-                TextButton(
-                    text = stringResource(Res.string.settings_about_open_source_licenses_close),
+                GlassDialogButton(
                     onClick = { dismiss?.invoke() },
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                )
+                    role = GlassDialogButtonRole.Primary,
+                ) {
+                    Text(
+                        text = stringResource(Res.string.settings_about_open_source_licenses_close),
+                        style = MiuixTheme.textStyles.button,
+                    )
+                }
             }
         }
     }

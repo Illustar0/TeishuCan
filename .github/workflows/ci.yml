@@ -119,7 +119,14 @@ jobs:
 
       - uses: ./.github/actions/setup-build
 
-      # 非 main 分支验证桌面端 ProGuard 混淆、macOS 小组件扩展与 .app 组装，省去打包 DMG 的耗时。
+      # Nucleus 自动下载的 GraalVM 工具链缓存在 ~/.gradle/nucleus/graalvm，不在 Gradle 构建缓存里。
+      - uses: actions/cache/restore@v6
+        id: graalvm-cache
+        with:
+          path: ~/.gradle/nucleus/graalvm
+          key: graalvm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml', 'desktopApp/build.gradle.kts') }}
+
+      # 非 main 分支验证 GraalVM Native Image 编译、macOS 小组件扩展与 .app 组装，省去打包 DMG 的耗时。
       - name: Build macOS app
         if: github.event_name != 'push' || github.ref != 'refs/heads/main'
         run: dotnet fallout BuildMacOs
@@ -132,6 +139,12 @@ jobs:
           # 和 APK 一样，main 上分发的构建都标记为官方构建。
           TEISHUCAN_OFFICIAL_BUILD: true
         run: dotnet fallout PackageMacOs
+
+      - uses: actions/cache/save@v6
+        if: steps.graalvm-cache.outputs.cache-hit != 'true'
+        with:
+          path: ~/.gradle/nucleus/graalvm
+          key: ${{ steps.graalvm-cache.outputs.cache-primary-key }}
 
       - uses: actions/upload-artifact@v7
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'

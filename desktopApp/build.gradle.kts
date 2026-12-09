@@ -33,6 +33,13 @@ nucleus.application {
         configurationFiles.from(project.file("proguard-rules.pro"))
     }
 
+    graalvm {
+        isEnabled = true
+        imageName = "TeishuCan"
+        // Native Image 默认只打包构建机当前 Locale；中文自然排序、日期格式与应用内语言切换依赖中英文数据。
+        buildArgs.add("-H:IncludeLocales=en,zh")
+    }
+
     nativeDistributions {
         targetFormats(TargetFormat.Dmg)
         packageName = "TeishuCan"
@@ -68,6 +75,7 @@ if (System.getProperty("os.name").startsWith("Mac")) {
     // Nucleus 只收现成的 .appex 文件，不知道它由哪个任务产出。
     tasks.withType<AbstractJPackageTask>().configureEach { dependsOn(buildMacWidgets) }
     tasks.withType<AbstractElectronBuilderPackageTask>().configureEach { dependsOn(buildMacWidgets) }
+    tasks.matching { it.name == "embedGraalvmAppExtensions" }.configureEach { dependsOn(buildMacWidgets) }
 
     nucleus.application.nativeDistributions.macOS {
         appExtensions {

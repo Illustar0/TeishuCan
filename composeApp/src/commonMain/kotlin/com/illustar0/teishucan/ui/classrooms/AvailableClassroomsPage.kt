@@ -60,8 +60,6 @@ import com.illustar0.teishucan.ui.component.SearchPager
 import com.illustar0.teishucan.ui.component.SearchStatus
 import com.illustar0.teishucan.ui.component.rememberSearchStatus
 import com.illustar0.teishucan.ui.theme.CardSpacing
-import com.illustar0.teishucan.ui.theme.LocalIsBlurEnabled
-import com.illustar0.teishucan.ui.theme.LocalIsLiquidGlassEnabled
 import com.illustar0.teishucan.ui.theme.TeishuCanTheme
 import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
 import kotlinx.datetime.LocalDate
@@ -104,10 +102,7 @@ fun AvailableClassroomsPage(
     onBack: () -> Unit,
 ) {
     val scrollBehavior = MiuixScrollBehavior()
-    val isBarBlurEnabled = LocalIsBlurEnabled.current
-    val isLiquidGlass = LocalIsLiquidGlassEnabled.current
-    // 液态玻璃的悬浮胶囊也采样列表图层，但顶栏只看模糊开关。
-    val backdrop = rememberBlurBackdrop(isBarBlurEnabled || isLiquidGlass)
+    val backdrop = rememberBlurBackdrop()
     val density = LocalDensity.current
     val focusManager = LocalFocusManager.current
     val searchPlaceholder = stringResource(Res.string.classrooms_search_placeholder)
@@ -136,7 +131,7 @@ fun AvailableClassroomsPage(
         topBar = {
             PageTopAppBar(
                 title = stringResource(Res.string.service_available_classrooms),
-                backdrop = backdrop.takeIf { isBarBlurEnabled },
+                backdrop = backdrop,
                 scrollBehavior = scrollBehavior,
                 navigationIcon = {
                     GlassIconButton(onClick = onBack) {

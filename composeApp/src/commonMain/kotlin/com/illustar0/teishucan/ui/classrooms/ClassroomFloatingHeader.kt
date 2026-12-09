@@ -64,9 +64,7 @@ import com.illustar0.teishucan.resources.classrooms_time_daypart_range
 import com.illustar0.teishucan.resources.classrooms_time_daypart_single
 import com.illustar0.teishucan.resources.classrooms_time_full_day
 import com.illustar0.teishucan.ui.component.DayNameStyle
-import com.illustar0.teishucan.ui.component.liquid.floatingPanel
 import com.illustar0.teishucan.ui.component.localizedDayName
-import com.illustar0.teishucan.ui.theme.LocalIsLiquidGlassEnabled
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.number
@@ -76,10 +74,13 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassFloatingToolbar
+import top.yukonga.miuix.kmp.glass.GlassFloatingToolbarDefaults
+import top.yukonga.miuix.kmp.glass.glassPanel
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
 import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
 import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -330,22 +331,33 @@ private fun FloatingRemovableFilterChip(
     val hapticFeedback = LocalHapticFeedback.current
     val currentOnRemove by rememberUpdatedState(onRemove)
     val removeLabel = stringResource(Res.string.classrooms_filter_remove)
-    val isLiquidGlass = LocalIsLiquidGlassEnabled.current
-    val tintAlpha = if (backdrop != null) FloatingChipTintAlpha else 1f
+    val pillShape = remember { GlassShape(GlassFloatingToolbarDefaults.CornerRadius) }
+    val containerColor = MiuixTheme.colorScheme.tertiaryContainer
     val contentColor = MiuixTheme.colorScheme.onTertiaryContainer
 
     Row(
         modifier = Modifier
-            .floatingPanel(
+            .glassPanel(
                 backdrop = backdrop,
-                isLiquidGlass = isLiquidGlass,
-                shape = CircleShape,
+                shape = pillShape,
+                material = GlassFloatingToolbarDefaults.material(),
+                stroke = GlassFloatingToolbarDefaults.stroke(),
+                shading = false,
+                fallback = Modifier
+                    .clip(pillShape)
+                    .background(containerColor),
             )
-            .background(
-                color = MiuixTheme.colorScheme.tertiaryContainer.copy(alpha = tintAlpha),
-                shape = CircleShape,
+            .then(
+                if (backdrop != null) {
+                    Modifier.background(
+                        color = containerColor.copy(alpha = FloatingChipTintAlpha),
+                        shape = pillShape,
+                    )
+                } else {
+                    Modifier
+                },
             )
-            .clip(CircleShape)
+            .clip(pillShape)
             .clickable(
                 onClickLabel = removeLabel,
                 role = Role.Button,

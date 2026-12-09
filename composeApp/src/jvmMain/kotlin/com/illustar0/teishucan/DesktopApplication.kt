@@ -118,12 +118,14 @@ private fun MainWindow(
             positionProvider = WindowPositionProvider.AlignedToScreenAvailableBounds(Alignment.Center),
         ),
     )
+    val appLanguage by selectedAppLanguage.collectAsStateWithLifecycle()
+    val windowTitle = key(appLanguage) { stringResource(Res.string.app_name) }
     // 应用主题就绪前，窗口底色先跟随系统外观。
     NucleusDecoratedWindowTheme(isDark = isSystemInDarkTheme()) {
         DecoratedWindow(
             onCloseRequest = onCloseRequest,
             state = windowState,
-            title = stringResource(Res.string.app_name),
+            title = windowTitle,
             minSize = MinWindowSize,
         ) {
             val windowInfo = LocalWindowInfo.current

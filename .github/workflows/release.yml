@@ -112,4 +112,5 @@ jobs:
             dist/*.zip
             dist/*.blockmap
             dist/latest-mac.yml
+            dist/*.ipa
           fail_on_unmatched_files: true

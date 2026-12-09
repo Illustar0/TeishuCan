@@ -11,6 +11,10 @@ on:
         description: Release tag (such as v1.1.0) to stamp onto packaged artifacts; empty builds a development version
         type: string
         default: ""
+      test:
+        description: Run platform test suites (such as iOS simulator tests) before building
+        type: boolean
+        default: false
     outputs:
       artifact-pattern:
         description: Glob pattern that matches the names of uploaded versioned artifacts across platforms
@@ -182,5 +186,72 @@ jobs:
         with:
           name: latest-mac.yml
           path: dist/latest-mac.yml
+          archive: false
+          if-no-files-found: error
+
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # versionCode 与 versionName 根据完整的提交历史和 tag 计算。
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-build
+
+      # Kotlin/Native 编译器、依赖与编译缓存放在 ~/.konan，不在 Gradle 缓存里。
+      - uses: actions/cache/restore@v6
+        id: konan-cache
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+
+      # SwiftPM 把克隆的仓库和下载的二进制包（Firebase 等）放在全局缓存里，Kotlin 的 SwiftPM 导入与 xcodebuild 共用。
+      - uses: actions/cache/restore@v6
+        id: swiftpm-cache
+        with:
+          path: |
+            ~/Library/Caches/org.swift.swiftpm/repositories
+            ~/Library/Caches/org.swift.swiftpm/artifacts
+          key: swiftpm-${{ runner.os }}-${{ hashFiles('.swiftpm-locks/**/Package.resolved', 'iosApp/**/Package.resolved') }}
+
+      - name: Test iOS app and widgets
+        if: ${{ inputs.test }}
+        run: dotnet fallout TestIos
+
+      # 非 main 分支只做免签名 Release 构建，验证 Kotlin 框架、Firebase 与 Swift 宿主的完整链接。
+      - name: Build iosApp
+        if: ${{ !inputs.sign }}
+        run: dotnet fallout BuildIos
+
+      # 构建后补做免证书签名并打成 IPA，只有对外分发的包才标记为官方构建。
+      - name: Package IPA
+        if: ${{ inputs.sign }}
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+          TEISHUCAN_OFFICIAL_BUILD: true
+        run: dotnet fallout PackageIos
+
+      - uses: actions/cache/save@v6
+        if: steps.konan-cache.outputs.cache-hit != 'true'
+        with:
+          path: ~/.konan
+          key: ${{ steps.konan-cache.outputs.cache-primary-key }}
+
+      - uses: actions/cache/save@v6
+        if: steps.swiftpm-cache.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/Library/Caches/org.swift.swiftpm/repositories
+            ~/Library/Caches/org.swift.swiftpm/artifacts
+          key: ${{ steps.swiftpm-cache.outputs.cache-primary-key }}
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ inputs.sign }}
+        with:
+          path: dist/*-unsigned.ipa
           archive: false
           if-no-files-found: error

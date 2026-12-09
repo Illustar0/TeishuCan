@@ -36,12 +36,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.illustar0.teishucan.domain.AccountState
+import com.illustar0.teishucan.domain.AppDeepLink
 import com.illustar0.teishucan.domain.AppPreferences
 import com.illustar0.teishucan.domain.NavigationBarStyle
 import com.illustar0.teishucan.domain.PredictiveBackAnimation
 import com.illustar0.teishucan.domain.StartDestination
 import com.illustar0.teishucan.domain.ThemeMode
 import com.illustar0.teishucan.domain.ThemeSettings
+import com.illustar0.teishucan.domain.toDeepLink
 import com.illustar0.teishucan.platform.PlatformCapabilities
 import com.illustar0.teishucan.resources.Res
 import com.illustar0.teishucan.resources.destination_home
@@ -183,12 +185,37 @@ internal enum class AppDestination(
     Settings(Res.string.destination_settings, MiuixIcons.Symbol.Settings.toImageVector(), requiresSignIn = false),
 }
 
-internal fun StartDestination.toAppDestination(isSignedOut: Boolean): AppDestination {
-    if (isSignedOut) return AppDestination.Home
+internal fun StartDestination.toAppDestination(isSignedOut: Boolean): AppDestination =
+    toDeepLink().toAppDestination(isSignedOut)
+
+internal fun AppDeepLink.toAppDestination(isSignedOut: Boolean): AppDestination {
+    if (isSignedOut && requiresSignIn) return AppDestination.Home
     return when (this) {
-        StartDestination.Home -> AppDestination.Home
-        StartDestination.Timetable -> AppDestination.Timetable
-        StartDestination.Services -> AppDestination.Services
+        AppDeepLink.Home -> AppDestination.Home
+        AppDeepLink.Timetable -> AppDestination.Timetable
+        AppDeepLink.Services,
+        AppDeepLink.AvailableClassrooms,
+        AppDeepLink.UndergradEas,
+        -> AppDestination.Services
+
+        AppDeepLink.Settings,
+        AppDeepLink.Electricity,
+        -> AppDestination.Settings
+    }
+}
+
+internal fun AppDeepLink.toSecondaryRoutes(isSignedOut: Boolean): List<Route> {
+    if (isSignedOut && requiresSignIn) return emptyList()
+    return when (this) {
+        // 空闲教室隶属于本科教务，深链直达时补全父级页面，返回时顺着层级退回本科教务。
+        AppDeepLink.AvailableClassrooms -> listOf(Route.UndergradEas, Route.AvailableClassrooms)
+        AppDeepLink.UndergradEas -> listOf(Route.UndergradEas)
+        AppDeepLink.Electricity -> listOf(Route.ElectricitySettings)
+        AppDeepLink.Home,
+        AppDeepLink.Timetable,
+        AppDeepLink.Services,
+        AppDeepLink.Settings,
+        -> emptyList()
     }
 }
 
@@ -204,25 +231,27 @@ fun TeishuCanApp(
     appPreferences: AppPreferences,
     onAppPreferencesUpdate: ((AppPreferences) -> AppPreferences) -> Unit,
     isSignedOut: Boolean,
-    requestedDestination: StartDestination?,
-    onRequestedDestinationOpen: () -> Unit,
+    requestedLink: AppDeepLink?,
+    onRequestedLinkOpen: () -> Unit,
 ) {
     val navController = rememberNavController<Route>(Route.Main)
     // 会话中途失效或恢复状态时已处于未登录态，需清退返回栈中依赖登录的页面。
     LaunchedEffect(navController, isSignedOut) {
         if (isSignedOut) navController.backStack.removeAll { it is Route && it.requiresSignIn }
     }
-    // 保存在 NavDisplay 外层：冷启动时打开要求的分页或默认起始页，状态恢复或从子页面返回时留在原标签页。
+    // 保存在 NavDisplay 外层：冷启动时打开要求的页面或默认起始页，状态恢复或从子页面返回时留在原标签页。
     var destination by rememberSaveable {
-        mutableStateOf((requestedDestination ?: appPreferences.startDestination).toAppDestination(isSignedOut))
+        val initialLink = requestedLink ?: appPreferences.startDestination.toDeepLink()
+        mutableStateOf(initialLink.toAppDestination(isSignedOut))
     }
-    // 应用已经打开时又被要求切到某个分页（比如点了桌面小组件）：退回主页面，再切过去。
-    val markRequestedDestinationOpen by rememberUpdatedState(onRequestedDestinationOpen)
-    LaunchedEffect(requestedDestination) {
-        val requested = requestedDestination ?: return@LaunchedEffect
+    // 应用冷启动或已在前台时收到深链请求：先归位到主分页，再按层级压入目标二级页面。
+    val markRequestedLinkOpen by rememberUpdatedState(onRequestedLinkOpen)
+    LaunchedEffect(requestedLink, isSignedOut) {
+        val requested = requestedLink ?: return@LaunchedEffect
         navController.backStack.removeAll { it != Route.Main }
         destination = requested.toAppDestination(isSignedOut)
-        markRequestedDestinationOpen()
+        requested.toSecondaryRoutes(isSignedOut).forEach(navController::push)
+        markRequestedLinkOpen()
     }
     val navigate: (Route) -> Unit = { route ->
         // 转场期间入口仍可点击，而返回栈不接受重复的键。

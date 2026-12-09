@@ -21,8 +21,8 @@ import co.touchlab.kermit.crashlytics.CrashlyticsLogWriter
 import com.illustar0.teishucan.data.FileLogWriter
 import com.illustar0.teishucan.di.IosAppGraph
 import com.illustar0.teishucan.domain.AccountState
+import com.illustar0.teishucan.domain.AppDeepLink
 import com.illustar0.teishucan.domain.ExternalLinkMode
-import com.illustar0.teishucan.domain.StartDestination
 import com.illustar0.teishucan.domain.ThemeMode
 import com.illustar0.teishucan.platform.configureFirebaseIfAvailable
 import com.illustar0.teishucan.platform.keyWindow
@@ -48,7 +48,7 @@ import platform.UIKit.UIUserInterfaceStyle
 import platform.UIKit.UIViewController
 
 private lateinit var appGraph: IosAppGraph
-private val requestedDestination = MutableStateFlow<StartDestination?>(null)
+private val requestedLink = MutableStateFlow<AppDeepLink?>(null)
 
 /** 由宿主在 `App.init` 中调用一次，赶在首个界面与冷启动通知回调到来前完成日志、依赖图与后台任务初始化。 */
 fun startApplication(reloadWidgets: () -> Unit = {}) {
@@ -65,10 +65,10 @@ fun startApplication(reloadWidgets: () -> Unit = {}) {
     graph.classWidgets.syncOnChanges(isForeground, selectedAppLanguage, reloadWidgets)
 }
 
-/** 宿主收到 `teishucan://` 跳转链接时调用，切到对应的主分页。 */
+/** 宿主收到 `teishucan://` 跳转链接时调用，切到对应的主分页或二级页面。 */
 fun handleOpenUrl(urlString: String) {
-    StartDestination.fromUrl(urlString)?.let { destination ->
-        requestedDestination.value = destination
+    AppDeepLink.parse(urlString)?.let { link ->
+        requestedLink.value = link
     }
 }
 
@@ -106,7 +106,7 @@ private fun IosApp(graph: IosAppGraph) {
     // 主题、偏好和会话就绪前暂不渲染主界面，避免首帧闪成错误的主题、起始页或登录态。
     val ready = state as? StartupState.Ready ?: return
     val account by viewModel.account.collectAsStateWithLifecycle()
-    val pendingDestination by requestedDestination.collectAsStateWithLifecycle()
+    val pendingLink by requestedLink.collectAsStateWithLifecycle()
     val appLanguage by selectedAppLanguage.collectAsStateWithLifecycle()
     val themeMode = ready.themeSettings.mode
     val isDark = themeMode.isDark(isSystemInDarkTheme())
@@ -146,8 +146,8 @@ private fun IosApp(graph: IosAppGraph) {
                         appPreferences = ready.appPreferences,
                         onAppPreferencesUpdate = viewModel::updateAppPreferences,
                         isSignedOut = account == AccountState.SignedOut,
-                        requestedDestination = pendingDestination,
-                        onRequestedDestinationOpen = { requestedDestination.value = null },
+                        requestedLink = pendingLink,
+                        onRequestedLinkOpen = { requestedLink.value = null },
                     )
                 }
             }

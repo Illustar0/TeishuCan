@@ -28,7 +28,7 @@ import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.data.FileLogWriter
 import com.illustar0.teishucan.di.JvmAppGraph
 import com.illustar0.teishucan.domain.AccountState
-import com.illustar0.teishucan.domain.StartDestination
+import com.illustar0.teishucan.domain.AppDeepLink
 import com.illustar0.teishucan.platform.PlatformAppIcon
 import com.illustar0.teishucan.platform.selectedAppLanguage
 import com.illustar0.teishucan.reminder.MacClassReminderNotificationDelegate
@@ -70,7 +70,7 @@ private val MinWindowSize = DpSize(380.dp, 600.dp)
 private val TitleBarIconSize = 18.dp
 
 /** 应用外要求打开的页面，主界面打开后清空。 */
-private val requestedDestination = MutableStateFlow<StartDestination?>(null)
+private val requestedLink = MutableStateFlow<AppDeepLink?>(null)
 
 /** 桌面端入口，由 `:desktopApp` 的 `main` 调用；主窗口获得焦点时算作回到前台。 */
 fun runDesktopApplication(args: Array<String>) {
@@ -78,7 +78,7 @@ fun runDesktopApplication(args: Array<String>) {
     nucleusApplication(args) {
         // Nucleus 先取单实例锁再组合这里，重复启动的实例到不了这一步，不会碰共享的日志和数据文件。
         val graph = remember { startApplication(isForeground = isWindowFocused) }
-        onDeepLink { uri -> StartDestination.fromUrl(uri.toString())?.let { requestedDestination.value = it } }
+        onDeepLink { uri -> AppDeepLink.parse(uri.toString())?.let { requestedLink.value = it } }
         MainWindow(
             graph = graph,
             onCloseRequest = ::exitApplication,
@@ -97,7 +97,7 @@ private fun startApplication(isForeground: Flow<Boolean>): JvmAppGraph {
     MacClassReminderNotificationDelegate(
         reminders = graph.classReminders,
         scope = graph.applicationScope,
-        onReminderOpen = { requestedDestination.value = StartDestination.Timetable },
+        onReminderOpen = { requestedLink.value = AppDeepLink.Timetable },
     ).install()
     if (WidgetCenter.isAvailable) {
         graph.classWidgets.syncOnChanges(isForeground, selectedAppLanguage, WidgetCenter::reloadAllTimelines)
@@ -145,7 +145,7 @@ private fun DecoratedWindowScope.MainWindowContent(graph: JvmAppGraph) {
     // 主题、偏好和会话就绪前暂不渲染主界面，避免首帧闪成错误的主题、起始页或登录态。
     val ready = startupState as? StartupState.Ready ?: return
     val account by viewModel.account.collectAsStateWithLifecycle()
-    val pendingDestination by requestedDestination.collectAsStateWithLifecycle()
+    val pendingLink by requestedLink.collectAsStateWithLifecycle()
     val appLanguage by selectedAppLanguage.collectAsStateWithLifecycle()
     val isDark = ready.themeSettings.mode.isDark(isSystemInDarkTheme())
 
@@ -173,8 +173,8 @@ private fun DecoratedWindowScope.MainWindowContent(graph: JvmAppGraph) {
                                 appPreferences = ready.appPreferences,
                                 onAppPreferencesUpdate = viewModel::updateAppPreferences,
                                 isSignedOut = account == AccountState.SignedOut,
-                                requestedDestination = pendingDestination,
-                                onRequestedDestinationOpen = { requestedDestination.value = null },
+                                requestedLink = pendingLink,
+                                onRequestedLinkOpen = { requestedLink.value = null },
                             )
                         }
                     }

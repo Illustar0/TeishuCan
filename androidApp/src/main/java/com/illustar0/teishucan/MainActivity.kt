@@ -20,10 +20,10 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.illustar0.teishucan.domain.AccountState
+import com.illustar0.teishucan.domain.AppDeepLink
 import com.illustar0.teishucan.domain.ExternalLinkMode
-import com.illustar0.teishucan.domain.StartDestination
 import com.illustar0.teishucan.platform.AndroidActivityHolder
-import com.illustar0.teishucan.platform.requestedDestination
+import com.illustar0.teishucan.platform.requestedLink
 import com.illustar0.teishucan.ui.MainViewModel
 import com.illustar0.teishucan.ui.StartupState
 import com.illustar0.teishucan.ui.TeishuCanApp
@@ -39,16 +39,16 @@ class MainActivity : AppCompatActivity() {
     }
     private val viewModel: MainViewModel by viewModels { metroViewModelFactory }
 
-    /** 启动 Intent 要求切到、还没切过去的分页，比如点桌面小组件打开课表。 */
-    private var requestedDestination by mutableStateOf<StartDestination?>(null)
+    /** 启动 Intent 要求打开、尚未处理的深链，例如桌面小组件、快捷方式或日历日程。 */
+    private var requestedLink by mutableStateOf<AppDeepLink?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
         AndroidActivityHolder.attach(this)
         FileKit.init(this)
-        // 状态恢复时沿用离开前的分页，不再按原来的启动 Intent 切换。
-        if (savedInstanceState == null) requestedDestination = intent.requestedDestination()
+        // 状态恢复时沿用离开前的页面，不再按原来的启动 Intent 跳转。
+        if (savedInstanceState == null) requestedLink = intent.requestedLink()
         val startupState = viewModel.state
         // 启动屏保持到主题、偏好和会话都就绪，避免首帧闪白或闪成错误的主题、主页与登录态。
         splashScreen.setKeepOnScreenCondition { startupState.value is StartupState.Loading }
@@ -81,8 +81,8 @@ class MainActivity : AppCompatActivity() {
                         appPreferences = ready.appPreferences,
                         onAppPreferencesUpdate = viewModel::updateAppPreferences,
                         isSignedOut = account == AccountState.SignedOut,
-                        requestedDestination = requestedDestination,
-                        onRequestedDestinationOpen = { requestedDestination = null },
+                        requestedLink = requestedLink,
+                        onRequestedLinkOpen = { requestedLink = null },
                     )
                 }
             }
@@ -91,7 +91,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        requestedDestination = intent.requestedDestination()
+        setIntent(intent)
+        requestedLink = intent.requestedLink()
     }
 
     override fun onDestroy() {

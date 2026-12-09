@@ -1,6 +1,7 @@
 package com.illustar0.teishucan.ui
 
 import com.illustar0.teishucan.domain.AccountState
+import com.illustar0.teishucan.domain.AppDeepLink
 import com.illustar0.teishucan.domain.AppPreferences
 import com.illustar0.teishucan.domain.StartDestination
 import com.illustar0.teishucan.domain.StudentProfile
@@ -98,5 +99,25 @@ class StartupStateTest {
 
         assertEquals(AppDestination.Home, StartDestination.Timetable.toAppDestination(isSignedOut = true))
         assertEquals(AppDestination.Home, StartDestination.Services.toAppDestination(isSignedOut = true))
+    }
+
+    @Test
+    fun toSecondaryRoutes_preservesUndergradEasHierarchyAndRespectsSignIn() {
+        assertEquals(
+            listOf(Route.UndergradEas, Route.AvailableClassrooms),
+            AppDeepLink.AvailableClassrooms.toSecondaryRoutes(isSignedOut = false),
+        )
+        assertEquals(
+            listOf(Route.UndergradEas),
+            AppDeepLink.UndergradEas.toSecondaryRoutes(isSignedOut = false),
+        )
+        assertEquals(
+            listOf(Route.ElectricitySettings),
+            AppDeepLink.Electricity.toSecondaryRoutes(isSignedOut = false),
+        )
+        assertEquals(
+            emptyList(),
+            AppDeepLink.AvailableClassrooms.toSecondaryRoutes(isSignedOut = true),
+        )
     }
 }

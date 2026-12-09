@@ -49,12 +49,22 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTask"
             android:theme="@style/Theme.TeishuCan.Starting"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- 与 iOS、macOS 统一的 teishucan:// 深链入口，承接小组件、快捷方式与日历日程跳转。 -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data android:scheme="teishucan" />
             </intent-filter>
         </activity>
         <!-- 不导出也收得到系统广播；应用自己的闹钟和划掉通知的 Intent 都是显式的。 -->

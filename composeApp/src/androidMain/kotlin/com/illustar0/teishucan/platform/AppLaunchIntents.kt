@@ -3,7 +3,10 @@ package com.illustar0.teishucan.platform
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import androidx.core.net.toUri
+import com.illustar0.teishucan.domain.AppDeepLink
 import com.illustar0.teishucan.domain.StartDestination
+import com.illustar0.teishucan.domain.toDeepLink
 
 private const val ExtraDestination = "com.illustar0.teishucan.extra.DESTINATION"
 
@@ -18,16 +21,31 @@ internal fun Context.openAppIntent(): Intent {
 }
 
 /**
- * 回到应用并切到 [destination] 这个分页的 Intent。已有任务时清掉入口 Activity 之上的界面，
- * 由它在 onNewIntent 里切换分页，不重新创建。
+ * 打开应用并跳转到 [link] 对应页面的显式 Intent。
+ *
+ * 统一使用 `teishucan://` 路由地址与显式包名，供桌面小组件、上课提醒和系统快捷方式共用。
  */
-internal fun Context.openAppIntent(destination: StartDestination): Intent =
-    openAppIntent()
-        // extras 和 flags 不参与区分 PendingIntent，按分页标上各自的标识。
-        .setIdentifier(destination.name)
-        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        .putExtra(ExtraDestination, destination.name)
+internal fun Context.openAppIntent(link: AppDeepLink): Intent = Intent(Intent.ACTION_VIEW, link.url.toUri())
+    .setPackage(packageName)
+    .setIdentifier(link.path)
+    .addFlags(
+        Intent.FLAG_ACTIVITY_NEW_TASK or
+            Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED or
+            Intent.FLAG_ACTIVITY_CLEAR_TOP or
+            Intent.FLAG_ACTIVITY_SINGLE_TOP,
+    )
 
-/** [openAppIntent] 要求切到的分页。普通启动时为 null；入口 Activity 对外开放，收到认不出的值时也为 null。 */
-fun Intent.requestedDestination(): StartDestination? =
-    getStringExtra(ExtraDestination)?.let { name -> StartDestination.entries.find { it.name == name } }
+internal fun Context.openAppIntent(destination: StartDestination): Intent =
+    openAppIntent(destination.toDeepLink())
+
+/**
+ * 从启动 Intent 解析目标深链。
+ *
+ * 优先解析 `teishucan://` URI（兼容系统日历日程、桌面快捷方式与外部助手拉起），
+ * 同时向后兼容旧版桌面小组件已固化的 [ExtraDestination] 附加字段。
+ */
+fun Intent.requestedLink(): AppDeepLink? =
+    dataString?.let(AppDeepLink::parse)
+        ?: getStringExtra(ExtraDestination)?.let { legacyName ->
+            StartDestination.entries.find { it.name == legacyName }?.toDeepLink()
+        }

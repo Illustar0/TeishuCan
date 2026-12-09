@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.illustar0.teishucan.domain.ColorSpec
+import com.illustar0.teishucan.domain.NavigationBarStyle
 import com.illustar0.teishucan.domain.PaletteStyle
 import com.illustar0.teishucan.domain.PredictiveBackAnimation
 import com.illustar0.teishucan.domain.PredictiveBackExitDirection
@@ -42,6 +43,9 @@ import com.illustar0.teishucan.resources.Res
 import com.illustar0.teishucan.resources.color_spec_2021
 import com.illustar0.teishucan.resources.color_spec_2025
 import com.illustar0.teishucan.resources.navigate_back
+import com.illustar0.teishucan.resources.navigation_bar_style_classic
+import com.illustar0.teishucan.resources.navigation_bar_style_glass
+import com.illustar0.teishucan.resources.navigation_bar_style_liquid_glass
 import com.illustar0.teishucan.resources.palette_style_content
 import com.illustar0.teishucan.resources.palette_style_expressive
 import com.illustar0.teishucan.resources.palette_style_fidelity
@@ -64,13 +68,10 @@ import com.illustar0.teishucan.resources.settings_theme_blur
 import com.illustar0.teishucan.resources.settings_theme_blur_summary
 import com.illustar0.teishucan.resources.settings_theme_color_spec
 import com.illustar0.teishucan.resources.settings_theme_color_spec_only_2021
-import com.illustar0.teishucan.resources.settings_theme_floating_navigation_bar
-import com.illustar0.teishucan.resources.settings_theme_floating_navigation_bar_summary
 import com.illustar0.teishucan.resources.settings_theme_follow_system
-import com.illustar0.teishucan.resources.settings_theme_liquid_glass
-import com.illustar0.teishucan.resources.settings_theme_liquid_glass_summary
 import com.illustar0.teishucan.resources.settings_theme_monet
 import com.illustar0.teishucan.resources.settings_theme_monet_summary
+import com.illustar0.teishucan.resources.settings_theme_navigation_bar_style
 import com.illustar0.teishucan.resources.settings_theme_palette_style
 import com.illustar0.teishucan.resources.settings_theme_predictive_back
 import com.illustar0.teishucan.resources.settings_theme_predictive_back_exit_direction
@@ -243,20 +244,7 @@ private fun ThemeSettingsContent(
                     onCheckedChange = { isEnabled -> onUpdate { it.copy(isBlurEnabled = isEnabled) } },
                 )
             }
-            SwitchPreference(
-                title = stringResource(Res.string.settings_theme_floating_navigation_bar),
-                summary = stringResource(Res.string.settings_theme_floating_navigation_bar_summary),
-                checked = settings.isFloatingNavigationBarEnabled,
-                onCheckedChange = { isEnabled -> onUpdate { it.copy(isFloatingNavigationBarEnabled = isEnabled) } },
-            )
-            if (PlatformCapabilities.isShaderEffectSupported) {
-                SwitchPreference(
-                    title = stringResource(Res.string.settings_theme_liquid_glass),
-                    summary = stringResource(Res.string.settings_theme_liquid_glass_summary),
-                    checked = settings.isLiquidGlassEnabled,
-                    onCheckedChange = { isEnabled -> onUpdate { it.copy(isLiquidGlassEnabled = isEnabled) } },
-                )
-            }
+            NavigationBarStylePreference(settings = settings, onUpdate = onUpdate)
             if (PlatformCapabilities.isPredictiveBackSupported) {
                 PredictiveBackPreferences(settings = settings, onUpdate = onUpdate)
             }
@@ -405,6 +393,25 @@ private fun PreviewMiniCard(
 }
 
 @Composable
+private fun NavigationBarStylePreference(
+    settings: ThemeSettings,
+    onUpdate: ((ThemeSettings) -> ThemeSettings) -> Unit,
+) {
+    val isShaderEffectSupported = PlatformCapabilities.isShaderEffectSupported
+    val styles = if (isShaderEffectSupported) {
+        NavigationBarStyle.entries
+    } else {
+        NavigationBarStyle.entries - NavigationBarStyle.LiquidGlass
+    }
+    OverlayDropdownPreference(
+        title = stringResource(Res.string.settings_theme_navigation_bar_style),
+        items = styles.map { stringResource(it.labelRes) },
+        selectedIndex = styles.indexOf(settings.effectiveNavigationBarStyle(isShaderEffectSupported)),
+        onSelectedIndexChange = { index -> onUpdate { it.copy(navigationBarStyle = styles[index]) } },
+    )
+}
+
+@Composable
 private fun ColumnScope.PredictiveBackPreferences(
     settings: ThemeSettings,
     onUpdate: ((ThemeSettings) -> ThemeSettings) -> Unit,
@@ -497,6 +504,13 @@ private val ColorSpec.labelRes: StringResource
     get() = when (this) {
         ColorSpec.Spec2021 -> Res.string.color_spec_2021
         ColorSpec.Spec2025 -> Res.string.color_spec_2025
+    }
+
+private val NavigationBarStyle.labelRes: StringResource
+    get() = when (this) {
+        NavigationBarStyle.Glass -> Res.string.navigation_bar_style_glass
+        NavigationBarStyle.Classic -> Res.string.navigation_bar_style_classic
+        NavigationBarStyle.LiquidGlass -> Res.string.navigation_bar_style_liquid_glass
     }
 
 private val PredictiveBackAnimation.labelRes: StringResource

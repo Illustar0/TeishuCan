@@ -426,10 +426,7 @@
     <string name="settings_theme_color_spec_only_2021">此风格仅支持 Material 3 (2021)</string>
     <string name="settings_theme_blur">模糊效果</string>
     <string name="settings_theme_blur_summary">模糊顶栏和底栏后方的内容</string>
-    <string name="settings_theme_floating_navigation_bar">悬浮底栏</string>
-    <string name="settings_theme_floating_navigation_bar_summary">让底部导航栏悬浮显示</string>
-    <string name="settings_theme_liquid_glass">液态玻璃</string>
-    <string name="settings_theme_liquid_glass_summary">为悬浮栏启用玻璃折射效果</string>
+    <string name="settings_theme_navigation_bar_style">底栏风格</string>
     <string name="settings_theme_predictive_back">预测性返回</string>
     <string name="settings_theme_predictive_back_exit_direction">退出方向</string>
     <string name="settings_theme_seed_color">主题色</string>
@@ -456,6 +453,10 @@
     <string name="palette_style_monochrome">单色</string>
     <string name="palette_style_fidelity">高保真</string>
     <string name="palette_style_content">内容</string>
+
+    <string name="navigation_bar_style_glass">Glass</string>
+    <string name="navigation_bar_style_classic">经典</string>
+    <string name="navigation_bar_style_liquid_glass">液态玻璃</string>
 
     <string name="predictive_back_animation_none">无</string>
     <string name="predictive_back_animation_scale">缩放</string>

@@ -6,6 +6,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import com.illustar0.teishucan.domain.ColorSpec
+import com.illustar0.teishucan.domain.NavigationBarStyle
 import com.illustar0.teishucan.domain.PaletteStyle
 import com.illustar0.teishucan.domain.SeedColor
 import com.illustar0.teishucan.domain.ThemeMode
@@ -86,7 +87,10 @@ fun TeishuCanTheme(
     MiuixTheme(controller = controller) {
         CompositionLocalProvider(
             LocalIsBlurEnabled provides settings.isBlurEnabled,
-            LocalIsLiquidGlassEnabled provides settings.isLiquidGlassEnabled,
+            LocalIsLiquidGlassEnabled provides (
+                settings.effectiveNavigationBarStyle(PlatformCapabilities.isShaderEffectSupported) ==
+                    NavigationBarStyle.LiquidGlass
+                ),
             LocalIsDarkTheme provides isDark,
             content = content,
         )

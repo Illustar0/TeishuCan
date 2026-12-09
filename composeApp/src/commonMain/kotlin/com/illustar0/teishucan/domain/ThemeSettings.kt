@@ -61,6 +61,18 @@ enum class PredictiveBackExitDirection {
     AlwaysLeft,
 }
 
+/** 主页面底部导航的样式。 */
+enum class NavigationBarStyle {
+    /** Miuix 的玻璃悬浮导航栏。 */
+    Glass,
+
+    /** 贴底的经典导航栏。 */
+    Classic,
+
+    /** 带折射效果的液态玻璃悬浮导航栏，需要着色器支持。 */
+    LiquidGlass,
+}
+
 @Serializable
 data class ThemeSettings(
     val mode: ThemeMode = ThemeMode.System,
@@ -70,8 +82,7 @@ data class ThemeSettings(
     val paletteStyle: PaletteStyle = PaletteStyle.TonalSpot,
     val colorSpec: ColorSpec = ColorSpec.Spec2025,
     val isBlurEnabled: Boolean = true,
-    val isFloatingNavigationBarEnabled: Boolean = false,
-    val isLiquidGlassEnabled: Boolean = false,
+    val navigationBarStyle: NavigationBarStyle = NavigationBarStyle.Glass,
     val predictiveBackAnimation: PredictiveBackAnimation = DefaultPredictiveBackAnimation,
     val predictiveBackExitDirection: PredictiveBackExitDirection = PredictiveBackExitDirection.AlwaysRight,
 ) {
@@ -88,4 +99,15 @@ data class ThemeSettings(
      */
     fun effectivePredictiveBackAnimation(isPredictiveBackSupported: Boolean): PredictiveBackAnimation =
         if (isPredictiveBackSupported) predictiveBackAnimation else DefaultPredictiveBackAnimation
+
+    /**
+     * 实际采用的底栏样式。不支持着色器时设置页不提供液态玻璃，
+     * 从别的设备恢复来的这一选择改用玻璃底栏。
+     */
+    fun effectiveNavigationBarStyle(isShaderEffectSupported: Boolean): NavigationBarStyle =
+        if (navigationBarStyle == NavigationBarStyle.LiquidGlass && !isShaderEffectSupported) {
+            NavigationBarStyle.Glass
+        } else {
+            navigationBarStyle
+        }
 }

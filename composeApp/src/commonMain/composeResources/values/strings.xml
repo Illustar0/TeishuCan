@@ -436,10 +436,7 @@
     <string name="settings_theme_color_spec_only_2021">This style only supports Material 3 (2021)</string>
     <string name="settings_theme_blur">Blur effect</string>
     <string name="settings_theme_blur_summary">Blur content behind top and bottom bars</string>
-    <string name="settings_theme_floating_navigation_bar">Floating navigation bar</string>
-    <string name="settings_theme_floating_navigation_bar_summary">Float the bottom navigation bar above content</string>
-    <string name="settings_theme_liquid_glass">Liquid glass</string>
-    <string name="settings_theme_liquid_glass_summary">Apply glass refraction to floating bars</string>
+    <string name="settings_theme_navigation_bar_style">Navigation bar style</string>
     <string name="settings_theme_predictive_back">Predictive back</string>
     <string name="settings_theme_predictive_back_exit_direction">Exit direction</string>
     <string name="settings_theme_seed_color">Accent color</string>
@@ -469,6 +466,10 @@
 
     <string name="color_spec_2021">Material 3 (2021)</string>
     <string name="color_spec_2025">Expressive (2025)</string>
+
+    <string name="navigation_bar_style_glass">Glass</string>
+    <string name="navigation_bar_style_classic">Classic</string>
+    <string name="navigation_bar_style_liquid_glass">Liquid glass</string>
 
     <string name="predictive_back_animation_none">None</string>
     <string name="predictive_back_animation_aosp">AOSP</string>

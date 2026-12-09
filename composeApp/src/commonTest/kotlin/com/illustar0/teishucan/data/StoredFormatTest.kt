@@ -9,6 +9,7 @@ import com.illustar0.teishucan.domain.ElectricityMeter
 import com.illustar0.teishucan.domain.ExternalLinkMode
 import com.illustar0.teishucan.domain.GithubUpdateChannel
 import com.illustar0.teishucan.domain.MeterLocation
+import com.illustar0.teishucan.domain.NavigationBarStyle
 import com.illustar0.teishucan.domain.PaletteStyle
 import com.illustar0.teishucan.domain.PredictiveBackAnimation
 import com.illustar0.teishucan.domain.PredictiveBackExitDirection
@@ -83,7 +84,7 @@ class StoredFormatTest {
         val json = """
             {"mode":"Dark","isMonetEnabled":true,"isWallpaperColorEnabled":false,"seedColor":"Teal",
              "paletteStyle":"Expressive","colorSpec":"Spec2021","isBlurEnabled":false,
-             "isFloatingNavigationBarEnabled":true,"isLiquidGlassEnabled":true,
+             "navigationBarStyle":"LiquidGlass",
              "predictiveBackAnimation":"Scale","predictiveBackExitDirection":"FollowGesture"}
         """
 
@@ -97,12 +98,23 @@ class StoredFormatTest {
             paletteStyle = PaletteStyle.Expressive,
             colorSpec = ColorSpec.Spec2021,
             isBlurEnabled = false,
-            isFloatingNavigationBarEnabled = true,
-            isLiquidGlassEnabled = true,
+            navigationBarStyle = NavigationBarStyle.LiquidGlass,
             predictiveBackAnimation = PredictiveBackAnimation.Scale,
             predictiveBackExitDirection = PredictiveBackExitDirection.FollowGesture,
         )
         assertEquals(expected, decoded)
+    }
+
+    @Test
+    fun decode_themeSettingsWithFloatingBarToggles_switchesToGlassBar() {
+        val json = """
+            {"mode":"Dark","isFloatingNavigationBarEnabled":true,"isLiquidGlassEnabled":true}
+        """
+
+        val decoded = StoreJson.decodeFromString(ThemeSettings.serializer(), json)
+
+        assertEquals(NavigationBarStyle.Glass, decoded.navigationBarStyle)
+        assertEquals(ThemeMode.Dark, decoded.mode)
     }
 
     @Test

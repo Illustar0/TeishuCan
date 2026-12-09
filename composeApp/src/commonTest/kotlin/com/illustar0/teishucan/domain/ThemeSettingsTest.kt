@@ -56,4 +56,22 @@ class ThemeSettingsTest {
             assertEquals(default, settings.effectivePredictiveBackAnimation(isPredictiveBackSupported = false))
         }
     }
+
+    @Test
+    fun effectiveNavigationBarStyle_shaderSupported_keepsStoredStyle() {
+        NavigationBarStyle.entries.forEach { stored ->
+            val settings = ThemeSettings(navigationBarStyle = stored)
+
+            assertEquals(stored, settings.effectiveNavigationBarStyle(isShaderEffectSupported = true))
+        }
+    }
+
+    @Test
+    fun effectiveNavigationBarStyle_shaderUnsupported_replacesOnlyLiquidGlass() {
+        val liquidGlass = ThemeSettings(navigationBarStyle = NavigationBarStyle.LiquidGlass)
+        val classic = ThemeSettings(navigationBarStyle = NavigationBarStyle.Classic)
+
+        assertEquals(NavigationBarStyle.Glass, liquidGlass.effectiveNavigationBarStyle(isShaderEffectSupported = false))
+        assertEquals(NavigationBarStyle.Classic, classic.effectiveNavigationBarStyle(isShaderEffectSupported = false))
+    }
 }

@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
@@ -30,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.illustar0.teishucan.domain.AccountState
 import com.illustar0.teishucan.domain.AppPreferences
+import com.illustar0.teishucan.domain.NavigationBarStyle
 import com.illustar0.teishucan.domain.PredictiveBackAnimation
 import com.illustar0.teishucan.domain.StartDestination
 import com.illustar0.teishucan.domain.ThemeMode
@@ -64,7 +67,6 @@ import com.illustar0.teishucan.ui.settings.SettingsRoute
 import com.illustar0.teishucan.ui.settings.ThemeSettingsPage
 import com.illustar0.teishucan.ui.theme.BlurredBar
 import com.illustar0.teishucan.ui.theme.LocalIsBlurEnabled
-import com.illustar0.teishucan.ui.theme.LocalIsLiquidGlassEnabled
 import com.illustar0.teishucan.ui.theme.blurSource
 import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
 import com.illustar0.teishucan.ui.timetable.TimetableRoute
@@ -83,6 +85,8 @@ import top.yukonga.miuix.kmp.basic.NavigationRailItem
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.rememberNavigationRailState
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassNavigationBar
+import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.GridView
 import top.yukonga.miuix.kmp.icon.symbol.HomeScreen
@@ -173,6 +177,7 @@ internal fun StartDestination.toAppDestination(isSignedOut: Boolean): AppDestina
 private val SignedOutDestinations = AppDestination.entries.filterNot(AppDestination::requiresSignIn)
 private val FallbackCardCornerRadius = 32.dp
 private const val TransitionDimAmount = 0.5f
+private val GlassNavigationBarHorizontalPadding = 24.dp
 
 @Composable
 fun TeishuCanApp(
@@ -251,7 +256,9 @@ fun TeishuCanApp(
         entry<Route.Main> {
             MainScreen(
                 themeMode = themeSettings.mode,
-                isFloatingNavigationBar = themeSettings.isFloatingNavigationBarEnabled,
+                navigationBarStyle = themeSettings.effectiveNavigationBarStyle(
+                    PlatformCapabilities.isShaderEffectSupported,
+                ),
                 appPreferences = appPreferences,
                 onAppPreferencesUpdate = onAppPreferencesUpdate,
                 destination = destination,
@@ -337,7 +344,7 @@ private fun CommitOnlyBackHandler(enabled: Boolean, onCommit: () -> Unit) {
 @Composable
 private fun MainScreen(
     themeMode: ThemeMode,
-    isFloatingNavigationBar: Boolean,
+    navigationBarStyle: NavigationBarStyle,
     appPreferences: AppPreferences,
     onAppPreferencesUpdate: ((AppPreferences) -> AppPreferences) -> Unit,
     destination: AppDestination,
@@ -375,7 +382,8 @@ private fun MainScreen(
     val selectedDestination = destinations[pagerState.targetPage.coerceAtMost(destinations.lastIndex)]
     var isServiceSearchActive by remember { mutableStateOf(false) }
     val isPagerSwipeEnabled = !(selectedDestination == AppDestination.Services && isServiceSearchActive)
-    val useNavigationRail = isWideWindow() && !isFloatingNavigationBar
+    // 液态玻璃底栏在宽屏上也悬浮在底部，其余样式在宽屏上改用侧边导航。
+    val useNavigationRail = isWideWindow() && navigationBarStyle != NavigationBarStyle.LiquidGlass
     val onDestinationSelect: (AppDestination) -> Unit = { destination ->
         val page = destinations.indexOf(destination)
         coroutineScope.launch {
@@ -383,8 +391,7 @@ private fun MainScreen(
         }
     }
     // 只有底栏采样这一层；侧边导航在内容旁边，不在内容之上。
-    val isBarBlurEnabled = LocalIsBlurEnabled.current || (isFloatingNavigationBar && LocalIsLiquidGlassEnabled.current)
-    val backdrop = rememberBlurBackdrop(isBarBlurEnabled && !useNavigationRail)
+    val backdrop = rememberBlurBackdrop(LocalIsBlurEnabled.current && !useNavigationRail)
     val railState = rememberNavigationRailState()
 
     Scaffold(
@@ -394,7 +401,7 @@ private fun MainScreen(
                     destinations = destinations,
                     selectedDestination = selectedDestination,
                     onDestinationSelect = onDestinationSelect,
-                    isFloating = isFloatingNavigationBar,
+                    style = navigationBarStyle,
                     showUpdateBadge = showUpdateBadge,
                     backdrop = backdrop,
                 )
@@ -501,24 +508,28 @@ private fun AppBottomBar(
     destinations: List<AppDestination>,
     selectedDestination: AppDestination,
     onDestinationSelect: (AppDestination) -> Unit,
-    isFloating: Boolean,
+    style: NavigationBarStyle,
     showUpdateBadge: Boolean,
     backdrop: LayerBackdrop?,
 ) {
-    if (isFloating) {
-        // 底栏只在自身尺寸变化时重新计算标签宽度，标签数变化需要新建底栏。
-        key(destinations.size) {
-            LiquidGlassNavigationBar(
-                items = destinations.map { NavigationItem(stringResource(it.labelRes), it.icon) },
-                selectedIndex = destinations.indexOf(selectedDestination),
-                onItemClick = { index -> onDestinationSelect(destinations[index]) },
-                backdrop = backdrop,
-                isLiquidGlass = backdrop != null && LocalIsLiquidGlassEnabled.current,
-                badge = { index -> destinations[index].updateBadgeOrNull(showUpdateBadge) },
-            )
-        }
-    } else {
-        BlurredBar(backdrop) { containerColor ->
+    when (style) {
+        NavigationBarStyle.Glass -> GlassNavigationBar(
+            items = destinations.map { destination ->
+                GlassNavigationItem(
+                    icon = destination.icon,
+                    label = stringResource(destination.labelRes),
+                    badge = destination.updateBadgeOrNull(showUpdateBadge),
+                )
+            },
+            selectedIndex = destinations.indexOf(selectedDestination),
+            onSelect = { index -> onDestinationSelect(destinations[index]) },
+            backdrop = backdrop,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = GlassNavigationBarHorizontalPadding),
+        )
+
+        NavigationBarStyle.Classic -> BlurredBar(backdrop) { containerColor ->
             NavigationBar(color = containerColor) {
                 destinations.forEach { destination ->
                     NavigationBarItem(
@@ -530,6 +541,18 @@ private fun AppBottomBar(
                     )
                 }
             }
+        }
+
+        // 底栏只在自身尺寸变化时重新计算标签宽度，标签数变化需要新建底栏。
+        NavigationBarStyle.LiquidGlass -> key(destinations.size) {
+            LiquidGlassNavigationBar(
+                items = destinations.map { NavigationItem(stringResource(it.labelRes), it.icon) },
+                selectedIndex = destinations.indexOf(selectedDestination),
+                onItemClick = { index -> onDestinationSelect(destinations[index]) },
+                backdrop = backdrop,
+                isLiquidGlass = backdrop != null,
+                badge = { index -> destinations[index].updateBadgeOrNull(showUpdateBadge) },
+            )
         }
     }
 }

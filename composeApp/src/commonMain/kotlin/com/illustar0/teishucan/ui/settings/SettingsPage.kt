@@ -148,6 +148,7 @@ import com.illustar0.teishucan.ui.component.rememberShownContent
 import com.illustar0.teishucan.ui.theme.ActionButtonSpacing
 import com.illustar0.teishucan.ui.theme.CardSpacing
 import com.illustar0.teishucan.ui.theme.InlineBadgeSpacing
+import com.illustar0.teishucan.ui.theme.LocalOverlayBackdrop
 import com.illustar0.teishucan.ui.theme.TeishuCanTheme
 import com.illustar0.teishucan.ui.theme.blurSource
 import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
@@ -167,10 +168,11 @@ import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ContactsCircle
 import top.yukonga.miuix.kmp.icon.symbol.Next
-import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
+import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
@@ -899,8 +901,10 @@ private fun AccountDetailSheet(
     val sheet = rememberShownContent(signedIn)
     val shown = sheet.value ?: return
 
-    OverlayBottomSheet(
+    GlassBottomSheet(
         show = signedIn != null,
+        backdrop = LocalOverlayBackdrop.current,
+        insideMargin = BottomSheetDefaults.insideMargin,
         title = stringResource(Res.string.settings_account_sheet_title),
         onDismissRequest = onDismissRequest,
         onDismissFinished = sheet.release,

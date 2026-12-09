@@ -27,6 +27,8 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -56,6 +58,7 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Copy
 import top.yukonga.miuix.kmp.icon.symbol.Ok
@@ -146,6 +149,7 @@ fun LoadingButton(
     }
 }
 
+/** 弹层标题栏的玻璃按钮。玻璃按钮没有禁用态：[enabled] 为 false 时忽略点按、图标变灰，并向无障碍服务报告为禁用。 */
 @Composable
 fun SheetActionButton(
     icon: VariableSymbol,
@@ -153,7 +157,10 @@ fun SheetActionButton(
     onClick: () -> Unit,
     enabled: Boolean = true,
 ) {
-    IconButton(onClick = onClick, enabled = enabled) {
+    GlassIconButton(
+        onClick = { if (enabled) onClick() },
+        modifier = Modifier.semantics { if (!enabled) disabled() },
+    ) {
         Icon(
             painter = rememberSymbolPainter(icon),
             contentDescription = contentDescription,

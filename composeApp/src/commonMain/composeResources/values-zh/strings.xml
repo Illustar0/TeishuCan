@@ -425,7 +425,7 @@
     <string name="settings_theme_color_spec">颜色规范</string>
     <string name="settings_theme_color_spec_only_2021">此风格仅支持 Material 3 (2021)</string>
     <string name="settings_theme_blur">模糊效果</string>
-    <string name="settings_theme_blur_summary">模糊顶栏和底栏后方的内容</string>
+    <string name="settings_theme_blur_summary">模糊顶栏、底栏和弹窗后方的内容</string>
     <string name="settings_theme_navigation_bar_style">底栏风格</string>
     <string name="settings_theme_predictive_back">预测性返回</string>
     <string name="settings_theme_predictive_back_exit_direction">退出方向</string>

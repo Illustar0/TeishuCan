@@ -25,6 +25,12 @@ val LocalIsBlurEnabled = compositionLocalOf { false }
 
 val LocalIsLiquidGlassEnabled = compositionLocalOf { false }
 
+/**
+ * 根 Scaffold 录下的整个应用画面，供画在根 Scaffold 上的玻璃弹层采样；关闭模糊或不支持着色器时为 `null`，
+ * 弹层改用不透明填充。弹层宿主在录制范围之外，所以弹层不会采样到自己。
+ */
+val LocalOverlayBackdrop = compositionLocalOf<LayerBackdrop?> { null }
+
 @Composable
 fun rememberBlurBackdrop(isEnabled: Boolean = LocalIsBlurEnabled.current): LayerBackdrop? {
     if (!isEnabled || !PlatformCapabilities.isShaderEffectSupported) return null

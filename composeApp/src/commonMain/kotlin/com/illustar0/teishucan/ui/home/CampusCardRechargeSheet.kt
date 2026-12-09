@@ -37,6 +37,7 @@ import com.illustar0.teishucan.ui.component.formatYuan
 import com.illustar0.teishucan.ui.component.pageSlide
 import com.illustar0.teishucan.ui.component.rememberShownContent
 import com.illustar0.teishucan.ui.component.tryOpenUri
+import com.illustar0.teishucan.ui.theme.LocalOverlayBackdrop
 import com.illustar0.zzu.Decimal
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -45,10 +46,11 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
+import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.icon.symbol.Close1
-import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
+import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -70,8 +72,10 @@ fun CampusCardRechargeSheet(
         shown.order = null
     }
 
-    OverlayBottomSheet(
+    GlassBottomSheet(
         show = draft != null,
+        backdrop = LocalOverlayBackdrop.current,
+        insideMargin = BottomSheetDefaults.insideMargin,
         title = stringResource(
             if (shown.order == null) Res.string.electricity_recharge else Res.string.campus_card_recharge_channel_title,
         ),

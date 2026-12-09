@@ -30,13 +30,15 @@ import com.illustar0.teishucan.resources.timetable_current_week
 import com.illustar0.teishucan.resources.timetable_select_week
 import com.illustar0.teishucan.resources.timetable_week_number
 import com.illustar0.teishucan.ui.theme.CardSpacing
+import com.illustar0.teishucan.ui.theme.LocalOverlayBackdrop
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.number
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
+import top.yukonga.miuix.kmp.glass.GlassBottomSheet
+import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -69,8 +71,10 @@ internal fun WeekPickerSheet(
     val hapticFeedback = LocalHapticFeedback.current
     val rows = remember(weeks) { weeks.chunked(WeeksPerRow) }
 
-    OverlayBottomSheet(
+    GlassBottomSheet(
         show = show && weeks.isNotEmpty(),
+        backdrop = LocalOverlayBackdrop.current,
+        insideMargin = BottomSheetDefaults.insideMargin,
         title = stringResource(Res.string.timetable_select_week),
         onDismissRequest = onDismissRequest,
     ) {

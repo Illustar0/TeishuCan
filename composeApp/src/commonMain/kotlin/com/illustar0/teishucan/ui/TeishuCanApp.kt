@@ -1,5 +1,6 @@
 package com.illustar0.teishucan.ui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -28,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
@@ -71,6 +73,7 @@ import com.illustar0.teishucan.ui.settings.SettingsRoute
 import com.illustar0.teishucan.ui.settings.ThemeSettingsPage
 import com.illustar0.teishucan.ui.theme.BlurredBar
 import com.illustar0.teishucan.ui.theme.LocalIsBlurEnabled
+import com.illustar0.teishucan.ui.theme.LocalOverlayBackdrop
 import com.illustar0.teishucan.ui.theme.blurSource
 import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
 import com.illustar0.teishucan.ui.timetable.TimetableRoute
@@ -256,84 +259,100 @@ fun TeishuCanApp(
     }
     val isPredictiveBackDisabled = predictiveBackAnimation == PredictiveBackAnimation.None
 
-    NavDisplay(
-        navController = navController,
-        transition = transition,
-        effects = effects,
-    ) {
-        entry<Route.Main> {
-            MainScreen(
-                themeMode = themeSettings.mode,
-                navigationBarStyle = themeSettings.effectiveNavigationBarStyle(
-                    PlatformCapabilities.isShaderEffectSupported,
-                ),
-                appPreferences = appPreferences,
-                onAppPreferencesUpdate = onAppPreferencesUpdate,
-                destination = destination,
-                onNavigate = navigate,
-                onDestinationChange = { destination = it },
-            )
+    OverlayHost {
+        NavDisplay(
+            navController = navController,
+            transition = transition,
+            effects = effects,
+        ) {
+            entry<Route.Main> {
+                MainScreen(
+                    themeMode = themeSettings.mode,
+                    navigationBarStyle = themeSettings.effectiveNavigationBarStyle(
+                        PlatformCapabilities.isShaderEffectSupported,
+                    ),
+                    appPreferences = appPreferences,
+                    onAppPreferencesUpdate = onAppPreferencesUpdate,
+                    destination = destination,
+                    onNavigate = navigate,
+                    onDestinationChange = { destination = it },
+                )
+            }
+            entry<Route.ThemeSettings> {
+                CommitOnlyBackHandler(
+                    enabled = isPredictiveBackDisabled,
+                    onCommit = { navController.pop() },
+                )
+                ThemeSettingsPage(
+                    settings = themeSettings,
+                    onUpdate = onThemeSettingsUpdate,
+                    onBack = { navController.pop() },
+                )
+            }
+            entry<Route.ClassReminderSettings> {
+                CommitOnlyBackHandler(
+                    enabled = isPredictiveBackDisabled,
+                    onCommit = { navController.pop() },
+                )
+                ClassReminderSettingsRoute(onBack = { navController.pop() })
+            }
+            entry<Route.ElectricitySettings> {
+                CommitOnlyBackHandler(
+                    enabled = isPredictiveBackDisabled,
+                    onCommit = { navController.pop() },
+                )
+                ElectricitySettingsRoute(onBack = { navController.pop() })
+            }
+            entry<Route.UndergradEas> {
+                CommitOnlyBackHandler(
+                    enabled = isPredictiveBackDisabled,
+                    onCommit = { navController.pop() },
+                )
+                UndergradEasRoute(
+                    onOpenNative = { service -> navigate(service.toRoute()) },
+                    onBack = { navController.pop() },
+                )
+            }
+            entry<Route.AvailableClassrooms> {
+                CommitOnlyBackHandler(
+                    enabled = isPredictiveBackDisabled,
+                    onCommit = { navController.pop() },
+                )
+                AvailableClassroomsRoute(onBack = { navController.pop() })
+            }
+            entry<Route.About> {
+                CommitOnlyBackHandler(
+                    enabled = isPredictiveBackDisabled,
+                    onCommit = { navController.pop() },
+                )
+                AboutRoute(
+                    appPreferences = appPreferences,
+                    onAppPreferencesUpdate = onAppPreferencesUpdate,
+                    onBack = { navController.pop() },
+                    onOpenOpenSourceLicenses = { navigate(Route.OpenSourceLicenses) },
+                )
+            }
+            entry<Route.OpenSourceLicenses> {
+                CommitOnlyBackHandler(
+                    enabled = isPredictiveBackDisabled,
+                    onCommit = { navController.pop() },
+                )
+                OpenSourceLicensesRoute(onBack = { navController.pop() })
+            }
         }
-        entry<Route.ThemeSettings> {
-            CommitOnlyBackHandler(
-                enabled = isPredictiveBackDisabled,
-                onCommit = { navController.pop() },
-            )
-            ThemeSettingsPage(
-                settings = themeSettings,
-                onUpdate = onThemeSettingsUpdate,
-                onBack = { navController.pop() },
-            )
-        }
-        entry<Route.ClassReminderSettings> {
-            CommitOnlyBackHandler(
-                enabled = isPredictiveBackDisabled,
-                onCommit = { navController.pop() },
-            )
-            ClassReminderSettingsRoute(onBack = { navController.pop() })
-        }
-        entry<Route.ElectricitySettings> {
-            CommitOnlyBackHandler(
-                enabled = isPredictiveBackDisabled,
-                onCommit = { navController.pop() },
-            )
-            ElectricitySettingsRoute(onBack = { navController.pop() })
-        }
-        entry<Route.UndergradEas> {
-            CommitOnlyBackHandler(
-                enabled = isPredictiveBackDisabled,
-                onCommit = { navController.pop() },
-            )
-            UndergradEasRoute(
-                onOpenNative = { service -> navigate(service.toRoute()) },
-                onBack = { navController.pop() },
-            )
-        }
-        entry<Route.AvailableClassrooms> {
-            CommitOnlyBackHandler(
-                enabled = isPredictiveBackDisabled,
-                onCommit = { navController.pop() },
-            )
-            AvailableClassroomsRoute(onBack = { navController.pop() })
-        }
-        entry<Route.About> {
-            CommitOnlyBackHandler(
-                enabled = isPredictiveBackDisabled,
-                onCommit = { navController.pop() },
-            )
-            AboutRoute(
-                appPreferences = appPreferences,
-                onAppPreferencesUpdate = onAppPreferencesUpdate,
-                onBack = { navController.pop() },
-                onOpenOpenSourceLicenses = { navigate(Route.OpenSourceLicenses) },
-            )
-        }
-        entry<Route.OpenSourceLicenses> {
-            CommitOnlyBackHandler(
-                enabled = isPredictiveBackDisabled,
-                onCommit = { navController.pop() },
-            )
-            OpenSourceLicensesRoute(onBack = { navController.pop() })
+    }
+}
+
+/**
+ * 最外层的 Scaffold，承载所有页面的弹层与对话框，并把 [content] 录成 [LocalOverlayBackdrop] 供玻璃弹层采样。
+ * 弹层宿主在录制的 Box 之外，弹层采样不到自己。
+ */
+@Composable
+private fun OverlayHost(content: @Composable () -> Unit) {
+    val overlayBackdrop = rememberBlurBackdrop()
+    Scaffold(containerColor = Color.Transparent, contentWindowInsets = WindowInsets(0)) {
+        Box(modifier = Modifier.fillMaxSize().blurSource(overlayBackdrop)) {
+            CompositionLocalProvider(LocalOverlayBackdrop provides overlayBackdrop, content = content)
         }
     }
 }

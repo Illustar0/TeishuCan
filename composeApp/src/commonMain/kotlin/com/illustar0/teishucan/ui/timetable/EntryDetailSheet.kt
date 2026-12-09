@@ -66,6 +66,7 @@ import com.illustar0.teishucan.ui.component.animation.rememberFrameTransition
 import com.illustar0.teishucan.ui.component.localizedDayName
 import com.illustar0.teishucan.ui.component.rememberClassTimeFormatter
 import com.illustar0.teishucan.ui.component.rememberShownContent
+import com.illustar0.teishucan.ui.theme.LocalOverlayBackdrop
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
@@ -74,12 +75,13 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Contacts
 import top.yukonga.miuix.kmp.icon.symbol.Location
 import top.yukonga.miuix.kmp.icon.symbol.Pin
 import top.yukonga.miuix.kmp.icon.symbol.Recent
-import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
+import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
 import top.yukonga.miuix.kmp.squircle.addSquircleRect
 import top.yukonga.miuix.kmp.squircle.isSquircleEnabled
 import top.yukonga.miuix.kmp.squircle.squircleBackground
@@ -112,8 +114,10 @@ internal fun EntryDetailSheet(
         shown.entries.single().title
     }
 
-    OverlayBottomSheet(
+    GlassBottomSheet(
         show = stack != null,
+        backdrop = LocalOverlayBackdrop.current,
+        insideMargin = BottomSheetDefaults.insideMargin,
         title = title,
         onDismissRequest = onDismissRequest,
         onDismissFinished = sheet.release,

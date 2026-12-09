@@ -49,7 +49,7 @@ Compose:
     active: true
   CompositionLocalAllowlist:
     active: true
-    allowedCompositionLocals: LocalGlassNavigationRailState,LocalIsBlurEnabled,LocalIsDarkTheme,LocalIsLiquidGlassEnabled,LocalWidgetColors
+    allowedCompositionLocals: LocalGlassNavigationRailState,LocalIsBlurEnabled,LocalIsDarkTheme,LocalIsLiquidGlassEnabled,LocalOverlayBackdrop,LocalWidgetColors
   CompositionLocalNaming:
     active: true
   ConditionHoist:

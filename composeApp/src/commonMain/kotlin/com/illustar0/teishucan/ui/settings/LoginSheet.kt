@@ -66,6 +66,7 @@ import com.illustar0.teishucan.ui.component.SheetPageBackHandler
 import com.illustar0.teishucan.ui.component.pageSlide
 import com.illustar0.teishucan.ui.component.rememberShownContent
 import com.illustar0.teishucan.ui.theme.ActionButtonSpacing
+import com.illustar0.teishucan.ui.theme.LocalOverlayBackdrop
 import kotlin.math.ceil
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
@@ -77,10 +78,11 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
+import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.icon.symbol.Close1
-import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
+import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -125,8 +127,10 @@ fun LoginSheet(
         onDismissRequest()
     }
 
-    OverlayBottomSheet(
+    GlassBottomSheet(
         show = attempt != null,
+        backdrop = LocalOverlayBackdrop.current,
+        insideMargin = BottomSheetDefaults.insideMargin,
         title = stringResource(if (shown.mfa != null) Res.string.mfa_title else Res.string.settings_login),
         startAction = {
             if (shown.mfa != null) {

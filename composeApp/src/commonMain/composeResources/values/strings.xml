@@ -435,7 +435,7 @@
     <string name="settings_theme_color_spec">Color spec</string>
     <string name="settings_theme_color_spec_only_2021">This style only supports Material 3 (2021)</string>
     <string name="settings_theme_blur">Blur effect</string>
-    <string name="settings_theme_blur_summary">Blur content behind top and bottom bars</string>
+    <string name="settings_theme_blur_summary">Blur content behind bars and pop-ups</string>
     <string name="settings_theme_navigation_bar_style">Navigation bar style</string>
     <string name="settings_theme_predictive_back">Predictive back</string>
     <string name="settings_theme_predictive_back_exit_direction">Exit direction</string>

@@ -207,7 +207,7 @@ fun AboutRoute(
         }
     }
 
-    FailureToasts(viewModel.failure)
+    FailureToasts(viewModel.logExportFailure)
 
     AboutPage(
         appPreferences = appPreferences,

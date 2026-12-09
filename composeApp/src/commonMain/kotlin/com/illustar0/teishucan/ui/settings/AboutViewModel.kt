@@ -64,7 +64,9 @@ class AboutViewModel(
     private val isExportingLogs = MutableStateFlow(false)
     private val noticeChannel = Channel<AboutNotice>(Channel.CONFLATED)
 
-    val failure: PendingFailure = updates.failure
+    private val updateFailure: PendingFailure = updates.failure
+
+    val logExportFailure = PendingFailure()
     val notices: Flow<AboutNotice> = noticeChannel.receiveAsFlow()
 
     val state: StateFlow<AboutUpdateUiState> = combine(
@@ -108,7 +110,7 @@ class AboutViewModel(
                 throw cause
             } catch (cause: Exception) {
                 val reported = cause as? UpdateRateLimitedException ?: UpdateCheckException(cause)
-                failure.capture { throw reported }
+                updateFailure.capture { throw reported }
             }
         }
     }
@@ -128,10 +130,10 @@ class AboutViewModel(
             }
         } catch (cause: InvalidUpdateApkException) {
             log.w(cause) { "Rejected invalid update package ${file.name}: $cause" }
-            viewModelScope.launch { failure.capture { throw cause } }
+            viewModelScope.launch { updateFailure.capture { throw cause } }
         } catch (cause: Exception) {
             log.e(cause) { "Could not open system installer for ${file.name}: $cause" }
-            viewModelScope.launch { failure.capture { throw UpdateInstallException(cause) } }
+            viewModelScope.launch { updateFailure.capture { throw UpdateInstallException(cause) } }
         }
     }
 
@@ -157,7 +159,7 @@ class AboutViewModel(
                     logsLog.e(cause) { "Could not share exported logs: $cause" }
                     LogExportException(cause)
                 }
-                failure.capture { throw exportFailure }
+                logExportFailure.capture { throw exportFailure }
             } finally {
                 isExportingLogs.value = false
             }

@@ -33,14 +33,21 @@ class JvmPlatformEnvironment : PlatformEnvironment {
 
     override fun casDeviceId(): String = casDeviceId(deviceId)
 
-    override fun diagnosticHeader(): DiagnosticHeader = DiagnosticHeader(
-        versionName = GeneratedAppBuildInfo.VERSION_NAME,
-        versionCode = GeneratedAppBuildInfo.VERSION_CODE,
-        osSummary = "${System.getProperty("os.name")} ${System.getProperty("os.version")}",
-        // JVM 读不到机型，改记运行时版本。
-        device = "${System.getProperty("java.vm.name")} ${System.getProperty("java.runtime.version")}",
-        supportedAbis = listOf(System.getProperty("os.arch")),
-    )
+    override fun diagnosticHeader(): DiagnosticHeader {
+        val runtimeVersion = System.getProperty("java.runtime.version") ?: System.getProperty("java.version")
+        val device = listOfNotNull(System.getProperty("java.vm.name"), runtimeVersion)
+            .filter(String::isNotBlank)
+            .joinToString(" ")
+            .ifBlank { "JVM" }
+        return DiagnosticHeader(
+            versionName = GeneratedAppBuildInfo.VERSION_NAME,
+            versionCode = GeneratedAppBuildInfo.VERSION_CODE,
+            osSummary = "${System.getProperty("os.name")} ${System.getProperty("os.version")}",
+            // 桌面端读不到机型，改记运行时版本；Native Image 下 java.runtime.version 可能为空。
+            device = device,
+            supportedAbis = listOf(System.getProperty("os.arch")),
+        )
+    }
 
     override fun installFatalCrashHook(onFatalCrash: (contextLabel: String, throwable: Throwable) -> Unit) =
         installThreadFatalCrashHook(onFatalCrash)

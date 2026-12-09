@@ -6,6 +6,7 @@ import com.illustar0.teishucan.data.InMemorySessionStore
 import com.illustar0.teishucan.data.MacKeychainSessionStore
 import com.illustar0.teishucan.data.SessionStore
 import com.illustar0.teishucan.data.SystemCalendarGateway
+import com.illustar0.teishucan.platform.ChanneledGitHubProvider
 import com.illustar0.teishucan.platform.DiagnosticsBackend
 import com.illustar0.teishucan.platform.NucleusUpdateEngine
 import com.illustar0.teishucan.platform.PlatformFeature
@@ -84,11 +85,13 @@ interface JvmAppGraph : SharedAppGraph {
     @SingleIn(AppScope::class)
     fun provideUpdateEngine(httpClient: HttpClient): PlatformFeature<UpdateEngine> {
         val releaseSource = GithubReleaseSource(httpClient)
-        val updater = createDesktopNucleusUpdater()
+        val provider = ChanneledGitHubProvider()
+        val updater = createDesktopNucleusUpdater(provider)
         return when {
             updater.isUpdateSupported() -> PlatformFeature.Available(
                 NucleusUpdateEngine(
                     updater = updater,
+                    provider = provider,
                     fetchGithubRelease = releaseSource::latest,
                 ),
             )

@@ -4,22 +4,21 @@ import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.domain.AppPreferences
 import com.illustar0.teishucan.domain.GithubUpdateChannel
 import com.illustar0.teishucan.domain.LatestRelease
+import com.illustar0.teishucan.domain.isNewerSemVer
 import com.illustar0.teishucan.domain.resolveGithubUrl
+import com.illustar0.teishucan.domain.selectPackage
 import dev.nucleusframework.core.runtime.Platform
 import dev.nucleusframework.nativehttp.NativeHttpClient.withNativeSsl
 import dev.nucleusframework.updater.NucleusUpdater
-import dev.nucleusframework.updater.UpdateFile
 import dev.nucleusframework.updater.UpdateInfo
 import dev.nucleusframework.updater.UpdateResult
 import dev.nucleusframework.updater.exception.ChecksumException
 import dev.nucleusframework.updater.exception.UpdateException
-import dev.nucleusframework.updater.provider.GitHubProvider
 import dev.nucleusframework.updater.provider.UpdateProvider
 import java.io.File
 import java.net.http.HttpClient
 import java.time.Duration
 import kotlin.concurrent.Volatile
-import kotlinx.coroutines.CancellationException
 import okio.IOException
 
 private val log = Logger.withTag("TeishuCan.Update")
@@ -27,57 +26,90 @@ private val log = Logger.withTag("TeishuCan.Update")
 private const val GithubOwner = "Illustar0"
 private const val GithubRepo = "TeishuCan"
 private const val GithubOriginPrefix = "https://github.com/"
-private const val ReleaseTagUrlPrefix = "https://github.com/$GithubOwner/$GithubRepo/releases/tag/"
+private const val GithubReleasesBaseUrl = "https://github.com/$GithubOwner/$GithubRepo/releases"
+private const val ReleaseTagUrlPrefix = "$GithubReleasesBaseUrl/tag/"
+private const val LatestChannel = "latest"
 private const val UpdaterConnectTimeoutSeconds = 15L
 private const val PercentScale = 100.0
 
+internal data class ReleaseDownloadTarget(
+    val tag: String,
+    val channel: GithubUpdateChannel = GithubUpdateChannel.Official,
+    val customProxyUrl: String = "",
+)
+
 /**
- * 始终按正式版通道解析 `latest-*.yml` 的 [UpdateProvider] 包装器。
+ * 按已知的 Release 标签与用户更新源直接拼接 Nucleus 元数据与安装包地址的 [UpdateProvider]。
  *
- * 开发构建的版本号形如 `1.1.0-dev.61+gd06cf44`，`NucleusUpdater` 默认会因其中的 `-dev`
- * 去查询名为 `dev` 的 GitHub 预发布通道并报未找到版本；固定以 `allowPrerelease = false` 查询最新正式版后，
- * `NucleusUpdater` 仍会按 SemVer 规则比较远端正式版与当前开发版（`1.1.0 > 1.1.0-dev.61 > 1.0.0`）。
+ * 桌面端通过 `api.github.com` 发现新版本后，下载阶段凭已获知的 [ReleaseDownloadTarget.tag]
+ * 直接构造 `latest-*.yml`、`.blockmap` 与安装包地址，并统一经 [resolveGithubUrl] 走用户选择的代理源，
+ * 避免直连国内连通性不佳的 `github.com` 或 `objects.githubusercontent.com`。
  */
-internal class StableChannelGitHubProvider(
-    private val delegate: UpdateProvider = GitHubProvider(owner = GithubOwner, repo = GithubRepo),
+internal class ChanneledGitHubProvider(
+    private val releasesBaseUrl: String = GithubReleasesBaseUrl,
 ) : UpdateProvider {
-    override fun getUpdateMetadataUrl(channel: String, platform: Platform): String =
-        delegate.getUpdateMetadataUrl(channel, platform)
+    @Volatile
+    var target: ReleaseDownloadTarget? = null
 
-    override fun getDownloadUrl(fileName: String, version: String): String =
-        delegate.getDownloadUrl(fileName, version)
+    override fun getUpdateMetadataUrl(channel: String, platform: Platform): String {
+        val fileName = metadataFileName(channel, platform)
+        val currentTarget = target
+        val base = releasesBaseUrl.trimEnd('/')
+        val rawUrl = if (currentTarget != null && currentTarget.tag.isNotBlank()) {
+            "$base/download/${currentTarget.tag}/$fileName"
+        } else {
+            "$base/latest/download/$fileName"
+        }
+        return rewriteUrl(rawUrl, currentTarget)
+    }
 
-    override fun getDownloadUrl(fileName: String, version: String, metadataUrl: String): String =
-        delegate.getDownloadUrl(fileName, version, metadataUrl)
+    override fun getDownloadUrl(fileName: String, version: String): String {
+        val assetName = fileName.substringAfterLast('/').replace(' ', '-')
+        val currentTarget = target
+        val tag = currentTarget?.tag?.takeIf(String::isNotBlank) ?: "v${version.removePrefix("v")}"
+        val rawUrl = "${releasesBaseUrl.trimEnd('/')}/download/$tag/$assetName"
+        return rewriteUrl(rawUrl, currentTarget)
+    }
 
-    override fun authHeaders(): Map<String, String> = delegate.authHeaders()
-
-    override fun getBlockMapUrl(fileUrl: String): String = delegate.getBlockMapUrl(fileUrl)
-
-    override fun getSignatureUrl(fileUrl: String): String = delegate.getSignatureUrl(fileUrl)
-
-    override fun resolveMetadataUrl(
-        channel: String,
-        platform: Platform,
-        httpClient: HttpClient,
-    ): String = delegate.resolveMetadataUrl(channel, platform, httpClient)
-
-    override fun resolveMetadataUrl(
-        channel: String,
-        platform: Platform,
-        httpClient: HttpClient,
-        currentVersion: String,
-        allowPrerelease: Boolean,
-    ): String = delegate.resolveMetadataUrl(
-        channel = channel,
-        platform = platform,
-        httpClient = httpClient,
-        currentVersion = currentVersion,
-        allowPrerelease = false,
-    )
+    private fun rewriteUrl(rawUrl: String, currentTarget: ReleaseDownloadTarget?): String {
+        if (currentTarget == null || !rawUrl.startsWith(GithubOriginPrefix, ignoreCase = true)) {
+            return rawUrl
+        }
+        return resolveGithubUrl(
+            rawUrl = rawUrl,
+            channel = currentTarget.channel,
+            customProxyUrl = currentTarget.customProxyUrl,
+        )
+    }
 }
 
-internal fun createDesktopNucleusUpdater(): NucleusUpdater {
+internal fun metadataFileName(channel: String, platform: Platform): String = when (platform) {
+    Platform.MacOS -> "$channel-mac.yml"
+    Platform.Linux -> "$channel-linux.yml"
+    Platform.Windows, Platform.Unknown -> "$channel.yml"
+}
+
+internal fun desktopArchSuffix(osArch: String): String {
+    val normalized = osArch.lowercase()
+    return if ("aarch64" in normalized || "arm64" in normalized) "arm64" else "x64"
+}
+
+/** 判断 [release] 的发布资产中是否包含当前桌面系统与 CPU 架构所需的 Nucleus 自更新清单及安装包。 */
+internal fun isDesktopPackageAvailable(
+    release: LatestRelease,
+    platform: Platform,
+    osArch: String,
+): Boolean {
+    val expectedMetadata = metadataFileName(LatestChannel, platform)
+    if (release.assets.none { it.name == expectedMetadata }) return false
+    if (platform == Platform.MacOS) {
+        val zipSuffix = "macos-${desktopArchSuffix(osArch)}.zip"
+        return selectPackage(release.assets, release.version, listOf(zipSuffix)) != null
+    }
+    return true
+}
+
+internal fun createDesktopNucleusUpdater(provider: UpdateProvider): NucleusUpdater {
     val jdkHttpClient = HttpClient.newBuilder()
         .followRedirects(HttpClient.Redirect.NORMAL)
         .connectTimeout(Duration.ofSeconds(UpdaterConnectTimeoutSeconds))
@@ -85,35 +117,19 @@ internal fun createDesktopNucleusUpdater(): NucleusUpdater {
         .build()
     return NucleusUpdater {
         currentVersion = GeneratedAppBuildInfo.VERSION_NAME
-        provider = StableChannelGitHubProvider()
+        this.provider = provider
         httpClient = jdkHttpClient
     }
 }
 
-/** 按用户选择的更新源改写 GitHub 原始产物地址；本地测试源与非 GitHub 地址保持原样。 */
-internal fun UpdateInfo.withDownloadChannel(
-    channel: GithubUpdateChannel,
-    customProxyUrl: String,
-): UpdateInfo {
-    fun UpdateFile.rewrite(): UpdateFile =
-        if (url.startsWith(GithubOriginPrefix, ignoreCase = true)) {
-            copy(url = resolveGithubUrl(url, channel, customProxyUrl))
-        } else {
-            this
-        }
-    return copy(
-        files = files.map(UpdateFile::rewrite),
-        currentFile = currentFile.rewrite(),
-    )
-}
-
-/** 桌面端基于 [NucleusUpdater] 的自更新引擎，负责 `.yml` 检查、差分下载、SHA-512 校验与重启安装。 */
+/** 桌面端基于 [NucleusUpdater] 的自更新引擎：检测走 GitHub API，下载阶段经代理拉取 `.yml`、差分块与安装包并重启安装。 */
 internal class NucleusUpdateEngine(
     private val updater: NucleusUpdater,
+    private val provider: ChanneledGitHubProvider,
     private val fetchGithubRelease: suspend () -> LatestRelease?,
 ) : UpdateEngine.SelfInstall {
     @Volatile
-    private var cachedInfo: UpdateInfo? = null
+    private var cachedBypassedInfo: UpdateInfo? = null
 
     @Volatile
     private var preparedFile: File? = null
@@ -130,36 +146,67 @@ internal class NucleusUpdateEngine(
         }
     }
 
-    override suspend fun latestRelease(): LatestRelease? = when (val result = updater.checkForUpdates()) {
-        is UpdateResult.NotAvailable -> {
-            cachedInfo = null
-            null
+    private fun isBypassedFeed(): Boolean = updater.simulation != null || updater.feedOverride != null
+
+    override suspend fun latestRelease(): LatestRelease? {
+        if (!isBypassedFeed()) {
+            cachedBypassedInfo = null
+            return fetchGithubRelease()
         }
+        return when (val result = updater.checkForUpdates()) {
+            is UpdateResult.NotAvailable -> {
+                cachedBypassedInfo = null
+                null
+            }
 
-        is UpdateResult.Error -> throw result.exception.toIoException()
+            is UpdateResult.Error -> throw result.exception.toIoException()
 
-        is UpdateResult.Available -> {
-            cachedInfo = result.info
-            buildLatestRelease(result.info)
+            is UpdateResult.Available -> {
+                cachedBypassedInfo = result.info
+                val normalizedVersion = result.info.version.removePrefix("v")
+                val tag = "v$normalizedVersion"
+                LatestRelease(
+                    version = result.info.version,
+                    tag = tag,
+                    releaseUrl = "$ReleaseTagUrlPrefix$tag",
+                )
+            }
         }
     }
 
-    override fun hasInstallablePackage(release: LatestRelease): Boolean = true
+    override fun hasInstallablePackage(release: LatestRelease): Boolean =
+        isBypassedFeed() || isDesktopPackageAvailable(
+            release = release,
+            platform = Platform.Current,
+            osArch = System.getProperty("os.arch").orEmpty(),
+        )
 
     override suspend fun download(
         release: LatestRelease,
         preferences: AppPreferences,
         onProgress: suspend (Float?) -> Unit,
     ) {
-        val baseInfo = cachedInfo?.takeIf { it.version == release.version }
-            ?: resolveUpdateInfo(release.version)
-        val channeledInfo = baseInfo.withDownloadChannel(
+        val pendingRestart = updater.pendingRestartVersion.value
+        if (pendingRestart != null && !isNewerSemVer(release.version, pendingRestart)) {
+            preparedFile = null
+            onProgress(1f)
+            return
+        }
+        val normalizedVersion = release.version.removePrefix("v")
+        provider.target = ReleaseDownloadTarget(
+            tag = release.tag.ifBlank { "v$normalizedVersion" },
             channel = preferences.githubUpdateChannel,
             customProxyUrl = preferences.customGithubProxyUrl,
         )
+        val info = if (isBypassedFeed()) {
+            cachedBypassedInfo?.takeIf { it.version == release.version } ?: resolveUpdateInfo(release.version)
+        } else {
+            resolveUpdateInfo(release.version)
+        }
+        verifyManifestVersion(info, normalizedVersion)
         preparedFile = null
         try {
-            updater.downloadUpdate(channeledInfo).collect { progress ->
+            updater.downloadUpdate(info).collect { progress ->
                 val fraction = if (progress.totalBytes > 0L) {
                     (progress.percent / PercentScale).toFloat().coerceIn(0f, 1f)
                 } else {
@@ -186,41 +233,25 @@ internal class NucleusUpdateEngine(
         return UpdateInstallResult.InstallerOpened
     }
 
-    private suspend fun buildLatestRelease(info: UpdateInfo): LatestRelease {
-        val normalizedVersion = info.version.removePrefix("v")
-        val fallbackTag = "v$normalizedVersion"
-        val fallbackUrl = "$ReleaseTagUrlPrefix$fallbackTag"
-        val github = if (updater.simulation == null && updater.feedOverride == null) {
-            fetchGithubReleaseBestEffort(normalizedVersion)
-        } else {
-            null
-        }
-        return LatestRelease(
-            version = info.version,
-            tag = github?.tag?.ifBlank { fallbackTag } ?: fallbackTag,
-            notes = github?.notes.orEmpty(),
-            releaseUrl = github?.releaseUrl?.ifBlank { fallbackUrl } ?: fallbackUrl,
-        )
-    }
-
-    private suspend fun fetchGithubReleaseBestEffort(expectedVersion: String): LatestRelease? = try {
-        fetchGithubRelease()?.takeIf { it.version.removePrefix("v") == expectedVersion }
-    } catch (cause: CancellationException) {
-        throw cause
-    } catch (cause: Exception) {
-        log.i { "Proceeding without GitHub release notes: $cause" }
-        null
-    }
-
     private suspend fun resolveUpdateInfo(version: String): UpdateInfo = when (val result = updater.checkForUpdates()) {
         is UpdateResult.Available -> {
-            cachedInfo = result.info
+            if (isBypassedFeed()) {
+                cachedBypassedInfo = result.info
+            }
             result.info
         }
 
         is UpdateResult.NotAvailable -> throw IOException("Update $version is no longer available")
 
         is UpdateResult.Error -> throw result.exception.toIoException()
+    }
+
+    private fun verifyManifestVersion(info: UpdateInfo, expectedVersion: String) {
+        if (info.version.removePrefix("v") != expectedVersion) {
+            throw UpdateVerificationException(
+                "Update manifest version mismatch: expected=$expectedVersion, actual=${info.version}",
+            )
+        }
     }
 
     private fun UpdateException.toIoException(): IOException = when (this) {

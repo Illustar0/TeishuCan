@@ -1,12 +1,16 @@
 package com.illustar0.teishucan.ui.component
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.illustar0.teishucan.ui.theme.TopBarActionSpacing
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassIconButton
@@ -60,7 +64,13 @@ fun PageTopAppBar(
         titleAlpha = titleAlpha,
         centerObstructionStart = if (isRailCollapsed) railState.collapsedStart else Dp.Unspecified,
         navigationIcon = navigationIcon,
-        actions = actions,
+        actions = {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(TopBarActionSpacing),
+                verticalAlignment = Alignment.CenterVertically,
+                content = actions,
+            )
+        },
         bottomContent = bottomContent,
     )
 }

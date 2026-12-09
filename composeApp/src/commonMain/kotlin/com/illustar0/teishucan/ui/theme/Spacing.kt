@@ -10,3 +10,6 @@ val ActionButtonSpacing = 20.dp
 
 /** 设置行末尾红点徽章与相邻文字之间的间距。 */
 val InlineBadgeSpacing = 6.dp
+
+/** 顶栏并排玻璃操作按钮之间的水平间距。 */
+val TopBarActionSpacing = 8.dp

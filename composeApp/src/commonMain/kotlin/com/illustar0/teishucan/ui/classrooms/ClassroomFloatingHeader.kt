@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,10 +25,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.illustar0.teishucan.domain.ClassroomCatalogData
 import com.illustar0.teishucan.domain.ClassroomFilter
@@ -119,8 +122,8 @@ internal fun ClassroomFloatingHeader(
         )
         AnimatedVisibility(
             visible = displayedFilter.hasAnyActiveFilter(isToday),
-            enter = fadeIn() + expandVertically(),
-            exit = fadeOut() + shrinkVertically(),
+            enter = fadeIn() + expandVertically(clip = false),
+            exit = fadeOut() + shrinkVertically(clip = false),
         ) {
             FloatingActiveFilterChipsRow(
                 displayedFilter = displayedFilter,
@@ -221,6 +224,7 @@ private fun ClassroomDateToolbar(
 }
 
 private val FloatingChipsBottomPadding = 8.dp
+private val FloatingChipShadowBleed = 20.dp
 
 @Composable
 private fun FloatingActiveFilterChipsRow(
@@ -247,74 +251,101 @@ private fun FloatingActiveFilterChipsRow(
     }
     val seatsLabel = activeSeatsLabel(displayedFilter.minSeats, displayedFilter.maxSeats)
 
+    // 在 horizontalScroll 内留出上下阴影出血区并用布局偏移抵消，避免滚动容器的垂直裁剪切出阴影横线。
     // 不加 fillMaxWidth：只有一两枚胶囊时右侧留空，点按和上下滑动都能直接落到底层列表上。
-    Row(
-        modifier = Modifier
-            .horizontalScroll(rememberScrollState())
-            .padding(
-                start = ClassroomBrowserDefaults.HorizontalPadding,
-                end = ClassroomBrowserDefaults.HorizontalPadding,
-                bottom = FloatingChipsBottomPadding,
-            ),
-        horizontalArrangement = Arrangement.spacedBy(ClassroomBrowserDefaults.ChipSpacing),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (displayedFilter.onlyAvailable) {
-            FloatingRemovableFilterChip(
-                label = stringResource(Res.string.classrooms_filter_only_available),
-                backdrop = backdrop,
-                onRemove = { onFilterChange(rawFilter.copy(onlyAvailable = false)) },
+    Box(
+        modifier = Modifier.layout { measurable, constraints ->
+            val bleedPx = FloatingChipShadowBleed.roundToPx()
+            val looseConstraints = constraints.copy(
+                minHeight = 0,
+                maxHeight = if (constraints.maxHeight == Constraints.Infinity) {
+                    Constraints.Infinity
+                } else {
+                    constraints.maxHeight + bleedPx * 2
+                },
             )
-        }
-        if (timeLabel != null) {
-            FloatingRemovableFilterChip(
-                label = timeLabel,
-                backdrop = backdrop,
-                onRemove = { onFilterChange(rawFilter.copy(timeFilter = ClassroomTimeFilter.Now)) },
-            )
-        }
-        if (selectedCampusName != null) {
-            FloatingRemovableFilterChip(
-                label = selectedCampusName,
-                backdrop = backdrop,
-                onRemove = { onFilterChange(rawFilter.copy(campusId = null)) },
-            )
-        }
-        if (displayedFilter.buildingIds.isNotEmpty()) {
-            FloatingRemovableFilterChip(
-                label = selectedBuildingLabel
-                    ?: stringResource(Res.string.classrooms_filter_buildings_count, displayedFilter.buildingIds.size),
-                backdrop = backdrop,
-                onRemove = { onFilterChange(rawFilter.copy(buildingIds = emptySet())) },
-            )
-        }
-        if (displayedFilter.roomTypeIds.isNotEmpty()) {
-            FloatingRemovableFilterChip(
-                label = selectedRoomTypeLabel
-                    ?: stringResource(Res.string.classrooms_filter_room_types_count, displayedFilter.roomTypeIds.size),
-                backdrop = backdrop,
-                onRemove = { onFilterChange(rawFilter.copy(roomTypeIds = emptySet())) },
-            )
-        }
-        if (displayedFilter.floors.isNotEmpty()) {
-            val singleFloor = displayedFilter.floors.singleOrNull()
-            val floorLabel = if (singleFloor != null) {
-                stringResource(Res.string.classrooms_floor_label, singleFloor)
-            } else {
-                stringResource(Res.string.classrooms_filter_floors_count, displayedFilter.floors.size)
+            val placeable = measurable.measure(looseConstraints)
+            val layoutHeight = (placeable.height - bleedPx * 2).coerceAtLeast(0)
+            layout(placeable.width, layoutHeight) {
+                placeable.placeRelative(0, -bleedPx)
             }
-            FloatingRemovableFilterChip(
-                label = floorLabel,
-                backdrop = backdrop,
-                onRemove = { onFilterChange(rawFilter.copy(floors = emptySet())) },
-            )
-        }
-        if (seatsLabel != null) {
-            FloatingRemovableFilterChip(
-                label = seatsLabel,
-                backdrop = backdrop,
-                onRemove = { onFilterChange(rawFilter.copy(minSeats = null, maxSeats = null)) },
-            )
+        },
+    ) {
+        Row(
+            modifier = Modifier
+                .horizontalScroll(rememberScrollState())
+                .padding(vertical = FloatingChipShadowBleed)
+                .padding(
+                    start = ClassroomBrowserDefaults.HorizontalPadding,
+                    end = ClassroomBrowserDefaults.HorizontalPadding,
+                    bottom = FloatingChipsBottomPadding,
+                ),
+            horizontalArrangement = Arrangement.spacedBy(ClassroomBrowserDefaults.ChipSpacing),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (displayedFilter.onlyAvailable) {
+                FloatingRemovableFilterChip(
+                    label = stringResource(Res.string.classrooms_filter_only_available),
+                    backdrop = backdrop,
+                    onRemove = { onFilterChange(rawFilter.copy(onlyAvailable = false)) },
+                )
+            }
+            if (timeLabel != null) {
+                FloatingRemovableFilterChip(
+                    label = timeLabel,
+                    backdrop = backdrop,
+                    onRemove = { onFilterChange(rawFilter.copy(timeFilter = ClassroomTimeFilter.Now)) },
+                )
+            }
+            if (selectedCampusName != null) {
+                FloatingRemovableFilterChip(
+                    label = selectedCampusName,
+                    backdrop = backdrop,
+                    onRemove = { onFilterChange(rawFilter.copy(campusId = null)) },
+                )
+            }
+            if (displayedFilter.buildingIds.isNotEmpty()) {
+                FloatingRemovableFilterChip(
+                    label = selectedBuildingLabel
+                        ?: stringResource(
+                            Res.string.classrooms_filter_buildings_count,
+                            displayedFilter.buildingIds.size,
+                        ),
+                    backdrop = backdrop,
+                    onRemove = { onFilterChange(rawFilter.copy(buildingIds = emptySet())) },
+                )
+            }
+            if (displayedFilter.roomTypeIds.isNotEmpty()) {
+                FloatingRemovableFilterChip(
+                    label = selectedRoomTypeLabel
+                        ?: stringResource(
+                            Res.string.classrooms_filter_room_types_count,
+                            displayedFilter.roomTypeIds.size,
+                        ),
+                    backdrop = backdrop,
+                    onRemove = { onFilterChange(rawFilter.copy(roomTypeIds = emptySet())) },
+                )
+            }
+            if (displayedFilter.floors.isNotEmpty()) {
+                val singleFloor = displayedFilter.floors.singleOrNull()
+                val floorLabel = if (singleFloor != null) {
+                    stringResource(Res.string.classrooms_floor_label, singleFloor)
+                } else {
+                    stringResource(Res.string.classrooms_filter_floors_count, displayedFilter.floors.size)
+                }
+                FloatingRemovableFilterChip(
+                    label = floorLabel,
+                    backdrop = backdrop,
+                    onRemove = { onFilterChange(rawFilter.copy(floors = emptySet())) },
+                )
+            }
+            if (seatsLabel != null) {
+                FloatingRemovableFilterChip(
+                    label = seatsLabel,
+                    backdrop = backdrop,
+                    onRemove = { onFilterChange(rawFilter.copy(minSeats = null, maxSeats = null)) },
+                )
+            }
         }
     }
 }

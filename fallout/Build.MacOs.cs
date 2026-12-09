@@ -6,6 +6,7 @@ using Serilog;
 partial class Build
 {
     Tool Hdiutil => ToolResolver.GetEnvironmentOrPathTool("hdiutil");
+    Tool Ditto => ToolResolver.GetEnvironmentOrPathTool("ditto");
 
     Target BuildMacOs => target => target
         .Description("Builds the GraalVM native macOS app bundle with embedded widgets.")
@@ -18,36 +19,80 @@ partial class Build
         });
 
     Target PackageMacOs => target => target
-        .Description("Packages the GraalVM native macOS DMG and verifies the bundled app signature.")
+        .Description("Packages the GraalVM native macOS DMG, ZIP, blockmaps, and merged latest-mac.yml.")
         .Executes(() =>
         {
             Assert.True(OperatingSystem.IsMacOS(), "PackageMacOs requires macOS.");
             var version = GetVersion();
 
             RunGradle(
-                ":desktopApp:packageGraalvmDmg",
+                ":desktopApp:packageGraalvmDmg :desktopApp:packageGraalvmZip :desktopApp:mergeGraalvmUpdateYml",
                 WithEnvironment(("TEISHUCAN_OFFICIAL_BUILD", IsOfficialBuild ? "true" : "false")));
 
-            var dmgDirectory = RootDirectory / "desktopApp/build/compose/binaries/main/graalvm-dmg";
-            var dmgs = dmgDirectory.GlobFiles("*.dmg");
-            Assert.HasSingleItem(dmgs, $"Expected 1 DMG in '{dmgDirectory}' but found {dmgs.Count}.");
+            var binariesRoot = RootDirectory / "desktopApp/build/compose/binaries/main";
+            var artifactPrefix = $"TeishuCan-{version.VersionName}-macos-arm64";
+            var sourceDmg = binariesRoot / "graalvm-dmg" / $"{artifactPrefix}.dmg";
+            var sourceDmgBlockmap = binariesRoot / "graalvm-dmg" / $"{artifactPrefix}.dmg.blockmap";
+            var sourceZip = binariesRoot / "graalvm-zip" / $"{artifactPrefix}.zip";
+            var sourceZipBlockmap = binariesRoot / "graalvm-zip" / $"{artifactPrefix}.zip.blockmap";
+            var sourceManifest = binariesRoot / "graalvm-update-yml" / "latest-mac.yml";
+
+            Assert.FileExists(sourceDmg);
+            Assert.FileExists(sourceZip);
+            Assert.FileExists(sourceZipBlockmap);
+            Assert.FileExists(sourceManifest);
+
+            // Apple 芯片不运行签名损坏的程序，分别核验 DMG 与自更新 ZIP 里的 .app 签名是否完好。
+            VerifyMacOsDmgSignature(sourceDmg);
+            VerifyMacOsZipSignature(sourceZip);
 
             DistDirectory.CreateDirectory();
-            var destinationDmg = DistDirectory / $"TeishuCan-{version.VersionName}-macos-arm64.dmg";
-            dmgs.Single().Copy(destinationDmg, ExistsPolicy.FileOverwrite);
+            var destinationDmg = DistDirectory / sourceDmg.Name;
+            var destinationZip = DistDirectory / sourceZip.Name;
+            var destinationZipBlockmap = DistDirectory / sourceZipBlockmap.Name;
+            var destinationManifest = DistDirectory / sourceManifest.Name;
 
-            // Apple 芯片不运行签名损坏的程序，挂载 DMG 检查其中 .app 的签名是否完好。
-            var mountPoint = ScratchDirectory / $"dmg-{Guid.NewGuid():N}";
-            Hdiutil($"attach -nobrowse -readonly -mountpoint {mountPoint} {destinationDmg}", workingDirectory: RootDirectory);
-            try
+            sourceDmg.Copy(destinationDmg, ExistsPolicy.FileOverwrite);
+            if (sourceDmgBlockmap.FileExists())
             {
-                Codesign($"--verify --deep --strict --verbose=2 {mountPoint / "TeishuCan.app"}", workingDirectory: RootDirectory);
+                sourceDmgBlockmap.Copy(DistDirectory / sourceDmgBlockmap.Name, ExistsPolicy.FileOverwrite);
             }
-            finally
-            {
-                Hdiutil($"detach {mountPoint}", workingDirectory: RootDirectory);
-            }
+            sourceZip.Copy(destinationZip, ExistsPolicy.FileOverwrite);
+            sourceZipBlockmap.Copy(destinationZipBlockmap, ExistsPolicy.FileOverwrite);
+            sourceManifest.Copy(destinationManifest, ExistsPolicy.FileOverwrite);
 
-            Log.Information("Packaged and verified DMG: {DmgFile}", destinationDmg);
+            Log.Information(
+                "Packaged and verified macOS release artifacts: {DmgFile}, {ZipFile}, {ManifestFile}",
+                destinationDmg,
+                destinationZip,
+                destinationManifest);
         });
+
+    void VerifyMacOsDmgSignature(AbsolutePath dmgFile)
+    {
+        var mountPoint = ScratchDirectory / $"dmg-{Guid.NewGuid():N}";
+        Hdiutil($"attach -nobrowse -readonly -mountpoint {mountPoint} {dmgFile}", workingDirectory: RootDirectory);
+        try
+        {
+            Codesign($"--verify --deep --strict --verbose=2 {mountPoint / "TeishuCan.app"}", workingDirectory: RootDirectory);
+        }
+        finally
+        {
+            Hdiutil($"detach {mountPoint}", workingDirectory: RootDirectory);
+        }
+    }
+
+    void VerifyMacOsZipSignature(AbsolutePath zipFile)
+    {
+        var extractDir = (ScratchDirectory / $"zip-{Guid.NewGuid():N}").CreateOrCleanDirectory();
+        try
+        {
+            Ditto($"-x -k {zipFile} {extractDir}", workingDirectory: RootDirectory);
+            Codesign($"--verify --deep --strict --verbose=2 {extractDir / "TeishuCan.app"}", workingDirectory: RootDirectory);
+        }
+        finally
+        {
+            extractDir.DeleteDirectory();
+        }
+    }
 }

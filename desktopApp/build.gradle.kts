@@ -1,6 +1,7 @@
 import dev.nucleusframework.desktop.application.dsl.TargetFormat
 import dev.nucleusframework.desktop.application.tasks.AbstractElectronBuilderPackageTask
 import dev.nucleusframework.desktop.application.tasks.AbstractJPackageTask
+import dev.nucleusframework.desktop.application.tasks.AbstractMergeUpdateYmlTask
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -45,9 +46,11 @@ nucleus.application {
     }
 
     nativeDistributions {
-        targetFormats(TargetFormat.Dmg)
+        targetFormats(TargetFormat.Dmg, TargetFormat.Zip)
         packageName = "TeishuCan"
         packageVersion = projectVersion.versionCore
+        // 让 electron-builder 直接按发布命名产出产物，保证 latest-mac.yml 与 .blockmap 里的文件名一致。
+        artifactName = "TeishuCan-${projectVersion.versionName}-macos-\${arch}.\${ext}"
         // 清理依赖 JAR 中非当前系统与架构的原生库（如其他平台的 libzzu、JNA），避免被打入原生镜像堆。
         cleanupNativeLibs = true
         protocol("TeishuCan", "teishucan")
@@ -111,6 +114,19 @@ if (System.getProperty("os.name").startsWith("Mac")) {
                 entitlements(widgetPackaging.file("ClassWidgets.entitlements").asFile)
             }
         }
+    }
+
+    val graalvmPackageTasks = tasks.withType<AbstractElectronBuilderPackageTask>().matching {
+        it.name == "packageGraalvmDmg" || it.name == "packageGraalvmZip"
+    }
+    tasks.register<AbstractMergeUpdateYmlTask>("mergeGraalvmUpdateYml") {
+        description = "Merges DMG and ZIP auto-update manifests into a single latest-mac.yml."
+        dependsOn(graalvmPackageTasks)
+        perFormatOutputDirs.from(
+            layout.buildDirectory.dir("compose/binaries/main/graalvm-dmg"),
+            layout.buildDirectory.dir("compose/binaries/main/graalvm-zip"),
+        )
+        destinationDir.set(layout.buildDirectory.dir("compose/binaries/main/graalvm-update-yml"))
     }
 }
 

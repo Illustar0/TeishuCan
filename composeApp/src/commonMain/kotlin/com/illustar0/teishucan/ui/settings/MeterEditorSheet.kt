@@ -91,8 +91,6 @@ import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.BreadcrumbBar
 import top.yukonga.miuix.kmp.basic.BreadcrumbItem
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.SearchBar
@@ -101,6 +99,7 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.icon.symbol.Close1
@@ -312,7 +311,7 @@ private fun MeterDetail(
     onRecharge: () -> Unit,
 ) {
     Column {
-        Card(colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)) {
+        GlassCard {
             BasicComponent(
                 title = stringResource(Res.string.home_remaining_electricity),
                 endActions = { MeterReadingText(kilowattHours = reading) },
@@ -432,10 +431,7 @@ private fun MeterForm(
             label = stringResource(Res.string.electricity_meter_name),
             lineLimits = TextFieldLineLimits.SingleLine,
         )
-        Card(
-            modifier = Modifier.padding(top = 12.dp),
-            colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer),
-        ) {
+        GlassCard(modifier = Modifier.padding(top = 12.dp)) {
             ArrowPreference(
                 title = stringResource(Res.string.electricity_meter_location),
                 summary = state.location?.path ?: stringResource(Res.string.electricity_meter_not_selected),
@@ -600,7 +596,7 @@ private fun MeterOptionList(
         overscrollEffect = null,
     ) {
         item(key = "options") {
-            Card(colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)) {
+            GlassCard {
                 options.forEach { option ->
                     ArrowPreference(
                         title = option.name,

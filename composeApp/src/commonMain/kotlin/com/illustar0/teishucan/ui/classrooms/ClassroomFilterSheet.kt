@@ -98,7 +98,6 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -109,6 +108,7 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.icon.symbol.Close1
@@ -258,10 +258,7 @@ internal fun ClassroomFilterSheet(
                         overscrollEffect = null,
                     ) {
                         item(key = "only-available") {
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer),
-                            ) {
+                            GlassCard(modifier = Modifier.fillMaxWidth()) {
                                 SwitchPreference(
                                     title = stringResource(Res.string.classrooms_filter_only_available),
                                     summary = stringResource(Res.string.classrooms_filter_only_available_summary),
@@ -539,9 +536,8 @@ private fun FilterSectionCard(
                 content = titleActions,
             )
         }
-        Card(
+        GlassCard(
             modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer),
             insideMargin = ClassroomBrowserDefaults.SheetCardInsideMargin,
         ) {
             content()

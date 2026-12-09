@@ -41,12 +41,11 @@ import com.illustar0.teishucan.ui.theme.LocalOverlayBackdrop
 import com.illustar0.zzu.Decimal
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.icon.symbol.Close1
@@ -183,7 +182,7 @@ private fun PaymentChannelPage(
     onChannelSelect: (PaymentChannel) -> Unit,
 ) {
     Column {
-        Card(colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)) {
+        GlassCard {
             BasicComponent(
                 title = stringResource(Res.string.campus_card_recharge_amount),
                 endActions = {
@@ -195,10 +194,7 @@ private fun PaymentChannelPage(
                 },
             )
         }
-        Card(
-            modifier = Modifier.padding(top = 12.dp),
-            colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer),
-        ) {
+        GlassCard(modifier = Modifier.padding(top = 12.dp)) {
             order.channels.forEach { channel ->
                 ArrowPreference(
                     title = channel.name,

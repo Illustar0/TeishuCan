@@ -169,6 +169,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ContactsCircle
 import top.yukonga.miuix.kmp.icon.symbol.Next
@@ -915,7 +916,7 @@ private fun AccountDetailSheet(
                 .navigationBarsPadding()
                 .padding(bottom = SheetBottomPadding),
         ) {
-            Card(colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)) {
+            GlassCard {
                 LabeledDetailRow(
                     label = stringResource(Res.string.home_profile_name),
                     value = shown.profile.name,

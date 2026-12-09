@@ -34,10 +34,9 @@ import com.illustar0.teishucan.ui.theme.LocalOverlayBackdrop
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.number
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleSurface
@@ -86,9 +85,8 @@ internal fun WeekPickerSheet(
                 .navigationBarsPadding()
                 .padding(bottom = CardSpacing),
         ) {
-            Card(
+            GlassCard(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer),
                 insideMargin = PaddingValues(CardSpacing),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(GridSpacing)) {

@@ -51,12 +51,11 @@ import kotlinx.datetime.YearMonth
 import kotlinx.datetime.number
 import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
 import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
@@ -213,9 +212,8 @@ fun DatePickerSheet(
                 .navigationBarsPadding()
                 .padding(bottom = CalendarSheetBottomSpacing),
         ) {
-            Card(
+            GlassCard(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer),
                 insideMargin = CalendarCardInsideMargin,
             ) {
                 MonthCalendar(

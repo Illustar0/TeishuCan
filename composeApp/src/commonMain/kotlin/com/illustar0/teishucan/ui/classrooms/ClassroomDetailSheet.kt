@@ -66,12 +66,11 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Location
 import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
@@ -118,7 +117,7 @@ internal fun ClassroomDetailSheet(
                 .navigationBarsPadding()
                 .padding(bottom = ClassroomBrowserDefaults.SheetBottomSpacing),
         ) {
-            Card(colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)) {
+            GlassCard {
                 CopyableDetailRow(
                     icon = MiuixIcons.Symbol.Location,
                     label = stringResource(Res.string.classrooms_detail_location),
@@ -134,10 +133,7 @@ internal fun ClassroomDetailSheet(
                 modifier = Modifier.padding(top = ClassroomBrowserDefaults.SheetSectionSpacing),
                 insideMargin = ClassroomBrowserDefaults.SheetTitleMargin,
             )
-            Card(
-                colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer),
-                insideMargin = ClassroomBrowserDefaults.SheetCardInsideMargin,
-            ) {
+            GlassCard(insideMargin = ClassroomBrowserDefaults.SheetCardInsideMargin) {
                 ClassroomPeriodOverviewGrid(
                     room = displayed,
                     selectedPeriods = selectedPeriods,
@@ -150,7 +146,7 @@ internal fun ClassroomDetailSheet(
                 modifier = Modifier.padding(top = ClassroomBrowserDefaults.SheetSectionSpacing),
                 insideMargin = ClassroomBrowserDefaults.SheetTitleMargin,
             )
-            Card(colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)) {
+            GlassCard {
                 if (mergedOccupations.isEmpty()) {
                     BasicComponent(
                         title = stringResource(Res.string.classrooms_status_all_day_free),

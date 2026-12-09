@@ -61,12 +61,12 @@ import com.illustar0.teishucan.resources.ic_lucide_minus
 import com.illustar0.teishucan.resources.ic_lucide_plus
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -330,9 +330,8 @@ internal fun ClassroomBuildingEditorContent(
 
 @Composable
 private fun EditorEmptySectionCard(text: String) {
-    Card(
+    GlassCard(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer),
         insideMargin = ClassroomBrowserDefaults.SheetCardInsideMargin,
     ) {
         Text(

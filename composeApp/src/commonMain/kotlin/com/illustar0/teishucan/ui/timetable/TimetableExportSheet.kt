@@ -81,8 +81,6 @@ import com.illustar0.teishucan.ui.theme.LocalOverlayBackdrop
 import com.illustar0.teishucan.ui.theme.color
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -90,6 +88,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.icon.symbol.Close1
@@ -298,7 +297,7 @@ private fun ExportMainContent(
                     text = stringResource(Res.string.settings_class_reminder_permissions_section),
                     insideMargin = SheetSectionMargin,
                 )
-                Card(colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)) {
+                GlassCard {
                     ArrowPreference(
                         title = stringResource(Res.string.timetable_export_permission_title),
                         summary = stringResource(Res.string.timetable_export_permission_summary),
@@ -308,7 +307,7 @@ private fun ExportMainContent(
             }
         }
 
-        Card(colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)) {
+        GlassCard {
             if (exportState.isSystemCalendarSupported) {
                 TargetCalendarDropdown(
                     exportState = exportState,
@@ -493,7 +492,7 @@ private fun CustomCalendarForm(draft: TimetableExportSheetState) {
             modifier = Modifier.padding(top = CardSpacing),
             insideMargin = SheetSectionMargin,
         )
-        Card(colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)) {
+        GlassCard {
             SeedColorPicker(
                 selectedColor = draft.customColor,
                 onColorSelect = { draft.customColor = it },

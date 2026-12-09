@@ -73,12 +73,11 @@ import kotlin.time.TimeMark
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.icon.symbol.Close1
@@ -299,10 +298,7 @@ private fun MfaCodePage(
             mfaHelperText(isCodeRequested = isCodeRequested, securePhone = mfa.securePhone),
         )
         LoginFailureText(attempt.failure)
-        Card(
-            modifier = Modifier.padding(top = 12.dp),
-            colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer),
-        ) {
+        GlassCard(modifier = Modifier.padding(top = 12.dp)) {
             CheckboxPreference(
                 title = stringResource(Res.string.mfa_trust_device),
                 summary = stringResource(Res.string.mfa_trust_device_summary),

@@ -1,7 +1,9 @@
 package com.illustar0.teishucan.ui.classrooms
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -61,6 +63,7 @@ import com.illustar0.teishucan.ui.component.PageTopAppBar
 import com.illustar0.teishucan.ui.theme.CardSpacing
 import com.illustar0.teishucan.ui.theme.LocalIsBlurEnabled
 import com.illustar0.teishucan.ui.theme.TeishuCanTheme
+import com.illustar0.teishucan.ui.theme.TopBarActionSpacing
 import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -138,12 +141,32 @@ fun AvailableClassroomsPage(
                         blurEnabled = isBlurEnabled,
                     ) { 1f },
                     navigationIcon = {
-                        GlassIconButton(onClick = onBack) {
-                            Icon(
-                                painter = rememberSymbolPainter(MiuixIcons.Symbol.Back),
-                                contentDescription = stringResource(Res.string.navigate_back),
-                                tint = MiuixTheme.colorScheme.onBackground,
-                            )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(TopBarActionSpacing),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            GlassIconButton(onClick = onBack) {
+                                Icon(
+                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Back),
+                                    contentDescription = stringResource(Res.string.navigate_back),
+                                    tint = MiuixTheme.colorScheme.onBackground,
+                                )
+                            }
+                            // 玻璃按钮没有禁用态：刷新期间忽略点按，并向无障碍服务报告为禁用。
+                            GlassIconButton(
+                                onClick = { if (!state.isRefreshing) onRefresh() },
+                                modifier = Modifier.semantics { if (state.isRefreshing) disabled() },
+                            ) {
+                                Icon(
+                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Refresh),
+                                    contentDescription = stringResource(Res.string.classrooms_refresh),
+                                    tint = if (state.isRefreshing) {
+                                        MiuixTheme.colorScheme.disabledOnSecondaryVariant
+                                    } else {
+                                        MiuixTheme.colorScheme.onBackground
+                                    },
+                                )
+                            }
                         }
                     },
                     actions = {
@@ -152,21 +175,6 @@ fun AvailableClassroomsPage(
                                 painter = rememberSymbolPainter(MiuixIcons.Symbol.Search),
                                 contentDescription = searchPlaceholder,
                                 tint = MiuixTheme.colorScheme.onBackground,
-                            )
-                        }
-                        // 玻璃按钮没有禁用态：刷新期间忽略点按，并向无障碍服务报告为禁用。
-                        GlassIconButton(
-                            onClick = { if (!state.isRefreshing) onRefresh() },
-                            modifier = Modifier.semantics { if (state.isRefreshing) disabled() },
-                        ) {
-                            Icon(
-                                painter = rememberSymbolPainter(MiuixIcons.Symbol.Refresh),
-                                contentDescription = stringResource(Res.string.classrooms_refresh),
-                                tint = if (state.isRefreshing) {
-                                    MiuixTheme.colorScheme.disabledOnSecondaryVariant
-                                } else {
-                                    MiuixTheme.colorScheme.onBackground
-                                },
                             )
                         }
                         GlassIconButton(onClick = { activeSheet = ClassroomSheet.Filter() }) {

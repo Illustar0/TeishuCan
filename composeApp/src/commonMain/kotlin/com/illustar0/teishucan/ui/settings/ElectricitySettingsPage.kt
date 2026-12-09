@@ -17,6 +17,7 @@ import com.illustar0.teishucan.domain.MeterLocation
 import com.illustar0.teishucan.domain.MeterOption
 import com.illustar0.teishucan.domain.MeterReading
 import com.illustar0.teishucan.domain.ThemeSettings
+import com.illustar0.teishucan.platform.PlatformCapabilities
 import com.illustar0.teishucan.resources.Res
 import com.illustar0.teishucan.resources.electricity_meter_add
 import com.illustar0.teishucan.resources.electricity_meter_empty
@@ -27,6 +28,7 @@ import com.illustar0.teishucan.resources.navigate_back
 import com.illustar0.teishucan.resources.settings_electricity
 import com.illustar0.teishucan.ui.component.PageTopAppBar
 import com.illustar0.teishucan.ui.component.RefreshContainer
+import com.illustar0.teishucan.ui.component.TopBarRefreshButton
 import com.illustar0.teishucan.ui.component.formatKilowattHours
 import com.illustar0.teishucan.ui.theme.CardSpacing
 import com.illustar0.teishucan.ui.theme.TeishuCanTheme
@@ -83,6 +85,9 @@ fun ElectricitySettingsPage(
                             contentDescription = stringResource(Res.string.navigate_back),
                             tint = MiuixTheme.colorScheme.onBackground,
                         )
+                    }
+                    if (!PlatformCapabilities.isPullToRefreshSupported) {
+                        TopBarRefreshButton(isRefreshing = isRefreshing, onRefresh = onRefresh)
                     }
                 },
                 actions = {

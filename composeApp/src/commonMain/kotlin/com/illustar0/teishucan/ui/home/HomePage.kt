@@ -44,6 +44,7 @@ import com.illustar0.teishucan.domain.PeriodMark
 import com.illustar0.teishucan.domain.StudentProfile
 import com.illustar0.teishucan.domain.ThemeSettings
 import com.illustar0.teishucan.domain.TimetableEntry
+import com.illustar0.teishucan.platform.PlatformCapabilities
 import com.illustar0.teishucan.resources.Res
 import com.illustar0.teishucan.resources.destination_home
 import com.illustar0.teishucan.resources.home_campus_card_balance
@@ -71,6 +72,7 @@ import com.illustar0.teishucan.ui.component.PageTopAppBar
 import com.illustar0.teishucan.ui.component.PeriodStrip
 import com.illustar0.teishucan.ui.component.PeriodStripDefaults
 import com.illustar0.teishucan.ui.component.RefreshContainer
+import com.illustar0.teishucan.ui.component.TopBarRefreshButton
 import com.illustar0.teishucan.ui.component.formatKilowattHours
 import com.illustar0.teishucan.ui.component.formatYuan
 import com.illustar0.teishucan.ui.component.rememberClassTimeFormatter
@@ -230,6 +232,11 @@ private fun HomeScaffold(
                 title = stringResource(Res.string.destination_home),
                 backdrop = backdrop,
                 scrollBehavior = scrollBehavior,
+                navigationIcon = {
+                    if (onRefresh != null && !PlatformCapabilities.isPullToRefreshSupported) {
+                        TopBarRefreshButton(isRefreshing = isRefreshing, onRefresh = onRefresh)
+                    }
+                },
             )
         },
     ) { innerPadding ->

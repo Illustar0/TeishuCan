@@ -32,4 +32,7 @@ internal actual object PlatformCapabilities {
     /** 由 Custom Tabs 提供。 */
     actual val isInAppBrowserSupported: Boolean
         get() = true
+
+    actual val isPullToRefreshSupported: Boolean
+        get() = true
 }

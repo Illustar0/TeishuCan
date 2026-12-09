@@ -24,4 +24,7 @@ internal actual object PlatformCapabilities {
 
     actual val isInAppBrowserSupported: Boolean
         get() = false
+
+    actual val isPullToRefreshSupported: Boolean
+        get() = false
 }

@@ -20,4 +20,7 @@ internal expect object PlatformCapabilities {
 
     /** 外部链接能在应用内的浏览器页面打开，用户可以在它和系统浏览器之间选择。 */
     val isInAppBrowserSupported: Boolean
+
+    /** 是否以触摸下拉作为主要刷新手势；不支持的平台在页面顶栏提供显式刷新按钮。 */
+    val isPullToRefreshSupported: Boolean
 }

@@ -47,6 +47,7 @@ import com.illustar0.teishucan.domain.TimetableEntry
 import com.illustar0.teishucan.domain.TimetableTerm
 import com.illustar0.teishucan.domain.TimetableWeek
 import com.illustar0.teishucan.domain.lessonsForExport
+import com.illustar0.teishucan.platform.PlatformCapabilities
 import com.illustar0.teishucan.resources.Res
 import com.illustar0.teishucan.resources.destination_timetable
 import com.illustar0.teishucan.resources.timetable_back_to_current_week
@@ -70,6 +71,7 @@ import com.illustar0.teishucan.ui.component.LocalizedFormatter
 import com.illustar0.teishucan.ui.component.PageTopAppBar
 import com.illustar0.teishucan.ui.component.RefreshContainer
 import com.illustar0.teishucan.ui.component.Timetable
+import com.illustar0.teishucan.ui.component.TopBarRefreshButton
 import com.illustar0.teishucan.ui.component.animation.CalmMotion
 import com.illustar0.teishucan.ui.component.rememberLocalizedFormatter
 import com.illustar0.teishucan.ui.theme.CardSpacing
@@ -200,6 +202,9 @@ fun TimetablePage(
         animationSpec = CalmMotion.spring(),
     )
 
+    // 切换到未加载的学期不算刷新，但同样用刷新状态表示加载中。
+    val isRefreshing = state.isRefreshing || state.status == TimetableStatus.Loading
+
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
             topBar = {
@@ -208,6 +213,11 @@ fun TimetablePage(
                     backdrop = backdrop,
                     scrollBehavior = scrollBehavior,
                     subtitle = term?.let { termName(it) }.orEmpty(),
+                    navigationIcon = {
+                        if (!PlatformCapabilities.isPullToRefreshSupported) {
+                            TopBarRefreshButton(isRefreshing = isRefreshing, onRefresh = onRefresh)
+                        }
+                    },
                     actions = {
                         if (readyTerm != null) {
                             GlassIconButton(onClick = exportCallbacks.onOpenSheet) {
@@ -247,8 +257,7 @@ fun TimetablePage(
             }
             // 周切换条属于被下拉的内容，刷新指示器才会出现在它上方。
             RefreshContainer(
-                // 切换到未加载的学期不算刷新，但同样由这个指示器表示加载中。
-                isRefreshing = state.isRefreshing || state.status == TimetableStatus.Loading,
+                isRefreshing = isRefreshing,
                 onRefresh = onRefresh,
                 scrollBehavior = scrollBehavior,
                 contentPadding = PaddingValues(top = topPadding),

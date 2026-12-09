@@ -33,6 +33,7 @@ fun PageTopAppBar(
     backdrop: LayerBackdrop?,
     scrollBehavior: ScrollBehavior,
     modifier: Modifier = Modifier,
+    contentModifier: Modifier = Modifier,
     subtitle: String = "",
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
@@ -50,6 +51,7 @@ fun PageTopAppBar(
     GlassTopAppBar(
         title = title,
         modifier = modifier,
+        contentModifier = contentModifier,
         expandable = railState == null,
         progressiveBlur = backdrop != null,
         backdrop = backdrop,

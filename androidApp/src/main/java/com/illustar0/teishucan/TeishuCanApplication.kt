@@ -34,5 +34,6 @@ class TeishuCanApplication : Application(), AndroidAppGraphOwner {
             .map { it.isAtLeast(Lifecycle.State.STARTED) }
         appGraph.bootstrap.start(fileLogWriter, isForeground)
         appGraph.classWidgets.syncOnChanges(isForeground)
+        appGraph.appShortcuts.syncOnChanges(isForeground)
     }
 }

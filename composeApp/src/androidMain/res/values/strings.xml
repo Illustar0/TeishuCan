@@ -47,4 +47,12 @@
     <string name="widget_preview_room_physics">South 2_105</string>
     <string name="widget_preview_course_probability">Probability</string>
     <string name="widget_preview_room_probability">North 2_301</string>
+    <string name="shortcut_timetable_short">Timetable</string>
+    <string name="shortcut_timetable_long">View class schedule</string>
+    <string name="shortcut_classrooms_short">Free Classrooms</string>
+    <string name="shortcut_classrooms_long">Find open classrooms in Undergrad EAS</string>
+    <string name="shortcut_electricity_short">Dorm Electricity</string>
+    <string name="shortcut_electricity_long">Check saved electricity meters</string>
+    <string name="shortcut_services_short">Services</string>
+    <string name="shortcut_services_long">Academic, library, and campus links</string>
 </resources>

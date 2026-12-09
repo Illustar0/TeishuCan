@@ -44,4 +44,12 @@
     <string name="widget_preview_room_physics">南2_105</string>
     <string name="widget_preview_course_probability">概率论</string>
     <string name="widget_preview_room_probability">北2_301</string>
+    <string name="shortcut_timetable_short">课表</string>
+    <string name="shortcut_timetable_long">查看课程安排</string>
+    <string name="shortcut_classrooms_short">空闲教室</string>
+    <string name="shortcut_classrooms_long">在本科教务中查找空闲教室</string>
+    <string name="shortcut_electricity_short">宿舍电量</string>
+    <string name="shortcut_electricity_long">查看已保存电表的剩余电量</string>
+    <string name="shortcut_services_short">校园服务</string>
+    <string name="shortcut_services_long">教务、图书馆等校内入口</string>
 </resources>

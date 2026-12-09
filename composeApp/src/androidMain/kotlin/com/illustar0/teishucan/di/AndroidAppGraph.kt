@@ -3,6 +3,7 @@ package com.illustar0.teishucan.di
 import android.content.Context
 import android.os.Build
 import com.illustar0.teishucan.data.SystemCalendarGateway
+import com.illustar0.teishucan.platform.AndroidAppShortcuts
 import com.illustar0.teishucan.platform.AndroidDiagnosticsBackend
 import com.illustar0.teishucan.platform.AndroidSystemCalendarGateway
 import com.illustar0.teishucan.platform.AndroidSystemPasswordManager
@@ -31,6 +32,7 @@ interface AndroidAppGraphOwner {
 @DependencyGraph(AppScope::class)
 interface AndroidAppGraph : SharedAppGraph {
     val classWidgets: ClassWidgets
+    val appShortcuts: AndroidAppShortcuts
 
     @Provides
     @SingleIn(AppScope::class)

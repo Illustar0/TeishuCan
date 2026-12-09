@@ -59,6 +59,7 @@
     <string name="service_available_classrooms_summary">Find unoccupied classrooms</string>
     <string name="service_classroom_timetable">Classroom Timetable</string>
     <string name="service_classroom_timetable_summary">Check schedules by classroom</string>
+    <string name="refresh">Refresh</string>
     <string name="refresh_pull">Pull down to refresh</string>
     <string name="refresh_release">Release to refresh</string>
     <string name="refresh_running">Refreshing…</string>
@@ -163,7 +164,6 @@
     <string name="calendar_next_month">Next month</string>
     <string name="calendar_year_month">%2$d/%1$d</string>
 
-    <string name="classrooms_refresh">Refresh</string>
     <string name="classrooms_refresh_failed">Could not refresh classroom data. Please try again</string>
     <string name="classrooms_search_placeholder">Search classroom, code, or building</string>
     <string name="classrooms_search_empty">No matching classrooms</string>

@@ -1,9 +1,7 @@
 package com.illustar0.teishucan.ui.classrooms
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,8 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.disabled
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -53,17 +49,16 @@ import com.illustar0.teishucan.domain.groupClassroomsByBuilding
 import com.illustar0.teishucan.resources.Res
 import com.illustar0.teishucan.resources.classrooms_empty_all_buildings_hidden
 import com.illustar0.teishucan.resources.classrooms_filter_button
-import com.illustar0.teishucan.resources.classrooms_refresh
 import com.illustar0.teishucan.resources.classrooms_search_empty
 import com.illustar0.teishucan.resources.classrooms_search_placeholder
 import com.illustar0.teishucan.resources.navigate_back
 import com.illustar0.teishucan.resources.service_available_classrooms
 import com.illustar0.teishucan.ui.component.DatePickerSheet
 import com.illustar0.teishucan.ui.component.PageTopAppBar
+import com.illustar0.teishucan.ui.component.TopBarRefreshButton
 import com.illustar0.teishucan.ui.theme.CardSpacing
 import com.illustar0.teishucan.ui.theme.LocalIsBlurEnabled
 import com.illustar0.teishucan.ui.theme.TeishuCanTheme
-import com.illustar0.teishucan.ui.theme.TopBarActionSpacing
 import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -82,7 +77,6 @@ import top.yukonga.miuix.kmp.glass.rememberGlassSearchBarAlpha
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.icon.symbol.Filter
-import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -141,33 +135,17 @@ fun AvailableClassroomsPage(
                         blurEnabled = isBlurEnabled,
                     ) { 1f },
                     navigationIcon = {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(TopBarActionSpacing),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            GlassIconButton(onClick = onBack) {
-                                Icon(
-                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Back),
-                                    contentDescription = stringResource(Res.string.navigate_back),
-                                    tint = MiuixTheme.colorScheme.onBackground,
-                                )
-                            }
-                            // 玻璃按钮没有禁用态：刷新期间忽略点按，并向无障碍服务报告为禁用。
-                            GlassIconButton(
-                                onClick = { if (!state.isRefreshing) onRefresh() },
-                                modifier = Modifier.semantics { if (state.isRefreshing) disabled() },
-                            ) {
-                                Icon(
-                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Refresh),
-                                    contentDescription = stringResource(Res.string.classrooms_refresh),
-                                    tint = if (state.isRefreshing) {
-                                        MiuixTheme.colorScheme.disabledOnSecondaryVariant
-                                    } else {
-                                        MiuixTheme.colorScheme.onBackground
-                                    },
-                                )
-                            }
+                        GlassIconButton(onClick = onBack) {
+                            Icon(
+                                painter = rememberSymbolPainter(MiuixIcons.Symbol.Back),
+                                contentDescription = stringResource(Res.string.navigate_back),
+                                tint = MiuixTheme.colorScheme.onBackground,
+                            )
                         }
+                        TopBarRefreshButton(
+                            isRefreshing = state.isRefreshing,
+                            onRefresh = onRefresh,
+                        )
                     },
                     actions = {
                         GlassIconButton(onClick = { isSearchExpanded = true }) {

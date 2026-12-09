@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -118,7 +119,8 @@ private fun MainWindow(
             positionProvider = WindowPositionProvider.AlignedToScreenAvailableBounds(Alignment.Center),
         ),
     )
-    val appLanguage by selectedAppLanguage.collectAsStateWithLifecycle()
+    // 应用根组合不在 DecoratedWindow 内，没有 LocalLifecycleOwner，直接 collectAsState 监听进程级语言状态。
+    val appLanguage by selectedAppLanguage.collectAsState()
     val windowTitle = key(appLanguage) { stringResource(Res.string.app_name) }
     // 应用主题就绪前，窗口底色先跟随系统外观。
     NucleusDecoratedWindowTheme(isDark = isSystemInDarkTheme()) {

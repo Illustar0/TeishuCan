@@ -36,6 +36,10 @@ nucleus.application {
     graalvm {
         isEnabled = true
         imageName = "TeishuCan"
+        // 固定工具链版本，避免每次构建都请求 GitHub Releases API 解析最新创新版，也能稳定复用缓存。
+        toolchain {
+            version = "25i6"
+        }
         // Native Image 默认只打包构建机当前 Locale；中文自然排序、日期格式与应用内语言切换依赖中英文数据。
         buildArgs.add("-H:IncludeLocales=en,zh")
     }

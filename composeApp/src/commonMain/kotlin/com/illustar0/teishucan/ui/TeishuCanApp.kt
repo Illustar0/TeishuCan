@@ -15,6 +15,7 @@ import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -28,7 +29,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.illustar0.teishucan.domain.AccountState
 import com.illustar0.teishucan.domain.AppPreferences
@@ -48,6 +51,7 @@ import com.illustar0.teishucan.resources.navigation_rail_collapse
 import com.illustar0.teishucan.resources.navigation_rail_expand
 import com.illustar0.teishucan.ui.classrooms.AvailableClassroomsRoute
 import com.illustar0.teishucan.ui.component.FailureToasts
+import com.illustar0.teishucan.ui.component.LocalGlassNavigationRailState
 import com.illustar0.teishucan.ui.component.OutcomeHaptics
 import com.illustar0.teishucan.ui.component.isWideWindow
 import com.illustar0.teishucan.ui.component.liquid.LiquidGlassNavigationBar
@@ -87,6 +91,10 @@ import top.yukonga.miuix.kmp.basic.rememberNavigationRailState
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassNavigationBar
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
+import top.yukonga.miuix.kmp.glass.GlassNavigationRail
+import top.yukonga.miuix.kmp.glass.GlassNavigationRailDefaults
+import top.yukonga.miuix.kmp.glass.GlassNavigationRailState
+import top.yukonga.miuix.kmp.glass.rememberGlassNavigationRailState
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.GridView
 import top.yukonga.miuix.kmp.icon.symbol.HomeScreen
@@ -383,16 +391,20 @@ private fun MainScreen(
     var isServiceSearchActive by remember { mutableStateOf(false) }
     val isPagerSwipeEnabled = !(selectedDestination == AppDestination.Services && isServiceSearchActive)
     // 液态玻璃底栏在宽屏上也悬浮在底部，其余样式在宽屏上改用侧边导航。
-    val useNavigationRail = isWideWindow() && navigationBarStyle != NavigationBarStyle.LiquidGlass
+    val isWideWindow = isWideWindow()
+    val useGlassRail = isWideWindow && navigationBarStyle == NavigationBarStyle.Glass
+    val useClassicRail = isWideWindow && navigationBarStyle == NavigationBarStyle.Classic
+    val useNavigationRail = useGlassRail || useClassicRail
     val onDestinationSelect: (AppDestination) -> Unit = { destination ->
         val page = destinations.indexOf(destination)
         coroutineScope.launch {
             if (useNavigationRail) pagerState.scrollToPage(page) else pagerState.springAnimateToPage(page)
         }
     }
-    // 只有底栏采样这一层；侧边导航在内容旁边，不在内容之上。
-    val backdrop = rememberBlurBackdrop(LocalIsBlurEnabled.current && !useNavigationRail)
+    // 底栏和玻璃侧栏盖在内容之上，采样这一层；经典侧边导航在内容旁边，不需要。
+    val backdrop = rememberBlurBackdrop(LocalIsBlurEnabled.current && !useClassicRail)
     val railState = rememberNavigationRailState()
+    val glassRailState = rememberGlassNavigationRailState()
 
     Scaffold(
         bottomBar = {
@@ -411,7 +423,7 @@ private fun MainScreen(
         val bottomPadding = innerPadding.calculateBottomPadding()
 
         Row(modifier = Modifier.fillMaxSize().blurSource(backdrop)) {
-            if (useNavigationRail) {
+            if (useClassicRail) {
                 NavigationRail(
                     state = railState,
                     expandContentDescription = stringResource(Res.string.navigation_rail_expand),
@@ -432,11 +444,12 @@ private fun MainScreen(
                 pagerState = pagerState,
                 destinationAt = { page -> destinations[page] },
                 isUserScrollEnabled = isPagerSwipeEnabled,
+                glassRailState = glassRailState.takeIf { useGlassRail },
                 modifier = Modifier
                     .weight(1f)
                     // 侧边导航覆盖起始侧安全区，显式消费掉避免子页面顶栏重复避让。
                     .then(
-                        if (useNavigationRail) {
+                        if (useClassicRail) {
                             Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))
                         } else {
                             Modifier
@@ -444,9 +457,10 @@ private fun MainScreen(
                     )
                     .windowInsetsPadding(
                         WindowInsets.safeDrawing.only(
-                            if (useNavigationRail) WindowInsetsSides.End else WindowInsetsSides.Horizontal,
+                            if (useClassicRail) WindowInsetsSides.End else WindowInsetsSides.Horizontal,
                         ),
-                    ),
+                    )
+                    .then(if (useGlassRail) Modifier.clearOfGlassRail(glassRailState) else Modifier),
             ) { destination ->
                 when (destination) {
                     AppDestination.Home -> if (signedIn == null) {
@@ -483,6 +497,17 @@ private fun MainScreen(
                 }
             }
         }
+        if (useGlassRail) {
+            GlassNavigationRail(
+                items = destinations.toGlassNavigationItems(showUpdateBadge),
+                selectedIndex = destinations.indexOf(selectedDestination),
+                onSelect = { index -> onDestinationSelect(destinations[index]) },
+                backdrop = backdrop,
+                state = glassRailState,
+                expandContentDescription = stringResource(Res.string.navigation_rail_expand),
+                collapseContentDescription = stringResource(Res.string.navigation_rail_collapse),
+            )
+        }
         FailureToasts(appViewModel.refreshFailure)
         FailureToasts(appViewModel.updateFailure)
         FailureToasts(accountViewModel.logoutFailure, fallbackMessage = Res.string.logout_failed)
@@ -514,13 +539,7 @@ private fun AppBottomBar(
 ) {
     when (style) {
         NavigationBarStyle.Glass -> GlassNavigationBar(
-            items = destinations.map { destination ->
-                GlassNavigationItem(
-                    icon = destination.icon,
-                    label = stringResource(destination.labelRes),
-                    badge = destination.updateBadgeOrNull(showUpdateBadge),
-                )
-            },
+            items = destinations.toGlassNavigationItems(showUpdateBadge),
             selectedIndex = destinations.indexOf(selectedDestination),
             onSelect = { index -> onDestinationSelect(destinations[index]) },
             backdrop = backdrop,
@@ -563,10 +582,21 @@ private fun AppDestination.updateBadgeOrNull(showUpdateBadge: Boolean): (@Compos
     if (this == AppDestination.Settings && showUpdateBadge) UpdateDotBadge else null
 
 @Composable
+private fun List<AppDestination>.toGlassNavigationItems(showUpdateBadge: Boolean): List<GlassNavigationItem> =
+    map { destination ->
+        GlassNavigationItem(
+            icon = destination.icon,
+            label = stringResource(destination.labelRes),
+            badge = destination.updateBadgeOrNull(showUpdateBadge),
+        )
+    }
+
+@Composable
 private fun AppPager(
     pagerState: PagerState,
     destinationAt: (page: Int) -> AppDestination,
     isUserScrollEnabled: Boolean,
+    glassRailState: GlassNavigationRailState?,
     modifier: Modifier = Modifier,
     pageContent: @Composable (AppDestination) -> Unit,
 ) {
@@ -589,6 +619,18 @@ private fun AppPager(
         // 登录或退出改变导航项时，让用户留在同一页。
         key = destinationAt,
     ) { page ->
-        pageContent(destinationAt(page))
+        CompositionLocalProvider(LocalGlassNavigationRailState provides glassRailState) {
+            pageContent(destinationAt(page))
+        }
+    }
+}
+
+/** 让出展开的玻璃侧栏占据的起始侧宽度。形变进度在布局阶段读取，形变时只重新布局，不重组页面。 */
+private fun Modifier.clearOfGlassRail(state: GlassNavigationRailState): Modifier = layout { measurable, constraints ->
+    val panelWidth = GlassNavigationRailDefaults.Margin + GlassNavigationRailDefaults.ExpandedWidth
+    val start = (panelWidth * state.progress).roundToPx().coerceIn(0, constraints.maxWidth)
+    val placeable = measurable.measure(constraints.offset(horizontal = -start))
+    layout(placeable.width + start, placeable.height) {
+        placeable.placeRelative(start, 0)
     }
 }

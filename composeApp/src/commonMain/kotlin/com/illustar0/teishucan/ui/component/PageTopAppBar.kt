@@ -2,11 +2,24 @@ package com.illustar0.teishucan.ui.component
 
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassNavigationRailState
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
+
+/**
+ * 页面旁玻璃侧栏的状态，不在玻璃侧栏旁时为 `null`。
+ *
+ * 侧栏折叠后成为顶部居中的胶囊，盖住顶栏标题的位置，所以 [PageTopAppBar] 在侧栏旁只用紧凑标题，
+ * 并随侧栏折叠隐去标题。
+ */
+val LocalGlassNavigationRailState = staticCompositionLocalOf<GlassNavigationRailState?> { null }
 
 /**
  * 页面的玻璃顶栏，[backdrop] 是页面内容的采样层。
@@ -25,13 +38,25 @@ fun PageTopAppBar(
     actions: @Composable RowScope.() -> Unit = {},
     bottomContent: @Composable () -> Unit = {},
 ) {
+    val railState = LocalGlassNavigationRailState.current
+    val titleAlpha: () -> Float = remember(railState) {
+        if (railState == null) {
+            { 1f }
+        } else {
+            { railState.progress }
+        }
+    }
+    val isRailCollapsed = railState != null && !railState.expanded && railState.collapsedWidth > 0.dp
     GlassTopAppBar(
         title = title,
         modifier = modifier,
+        expandable = railState == null,
         progressiveBlur = backdrop != null,
         backdrop = backdrop,
         subtitle = subtitle,
         scrollBehavior = scrollBehavior,
+        titleAlpha = titleAlpha,
+        centerObstructionStart = if (isRailCollapsed) railState.collapsedStart else Dp.Unspecified,
         navigationIcon = navigationIcon,
         actions = actions,
         bottomContent = bottomContent,

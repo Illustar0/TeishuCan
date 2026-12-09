@@ -71,11 +71,8 @@ import com.illustar0.teishucan.ui.component.PageTopAppBar
 import com.illustar0.teishucan.ui.component.RefreshContainer
 import com.illustar0.teishucan.ui.component.Timetable
 import com.illustar0.teishucan.ui.component.animation.CalmMotion
-import com.illustar0.teishucan.ui.component.liquid.LiquidGlassFloatingToolbar
 import com.illustar0.teishucan.ui.component.rememberLocalizedFormatter
 import com.illustar0.teishucan.ui.theme.CardSpacing
-import com.illustar0.teishucan.ui.theme.LocalIsBlurEnabled
-import com.illustar0.teishucan.ui.theme.LocalIsLiquidGlassEnabled
 import com.illustar0.teishucan.ui.theme.TeishuCanTheme
 import com.illustar0.teishucan.ui.theme.blurSource
 import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
@@ -93,7 +90,6 @@ import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.FloatingActionButton
 import top.yukonga.miuix.kmp.basic.FloatingActionButtonDefaults
-import top.yukonga.miuix.kmp.basic.FloatingToolbarDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -101,6 +97,8 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassFloatingToolbar
+import top.yukonga.miuix.kmp.glass.GlassFloatingToolbarDefaults
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
 import top.yukonga.miuix.kmp.glass.GlassPopupAnchor
@@ -150,10 +148,7 @@ fun TimetablePage(
 ) {
     val today = state.today
     val scrollBehavior = MiuixScrollBehavior()
-    val isBarBlurEnabled = LocalIsBlurEnabled.current
-    val isLiquidGlass = LocalIsLiquidGlassEnabled.current
-    // 液态玻璃的药丸也采样这一层，但顶栏只看模糊开关。
-    val backdrop = rememberBlurBackdrop(isBarBlurEnabled || isLiquidGlass)
+    val backdrop = rememberBlurBackdrop()
     val term = state.term
     val weeks = term?.weeks.orEmpty()
     // 未加载的学期也有周次，但只有日期，不能据此判断能否展示课表。
@@ -210,7 +205,7 @@ fun TimetablePage(
             topBar = {
                 PageTopAppBar(
                     title = stringResource(Res.string.destination_timetable),
-                    backdrop = backdrop.takeIf { isBarBlurEnabled },
+                    backdrop = backdrop,
                     scrollBehavior = scrollBehavior,
                     subtitle = term?.let { termName(it) }.orEmpty(),
                     actions = {
@@ -248,7 +243,7 @@ fun TimetablePage(
             val weekSwitcherClearance = if (readyTerm == null) {
                 0.dp
             } else {
-                weekSwitcherHeight - FloatingToolbarDefaults.OutSidePadding.calculateBottomPadding()
+                weekSwitcherHeight - GlassFloatingToolbarDefaults.OutSidePadding.calculateBottomPadding()
             }
             // 周切换条属于被下拉的内容，刷新指示器才会出现在它上方。
             RefreshContainer(
@@ -369,7 +364,7 @@ fun TimetablePage(
                 anchor = termMenuAnchor,
                 terms = state.terms,
                 selectedTerm = term,
-                backdrop = backdrop.takeIf { isBarBlurEnabled },
+                backdrop = backdrop,
                 onTermSelect = onTermSelect,
             )
         }
@@ -512,7 +507,7 @@ private fun WeekSwitcher(
 ) {
     val selectedIndex = weeks.indexOf(selectedWeek)
     val dateFormatter = rememberLocalizedFormatter(DateSkeleton)
-    LiquidGlassFloatingToolbar(backdrop = backdrop, modifier = modifier.fillMaxWidth()) {
+    GlassFloatingToolbar(backdrop = backdrop, modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

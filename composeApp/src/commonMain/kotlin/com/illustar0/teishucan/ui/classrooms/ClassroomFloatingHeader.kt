@@ -64,7 +64,6 @@ import com.illustar0.teishucan.resources.classrooms_time_daypart_range
 import com.illustar0.teishucan.resources.classrooms_time_daypart_single
 import com.illustar0.teishucan.resources.classrooms_time_full_day
 import com.illustar0.teishucan.ui.component.DayNameStyle
-import com.illustar0.teishucan.ui.component.liquid.LiquidGlassFloatingToolbar
 import com.illustar0.teishucan.ui.component.liquid.floatingPanel
 import com.illustar0.teishucan.ui.component.localizedDayName
 import com.illustar0.teishucan.ui.theme.LocalIsLiquidGlassEnabled
@@ -76,6 +75,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassFloatingToolbar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
 import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
@@ -168,7 +168,7 @@ private fun ClassroomDateToolbar(
     val activeIconColor = MiuixTheme.colorScheme.onSurfaceContainer
     val disabledIconColor = MiuixTheme.colorScheme.disabledOnSecondaryVariant
 
-    LiquidGlassFloatingToolbar(backdrop = backdrop, modifier = Modifier.fillMaxWidth()) {
+    GlassFloatingToolbar(backdrop = backdrop, modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

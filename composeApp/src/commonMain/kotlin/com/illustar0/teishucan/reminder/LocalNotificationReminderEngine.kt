@@ -34,13 +34,12 @@ internal class LocalNotificationReminderEngine(private val center: AppleNotifica
         center.removePending(center.pendingIdentifiers().filter(::isReminderIdentifier))
         withdrawStaleDelivered(leadTime, occurrences, now)
         val upcoming = occurrences
-            .filter { it.reminderWindow(leadTime.duration).start > now }
-            .sortedBy { it.startsAt }
+            .map { ScheduledClassReminder(it, remindAt = it.reminderWindow(leadTime.duration).start) }
+            .filter { it.remindAt > now }
+            .sortedBy { it.occurrence.startsAt }
             .take(MaxPendingReminders)
-        for (occurrence in upcoming) {
-            center.addReminder(occurrence, remindAt = occurrence.reminderWindow(leadTime.duration).start)
-        }
-        log.i { "Scheduled ${upcoming.size} class reminders, next at ${upcoming.firstOrNull()?.startsAt}" }
+        if (upcoming.isNotEmpty()) center.addReminders(upcoming)
+        log.i { "Scheduled ${upcoming.size} class reminders, next at ${upcoming.firstOrNull()?.occurrence?.startsAt}" }
     }
 
     /** 本地通知不会到点自动撤下，每次同步时主动从通知中心清理已下课、被划掉或关闭提醒后的残留通知。 */

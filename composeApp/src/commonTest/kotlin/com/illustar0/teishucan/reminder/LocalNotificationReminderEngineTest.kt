@@ -33,6 +33,7 @@ class LocalNotificationReminderEngineTest {
             afternoon.id.notificationIdentifier to Instant.parse("2026-11-25T13:30:00Z"),
         )
         assertEquals(expected, center.pending)
+        assertEquals(1, center.addRemindersCalls)
     }
 
     @Test
@@ -55,6 +56,7 @@ class LocalNotificationReminderEngineTest {
             OtherNotification to updateAt,
         )
         assertEquals(expected, center.pending)
+        assertEquals(1, center.addRemindersCalls)
     }
 
     @Test
@@ -91,6 +93,7 @@ class LocalNotificationReminderEngineTest {
 
         assertTrue(center.pending.isEmpty())
         assertTrue(center.delivered.isEmpty())
+        assertEquals(0, center.addRemindersCalls)
     }
 
     @Test
@@ -133,6 +136,7 @@ private fun occurrence(classId: Long, startsAt: Instant): ClassOccurrence {
 /** 只记下排着的和已经弹出的通知。 */
 private class FakeNotificationCenter : AppleNotificationCenter {
     var allowsAlerts = true
+    var addRemindersCalls = 0
     val pending = mutableMapOf<String, Instant>()
     val delivered = mutableSetOf<String>()
 
@@ -154,7 +158,10 @@ private class FakeNotificationCenter : AppleNotificationCenter {
         delivered.removeAll(identifiers.toSet())
     }
 
-    override suspend fun addReminder(occurrence: ClassOccurrence, remindAt: Instant) {
-        pending[occurrence.id.notificationIdentifier] = remindAt
+    override suspend fun addReminders(reminders: List<ScheduledClassReminder>) {
+        addRemindersCalls++
+        for ((occurrence, remindAt) in reminders) {
+            pending[occurrence.id.notificationIdentifier] = remindAt
+        }
     }
 }

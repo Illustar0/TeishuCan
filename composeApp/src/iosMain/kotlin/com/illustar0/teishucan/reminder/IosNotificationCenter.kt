@@ -1,13 +1,11 @@
 package com.illustar0.teishucan.reminder
 
 import co.touchlab.kermit.Logger
-import com.illustar0.teishucan.domain.ClassOccurrence
 import com.illustar0.teishucan.platform.platformClassTimeFormatter
 import kotlin.coroutines.resume
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
-import kotlin.time.Instant
 import kotlinx.coroutines.suspendCancellableCoroutine
 import platform.Foundation.NSURL
 import platform.UIKit.UIApplication
@@ -68,24 +66,29 @@ internal class IosNotificationCenter : AppleNotificationCenter {
         center.removeDeliveredNotificationsWithIdentifiers(identifiers)
     }
 
-    override suspend fun addReminder(occurrence: ClassOccurrence, remindAt: Instant) {
-        val content = UNMutableNotificationContent().apply {
-            setTitle(occurrence.entry.title)
-            setBody(occurrence.reminderBody(platformClassTimeFormatter()))
-            setSound(UNNotificationSound.defaultSound)
-            setThreadIdentifier(ClassReminderThreadId)
-            setCategoryIdentifier(ClassReminderCategoryId)
-        }
-        // 排程时取的“现在”比这里早一点，提醒时刻可能刚好过去。系统遇到 0 或负的间隔会抛异常，应用随之崩溃，所以过了的就马上提醒。
-        val delay = (remindAt - Clock.System.now()).coerceAtLeast(1.seconds)
-        val trigger = UNTimeIntervalNotificationTrigger.triggerWithTimeInterval(
-            delay.toDouble(DurationUnit.SECONDS),
-            repeats = false,
-        )
-        val identifier = occurrence.id.notificationIdentifier
-        val request = UNNotificationRequest.requestWithIdentifier(identifier, content, trigger)
-        center.addNotificationRequest(request) { error ->
-            if (error != null) log.w { "Could not schedule class reminder: ${error.localizedDescription}" }
+    override suspend fun addReminders(reminders: List<ScheduledClassReminder>) {
+        if (reminders.isEmpty()) return
+        val environment = systemResourceEnvironment()
+        val timeFormatter = platformClassTimeFormatter()
+        for ((occurrence, remindAt) in reminders) {
+            val content = UNMutableNotificationContent().apply {
+                setTitle(occurrence.entry.title)
+                setBody(occurrence.reminderBody(environment, timeFormatter))
+                setSound(UNNotificationSound.defaultSound)
+                setThreadIdentifier(ClassReminderThreadId)
+                setCategoryIdentifier(ClassReminderCategoryId)
+            }
+            // 排程时取的“现在”比这里早一点，提醒时刻可能刚好过去。系统遇到 0 或负的间隔会抛异常，应用随之崩溃，所以过了的就马上提醒。
+            val delay = (remindAt - Clock.System.now()).coerceAtLeast(1.seconds)
+            val trigger = UNTimeIntervalNotificationTrigger.triggerWithTimeInterval(
+                delay.toDouble(DurationUnit.SECONDS),
+                repeats = false,
+            )
+            val identifier = occurrence.id.notificationIdentifier
+            val request = UNNotificationRequest.requestWithIdentifier(identifier, content, trigger)
+            center.addNotificationRequest(request) { error ->
+                if (error != null) log.w { "Could not schedule class reminder: ${error.localizedDescription}" }
+            }
         }
     }
 }

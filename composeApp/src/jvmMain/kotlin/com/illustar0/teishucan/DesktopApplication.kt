@@ -44,6 +44,7 @@ import com.illustar0.teishucan.ui.theme.rememberDayNightColors
 import com.illustar0.teishucan.widget.widgetPaletteOf
 import dev.nucleusframework.application.DecoratedWindow
 import dev.nucleusframework.application.nucleusApplication
+import dev.nucleusframework.core.runtime.Platform
 import dev.nucleusframework.widget.ExperimentalNucleusWidgetApi
 import dev.nucleusframework.widget.macos.WidgetCenter
 import dev.nucleusframework.window.DecoratedWindowScope
@@ -59,6 +60,8 @@ import dev.nucleusframework.window.tao.v2.WindowSizeProvider
 import dev.nucleusframework.window.tao.v2.rememberWindowState
 import dev.zacsweers.metro.createGraph
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
+import java.awt.GraphicsEnvironment
+import java.awt.Toolkit
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.jetbrains.compose.resources.stringResource
@@ -90,6 +93,7 @@ fun runDesktopApplication(args: Array<String>) {
 
 @OptIn(ExperimentalNucleusWidgetApi::class)
 private fun startApplication(isForeground: Flow<Boolean>): JvmAppGraph {
+    primeMacOsAwtToolkit()
     val fileLogWriter = FileLogWriter()
     // 赶在构建依赖图之前挂载：单例一构造就可能在后台记日志，比如恢复保存的会话。
     Logger.addLogWriter(fileLogWriter)
@@ -104,6 +108,19 @@ private fun startApplication(isForeground: Flow<Boolean>): JvmAppGraph {
         graph.classWidgets.syncOnChanges(isForeground, selectedAppLanguage, WidgetCenter::reloadAllTimelines)
     }
     return graph
+}
+
+/**
+ * 在 Tao 已接管 `NSApplication` 的 macOS 主线程上先行初始化 AWT `Toolkit`。
+ *
+ * Compose Desktop 首帧布局（`SwingDispatcher`）、剪贴板与外部链接打开仍会调用 `Toolkit.getDefaultToolkit()`；
+ * 若任意后台线程抢先调用，`LWCToolkit` 会在持有 `Toolkit.class` 锁时等待主线程 RunLoop，与主线程后续的
+ * `Toolkit` 访问形成死锁。在主线程先行触发即可无阻塞走完内嵌模式初始化，切勿移至 `nucleusApplication` 之前。
+ */
+private fun primeMacOsAwtToolkit() {
+    if (Platform.Current == Platform.MacOS && !GraphicsEnvironment.isHeadless()) {
+        Toolkit.getDefaultToolkit()
+    }
 }
 
 @OptIn(ExperimentalComposeUiApi::class) // 按初始尺寸和位置创建窗口的 v2 窗口状态

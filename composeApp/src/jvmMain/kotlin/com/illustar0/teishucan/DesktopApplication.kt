@@ -76,29 +76,44 @@ private val TitleBarIconSize = 18.dp
 /** 应用外要求打开的页面，主界面打开后清空。 */
 private val requestedLink = MutableStateFlow<AppDeepLink?>(null)
 
+private class DesktopBootstrap(
+    val graph: JvmAppGraph,
+    val fileLogWriter: FileLogWriter,
+)
+
 /** 桌面端入口，由 `:desktopApp` 的 `main` 调用；主窗口获得焦点时算作回到前台。 */
 fun runDesktopApplication(args: Array<String>) {
     val isWindowFocused = MutableStateFlow(false)
     nucleusApplication(args) {
         // Nucleus 先取单实例锁再组合这里，重复启动的实例到不了这一步，不会碰共享的日志和数据文件。
-        val graph = remember { startApplication(isForeground = isWindowFocused) }
+        val bootstrap = remember { createDesktopBootstrap() }
         onDeepLink { uri -> AppDeepLink.parse(uri.toString())?.let { requestedLink.value = it } }
         MainWindow(
-            graph = graph,
+            graph = bootstrap.graph,
             onCloseRequest = ::exitApplication,
             onFocusChange = { isWindowFocused.value = it },
         )
+        LaunchedEffect(bootstrap) {
+            startBackgroundTasks(bootstrap, isForeground = isWindowFocused)
+        }
     }
 }
 
-@OptIn(ExperimentalNucleusWidgetApi::class)
-private fun startApplication(isForeground: Flow<Boolean>): JvmAppGraph {
+private fun createDesktopBootstrap(): DesktopBootstrap {
     primeMacOsAwtToolkit()
     val fileLogWriter = FileLogWriter()
     // 赶在构建依赖图之前挂载：单例一构造就可能在后台记日志，比如恢复保存的会话。
     Logger.addLogWriter(fileLogWriter)
-    val graph = createGraph<JvmAppGraph>()
-    graph.bootstrap.start(fileLogWriter, isForeground)
+    return DesktopBootstrap(
+        graph = createGraph<JvmAppGraph>(),
+        fileLogWriter = fileLogWriter,
+    )
+}
+
+@OptIn(ExperimentalNucleusWidgetApi::class)
+private fun startBackgroundTasks(bootstrap: DesktopBootstrap, isForeground: Flow<Boolean>) {
+    val graph = bootstrap.graph
+    graph.bootstrap.start(bootstrap.fileLogWriter, isForeground)
     MacClassReminderNotificationDelegate(
         reminders = graph.classReminders,
         scope = graph.applicationScope,
@@ -107,7 +122,6 @@ private fun startApplication(isForeground: Flow<Boolean>): JvmAppGraph {
     if (WidgetCenter.isAvailable) {
         graph.classWidgets.syncOnChanges(isForeground, selectedAppLanguage, WidgetCenter::reloadAllTimelines)
     }
-    return graph
 }
 
 /**

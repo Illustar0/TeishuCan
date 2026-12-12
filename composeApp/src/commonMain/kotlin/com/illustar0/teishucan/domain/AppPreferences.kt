@@ -44,6 +44,7 @@ data class AppPreferences(
     val isUpdateBadgeEnabled: Boolean = true,
     val githubUpdateChannel: GithubUpdateChannel = GithubUpdateChannel.Official,
     val customGithubProxyUrl: String = "",
+    val privacyMask: PrivacyMask = PrivacyMask.None,
 )
 
 val AppPreferences.classroomBuildingLayout: ClassroomBuildingLayout

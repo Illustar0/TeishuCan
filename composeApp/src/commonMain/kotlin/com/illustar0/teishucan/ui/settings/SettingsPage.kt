@@ -60,15 +60,16 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.illustar0.teishucan.domain.AccountState
 import com.illustar0.teishucan.domain.AppPreferences
 import com.illustar0.teishucan.domain.ClassReminderLeadTime
+import com.illustar0.teishucan.domain.DisplayedAccount
 import com.illustar0.teishucan.domain.ExternalLinkMode
 import com.illustar0.teishucan.domain.GithubUpdateChannel
 import com.illustar0.teishucan.domain.StartDestination
 import com.illustar0.teishucan.domain.StudentProfile
 import com.illustar0.teishucan.domain.ThemeMode
 import com.illustar0.teishucan.domain.ThemeSettings
+import com.illustar0.teishucan.domain.avatarShortName
 import com.illustar0.teishucan.domain.isValidCustomProxyUrl
 import com.illustar0.teishucan.platform.GeneratedAppBuildInfo
 import com.illustar0.teishucan.platform.PlatformCapabilities
@@ -119,6 +120,8 @@ import com.illustar0.teishucan.resources.settings_electricity
 import com.illustar0.teishucan.resources.settings_electricity_count
 import com.illustar0.teishucan.resources.settings_electricity_summary
 import com.illustar0.teishucan.resources.settings_external_links
+import com.illustar0.teishucan.resources.settings_lab
+import com.illustar0.teishucan.resources.settings_lab_summary
 import com.illustar0.teishucan.resources.settings_language
 import com.illustar0.teishucan.resources.settings_login
 import com.illustar0.teishucan.resources.settings_login_summary
@@ -200,20 +203,18 @@ private val ArrowHeight = 16.dp
 
 /** Next 符号的箭头只占符号框的一部分；与 ArrowPreference 一样，占位保持 [ArrowWidth] × [ArrowHeight]，按这个更大的框绘制。 */
 private val ArrowSymbolSize = DpSize(width = 12.dp, height = 32.dp)
-private const val IdeographTwoCharMin = 3
-private const val IdeographTwoCharMax = 4
-private const val AvatarMaxChars = 2
 
 @Immutable
 data class SignedInAccountSummary(
     val account: String,
     val profile: StudentProfile,
     val portrait: ImageBitmap? = null,
+    val avatarLabel: String = avatarShortName(profile.name),
 )
 
 @Composable
 fun SettingsRoute(
-    signedIn: AccountState.SignedIn?,
+    signedIn: DisplayedAccount?,
     themeMode: ThemeMode,
     appPreferences: AppPreferences,
     isUpdateAvailable: Boolean,
@@ -223,6 +224,7 @@ fun SettingsRoute(
     onOpenClassReminderSettings: () -> Unit,
     onOpenElectricitySettings: () -> Unit,
     onOpenThemeSettings: () -> Unit,
+    onOpenLabSettings: () -> Unit,
     onOpenAbout: () -> Unit,
     bottomPadding: Dp,
 ) {
@@ -255,7 +257,12 @@ fun SettingsRoute(
     }
     val accountSummary = remember(signedIn, portrait) {
         signedIn?.let {
-            SignedInAccountSummary(account = it.account, profile = it.profile, portrait = portrait)
+            SignedInAccountSummary(
+                account = it.account,
+                profile = it.profile,
+                portrait = portrait.takeIf { _ -> it.canShowPortrait },
+                avatarLabel = it.avatarLabel,
+            )
         }
     }
 
@@ -280,6 +287,7 @@ fun SettingsRoute(
         onOpenClassReminderSettings = onOpenClassReminderSettings,
         onOpenElectricitySettings = onOpenElectricitySettings,
         onOpenThemeSettings = onOpenThemeSettings,
+        onOpenLabSettings = onOpenLabSettings,
         onOpenAbout = onOpenAbout,
         snackbarHostState = snackbarHostState,
         bottomPadding = bottomPadding,
@@ -308,6 +316,7 @@ fun SettingsPage(
     onOpenClassReminderSettings: () -> Unit,
     onOpenElectricitySettings: () -> Unit,
     onOpenThemeSettings: () -> Unit,
+    onOpenLabSettings: () -> Unit,
     onOpenAbout: () -> Unit,
     snackbarHostState: SnackbarHostState,
     bottomPadding: Dp,
@@ -402,6 +411,11 @@ fun SettingsPage(
             }
             item(key = "other") {
                 SettingsSection(title = Res.string.settings_section_other) {
+                    ArrowPreference(
+                        title = stringResource(Res.string.settings_lab),
+                        summary = stringResource(Res.string.settings_lab_summary),
+                        onClick = onOpenLabSettings,
+                    )
                     ValueArrowPreference(
                         title = stringResource(Res.string.settings_about),
                         summary = stringResource(Res.string.settings_about_summary),
@@ -548,20 +562,17 @@ private fun AccountAvatar(signedIn: SignedInAccountSummary?) {
             contentScale = ContentScale.Crop,
         )
 
-        else -> {
-            val label = remember(signedIn.profile.name) { avatarShortName(signedIn.profile.name) }
-            Box(
-                modifier = avatarModifier.background(MiuixTheme.colorScheme.tertiaryContainer),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = label,
-                    style = MiuixTheme.textStyles.headline1,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MiuixTheme.colorScheme.primary,
-                    maxLines = 1,
-                )
-            }
+        else -> Box(
+            modifier = avatarModifier.background(MiuixTheme.colorScheme.tertiaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = signedIn.avatarLabel,
+                style = MiuixTheme.textStyles.headline1,
+                fontWeight = FontWeight.SemiBold,
+                color = MiuixTheme.colorScheme.primary,
+                maxLines = 1,
+            )
         }
     }
 }
@@ -970,21 +981,6 @@ private fun AccountDetailSheet(
     }
 }
 
-internal fun avatarShortName(name: String): String {
-    val trimmed = name.trim()
-    if (trimmed.isEmpty()) return ""
-    val isCompactIdeographs = trimmed.length in IdeographTwoCharMin..IdeographTwoCharMax &&
-        trimmed.all(Char::isHanIdeograph)
-    return when {
-        isCompactIdeographs -> trimmed.takeLast(AvatarMaxChars)
-        trimmed.length <= AvatarMaxChars -> trimmed
-        else -> trimmed.take(1).uppercase()
-    }
-}
-
-private fun Char.isHanIdeograph(): Boolean =
-    this in '\u4E00'..'\u9FFF' || this in '\u3400'..'\u4DBF' || this in '\uF900'..'\uFAFF' || this == '\u3007'
-
 private val ThemeMode.settingsLabelRes: StringResource
     get() = when (this) {
         ThemeMode.System -> Res.string.settings_theme_follow_system
@@ -1055,6 +1051,7 @@ private fun SettingsPagePreview() {
             onOpenClassReminderSettings = {},
             onOpenElectricitySettings = {},
             onOpenThemeSettings = {},
+            onOpenLabSettings = {},
             onOpenAbout = {},
             snackbarHostState = remember { SnackbarHostState() },
             bottomPadding = 0.dp,

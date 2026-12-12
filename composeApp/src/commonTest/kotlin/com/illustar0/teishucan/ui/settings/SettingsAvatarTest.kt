@@ -1,5 +1,6 @@
 package com.illustar0.teishucan.ui.settings
 
+import com.illustar0.teishucan.domain.avatarShortName
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

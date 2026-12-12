@@ -13,6 +13,7 @@ import com.illustar0.teishucan.domain.NavigationBarStyle
 import com.illustar0.teishucan.domain.PaletteStyle
 import com.illustar0.teishucan.domain.PredictiveBackAnimation
 import com.illustar0.teishucan.domain.PredictiveBackExitDirection
+import com.illustar0.teishucan.domain.PrivacyMask
 import com.illustar0.teishucan.domain.SeedColor
 import com.illustar0.teishucan.domain.StartDestination
 import com.illustar0.teishucan.domain.StudentProfile
@@ -43,7 +44,8 @@ class StoredFormatTest {
              "isDiagnosticsEnabled":false,"isFileLoggingEnabled":true,"lastClassroomCampusId":42,
              "classroomBuildingOrder":[103,101,102],"hiddenClassroomBuildingIds":[102],
              "isAutoUpdateCheckEnabled":false,"isUpdateBadgeEnabled":false,
-             "githubUpdateChannel":"Custom","customGithubProxyUrl":"https://proxy.example.com"}
+             "githubUpdateChannel":"Custom","customGithubProxyUrl":"https://proxy.example.com",
+             "privacyMask":"Rover"}
         """
 
         val decoded = StoreJson.decodeFromString(AppPreferences.serializer(), json)
@@ -60,6 +62,7 @@ class StoredFormatTest {
             isUpdateBadgeEnabled = false,
             githubUpdateChannel = GithubUpdateChannel.Custom,
             customGithubProxyUrl = "https://proxy.example.com",
+            privacyMask = PrivacyMask.Rover,
         )
         assertEquals(expected, decoded)
     }
@@ -77,6 +80,7 @@ class StoredFormatTest {
 
         assertEquals(emptyList(), decoded.classroomBuildingOrder)
         assertEquals(emptySet(), decoded.hiddenClassroomBuildingIds)
+        assertEquals(PrivacyMask.None, decoded.privacyMask)
     }
 
     @Test

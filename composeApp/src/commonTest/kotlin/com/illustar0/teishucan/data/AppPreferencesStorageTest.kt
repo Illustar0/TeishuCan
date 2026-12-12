@@ -3,6 +3,7 @@ package com.illustar0.teishucan.data
 import com.illustar0.teishucan.domain.AppPreferences
 import com.illustar0.teishucan.domain.ExternalLinkMode
 import com.illustar0.teishucan.domain.GithubUpdateChannel
+import com.illustar0.teishucan.domain.PrivacyMask
 import com.illustar0.teishucan.domain.StartDestination
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -33,6 +34,7 @@ class AppPreferencesStorageTest {
             isUpdateBadgeEnabled = false,
             githubUpdateChannel = GithubUpdateChannel.Custom,
             customGithubProxyUrl = "https://proxy.example.com/",
+            privacyMask = PrivacyMask.Rover,
         )
         val output = Buffer()
 
@@ -43,7 +45,9 @@ class AppPreferencesStorageTest {
 
     @Test
     fun readFrom_unknownEnumName_defaultsOnlyThatField() = runTest {
-        val preferences = read("""{"startDestination":"RemovedTab","isDiagnosticsEnabled":false}""")
+        val preferences = read(
+            """{"startDestination":"RemovedTab","privacyMask":"RemovedRole","isDiagnosticsEnabled":false}""",
+        )
 
         assertEquals(AppPreferences(isDiagnosticsEnabled = false), preferences)
     }

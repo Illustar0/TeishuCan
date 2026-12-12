@@ -1,0 +1,234 @@
+package com.illustar0.teishucan.ui.settings
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.illustar0.teishucan.domain.AccountState
+import com.illustar0.teishucan.domain.AppPreferences
+import com.illustar0.teishucan.domain.DisplayedAccount
+import com.illustar0.teishucan.domain.PrivacyDisguise
+import com.illustar0.teishucan.domain.PrivacyMask
+import com.illustar0.teishucan.domain.ThemeSettings
+import com.illustar0.teishucan.domain.disguiseOrNull
+import com.illustar0.teishucan.domain.maskedWith
+import com.illustar0.teishucan.resources.Res
+import com.illustar0.teishucan.resources.navigate_back
+import com.illustar0.teishucan.resources.privacy_mask_appraiser_faculty
+import com.illustar0.teishucan.resources.privacy_mask_appraiser_name
+import com.illustar0.teishucan.resources.privacy_mask_captain_faculty
+import com.illustar0.teishucan.resources.privacy_mask_captain_name
+import com.illustar0.teishucan.resources.privacy_mask_doctor_faculty
+import com.illustar0.teishucan.resources.privacy_mask_doctor_name
+import com.illustar0.teishucan.resources.privacy_mask_endministrator_faculty
+import com.illustar0.teishucan.resources.privacy_mask_endministrator_name
+import com.illustar0.teishucan.resources.privacy_mask_none
+import com.illustar0.teishucan.resources.privacy_mask_proxy_faculty
+import com.illustar0.teishucan.resources.privacy_mask_proxy_name
+import com.illustar0.teishucan.resources.privacy_mask_rover_faculty
+import com.illustar0.teishucan.resources.privacy_mask_rover_name
+import com.illustar0.teishucan.resources.privacy_mask_trailblazer_faculty
+import com.illustar0.teishucan.resources.privacy_mask_trailblazer_name
+import com.illustar0.teishucan.resources.privacy_mask_traveler_faculty
+import com.illustar0.teishucan.resources.privacy_mask_traveler_name
+import com.illustar0.teishucan.resources.settings_lab
+import com.illustar0.teishucan.resources.settings_lab_privacy_mask
+import com.illustar0.teishucan.resources.settings_lab_privacy_mask_preview
+import com.illustar0.teishucan.resources.settings_lab_privacy_mask_summary
+import com.illustar0.teishucan.resources.settings_lab_section_privacy
+import com.illustar0.teishucan.ui.component.PageTopAppBar
+import com.illustar0.teishucan.ui.theme.CardSpacing
+import com.illustar0.teishucan.ui.theme.LocalOverlayBackdrop
+import com.illustar0.teishucan.ui.theme.TeishuCanTheme
+import com.illustar0.teishucan.ui.theme.blurSource
+import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Back
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.overScrollVertical
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+
+private val SectionTopPadding = 12.dp
+
+@Composable
+fun LabSettingsPage(
+    appPreferences: AppPreferences,
+    onAppPreferencesUpdate: ((AppPreferences) -> AppPreferences) -> Unit,
+    onBack: () -> Unit,
+) {
+    val scrollBehavior = MiuixScrollBehavior()
+    val backdrop = rememberBlurBackdrop()
+
+    Scaffold(
+        topBar = {
+            PageTopAppBar(
+                title = stringResource(Res.string.settings_lab),
+                backdrop = backdrop,
+                scrollBehavior = scrollBehavior,
+                navigationIcon = {
+                    GlassIconButton(onClick = onBack) {
+                        Icon(
+                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Back),
+                            contentDescription = stringResource(Res.string.navigate_back),
+                            tint = MiuixTheme.colorScheme.onBackground,
+                        )
+                    }
+                },
+            )
+        },
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxHeight()
+                .blurSource(backdrop)
+                .scrollEndHaptic()
+                .overScrollVertical(onOffsetChanged = { scrollBehavior.state.overscrollOffset = it })
+                .nestedScroll(scrollBehavior.nestedScrollConnection),
+            contentPadding = innerPadding,
+            overscrollEffect = null,
+        ) {
+            item(key = "lab_content") {
+                LabSettingsContent(
+                    privacyMask = appPreferences.privacyMask,
+                    onPrivacyMaskChange = { selected ->
+                        onAppPreferencesUpdate { it.copy(privacyMask = selected) }
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LabSettingsContent(
+    privacyMask: PrivacyMask,
+    onPrivacyMaskChange: (PrivacyMask) -> Unit,
+) {
+    val activeDisguise = privacyMask.rememberDisguiseOrNull()
+    val summary = if (activeDisguise == null) {
+        stringResource(Res.string.settings_lab_privacy_mask_summary)
+    } else {
+        stringResource(
+            Res.string.settings_lab_privacy_mask_preview,
+            activeDisguise.name,
+            activeDisguise.faculty,
+        )
+    }
+
+    Column(modifier = Modifier.padding(bottom = CardSpacing)) {
+        SmallTitle(
+            text = stringResource(Res.string.settings_lab_section_privacy),
+            modifier = Modifier
+                .padding(top = SectionTopPadding)
+                .semantics { heading() },
+        )
+        Card(modifier = Modifier.padding(horizontal = CardSpacing)) {
+            GlassDropdownPreference(
+                title = stringResource(Res.string.settings_lab_privacy_mask),
+                summary = summary,
+                items = PrivacyMask.entries.map { it.optionLabel() },
+                selectedIndex = privacyMask.ordinal,
+                backdrop = LocalOverlayBackdrop.current,
+                onSelectedIndexChange = { index -> onPrivacyMaskChange(PrivacyMask.entries[index]) },
+            )
+        }
+    }
+}
+
+/** 按当前界面语言与 [mask] 将已登录账号投影为展示态；未登录时返回 `null`。 */
+@Composable
+internal fun rememberDisplayedAccount(
+    signedIn: AccountState.SignedIn?,
+    mask: PrivacyMask,
+): DisplayedAccount? {
+    if (signedIn == null) return null
+    val name = mask.roleNameRes?.let { stringResource(it) }
+    val faculty = mask.roleFacultyRes?.let { stringResource(it) }
+    return remember(signedIn, mask, name, faculty) {
+        signedIn.maskedWith(mask) {
+            PrivacyDisguise(name = checkNotNull(name), faculty = checkNotNull(faculty))
+        }
+    }
+}
+
+@Composable
+private fun PrivacyMask.rememberDisguiseOrNull(): PrivacyDisguise? {
+    val name = roleNameRes?.let { stringResource(it) }
+    val faculty = roleFacultyRes?.let { stringResource(it) }
+    return remember(this, name, faculty) {
+        disguiseOrNull {
+            PrivacyDisguise(name = checkNotNull(name), faculty = checkNotNull(faculty))
+        }
+    }
+}
+
+@Composable
+private fun PrivacyMask.optionLabel(): String {
+    roleNameRes?.let { return stringResource(it) }
+    return disguiseOrNull { error("Role masks have roleNameRes") }?.name
+        ?: stringResource(Res.string.privacy_mask_none)
+}
+
+private val PrivacyMask.roleNameRes: StringResource?
+    get() = when (this) {
+        PrivacyMask.None,
+        PrivacyMask.Asterisks,
+        PrivacyMask.Redacted,
+        -> null
+
+        PrivacyMask.Traveler -> Res.string.privacy_mask_traveler_name
+        PrivacyMask.Rover -> Res.string.privacy_mask_rover_name
+        PrivacyMask.Appraiser -> Res.string.privacy_mask_appraiser_name
+        PrivacyMask.Trailblazer -> Res.string.privacy_mask_trailblazer_name
+        PrivacyMask.Proxy -> Res.string.privacy_mask_proxy_name
+        PrivacyMask.Captain -> Res.string.privacy_mask_captain_name
+        PrivacyMask.Doctor -> Res.string.privacy_mask_doctor_name
+        PrivacyMask.Endministrator -> Res.string.privacy_mask_endministrator_name
+    }
+
+private val PrivacyMask.roleFacultyRes: StringResource?
+    get() = when (this) {
+        PrivacyMask.None,
+        PrivacyMask.Asterisks,
+        PrivacyMask.Redacted,
+        -> null
+
+        PrivacyMask.Traveler -> Res.string.privacy_mask_traveler_faculty
+        PrivacyMask.Rover -> Res.string.privacy_mask_rover_faculty
+        PrivacyMask.Appraiser -> Res.string.privacy_mask_appraiser_faculty
+        PrivacyMask.Trailblazer -> Res.string.privacy_mask_trailblazer_faculty
+        PrivacyMask.Proxy -> Res.string.privacy_mask_proxy_faculty
+        PrivacyMask.Captain -> Res.string.privacy_mask_captain_faculty
+        PrivacyMask.Doctor -> Res.string.privacy_mask_doctor_faculty
+        PrivacyMask.Endministrator -> Res.string.privacy_mask_endministrator_faculty
+    }
+
+@Preview(showBackground = true)
+@Composable
+private fun LabSettingsPagePreview() {
+    TeishuCanTheme(settings = ThemeSettings(isBlurEnabled = false), isDark = false) {
+        LabSettingsPage(
+            appPreferences = AppPreferences(privacyMask = PrivacyMask.Rover),
+            onAppPreferencesUpdate = {},
+            onBack = {},
+        )
+    }
+}

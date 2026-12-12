@@ -70,10 +70,12 @@ import com.illustar0.teishucan.ui.settings.AboutRoute
 import com.illustar0.teishucan.ui.settings.AccountViewModel
 import com.illustar0.teishucan.ui.settings.ClassReminderSettingsRoute
 import com.illustar0.teishucan.ui.settings.ElectricitySettingsRoute
+import com.illustar0.teishucan.ui.settings.LabSettingsPage
 import com.illustar0.teishucan.ui.settings.LoginSheet
 import com.illustar0.teishucan.ui.settings.OpenSourceLicensesRoute
 import com.illustar0.teishucan.ui.settings.SettingsRoute
 import com.illustar0.teishucan.ui.settings.ThemeSettingsPage
+import com.illustar0.teishucan.ui.settings.rememberDisplayedAccount
 import com.illustar0.teishucan.ui.theme.BlurredBar
 import com.illustar0.teishucan.ui.theme.LocalIsBlurEnabled
 import com.illustar0.teishucan.ui.theme.LocalOverlayBackdrop
@@ -161,6 +163,9 @@ internal sealed interface Route : NavKey {
         override val requiresSignIn: Boolean
             get() = true
     }
+
+    @Serializable
+    data object LabSettings : Route
 
     @Serializable
     data object About : Route
@@ -356,6 +361,17 @@ fun TeishuCanApp(
                 )
                 AvailableClassroomsRoute(onBack = { navController.pop() })
             }
+            entry<Route.LabSettings> {
+                CommitOnlyBackHandler(
+                    enabled = isPredictiveBackDisabled,
+                    onCommit = { navController.pop() },
+                )
+                LabSettingsPage(
+                    appPreferences = appPreferences,
+                    onAppPreferencesUpdate = onAppPreferencesUpdate,
+                    onBack = { navController.pop() },
+                )
+            }
             entry<Route.About> {
                 CommitOnlyBackHandler(
                     enabled = isPredictiveBackDisabled,
@@ -421,6 +437,7 @@ private fun MainScreen(
     // 启动屏等到会话恢复完才放行，这里不会再看到 Restoring。
     val account by accountViewModel.account.collectAsStateWithLifecycle()
     val signedIn = account as? AccountState.SignedIn
+    val displayedAccount = rememberDisplayedAccount(signedIn, appPreferences.privacyMask)
     val onLoginClick = accountViewModel::startLogin
     // 用 State 持有最新分页列表，确保 LaunchedEffect 与 Pager 回调在登录态切换时始终读取最新列表，避免越界。
     val destinations by rememberUpdatedState(
@@ -530,11 +547,11 @@ private fun MainScreen(
                     .then(if (useGlassRail) Modifier.clearOfGlassRail(glassRailState) else Modifier),
             ) { destination ->
                 when (destination) {
-                    AppDestination.Home -> if (signedIn == null) {
+                    AppDestination.Home -> if (displayedAccount == null) {
                         SignedOutHomePage(onLoginClick = onLoginClick, bottomPadding = bottomPadding)
                     } else {
                         HomeRoute(
-                            profile = signedIn.profile,
+                            profile = displayedAccount.profile,
                             onOpenElectricitySettings = { onNavigate(Route.ElectricitySettings) },
                             bottomPadding = bottomPadding,
                         )
@@ -551,7 +568,7 @@ private fun MainScreen(
                     )
 
                     AppDestination.Settings -> SettingsRoute(
-                        signedIn = signedIn,
+                        signedIn = displayedAccount,
                         themeMode = themeMode,
                         appPreferences = appPreferences,
                         isUpdateAvailable = isUpdateAvailable,
@@ -561,6 +578,7 @@ private fun MainScreen(
                         onOpenClassReminderSettings = { onNavigate(Route.ClassReminderSettings) },
                         onOpenElectricitySettings = { onNavigate(Route.ElectricitySettings) },
                         onOpenThemeSettings = { onNavigate(Route.ThemeSettings) },
+                        onOpenLabSettings = { onNavigate(Route.LabSettings) },
                         onOpenAbout = { onNavigate(Route.About) },
                         bottomPadding = bottomPadding,
                     )

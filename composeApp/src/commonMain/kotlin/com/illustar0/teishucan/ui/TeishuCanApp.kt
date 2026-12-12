@@ -534,6 +534,7 @@ private fun MainScreen(
                         SignedOutHomePage(onLoginClick = onLoginClick, bottomPadding = bottomPadding)
                     } else {
                         HomeRoute(
+                            profile = signedIn.profile,
                             onOpenElectricitySettings = { onNavigate(Route.ElectricitySettings) },
                             bottomPadding = bottomPadding,
                         )

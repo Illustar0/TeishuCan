@@ -2,6 +2,7 @@ package com.illustar0.teishucan.ui.home
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -11,11 +12,10 @@ import com.illustar0.teishucan.data.CampusRefresher
 import com.illustar0.teishucan.data.CampusZone
 import com.illustar0.teishucan.data.ElectricityRepository
 import com.illustar0.teishucan.data.TimetableRepository
-import com.illustar0.teishucan.data.ZzuSession
 import com.illustar0.teishucan.data.campusMinuteTicks
-import com.illustar0.teishucan.domain.AccountState
 import com.illustar0.teishucan.domain.ClassAgenda
 import com.illustar0.teishucan.domain.MeterReading
+import com.illustar0.teishucan.domain.StudentProfile
 import com.illustar0.teishucan.domain.classAgendaAt
 import com.illustar0.teishucan.domain.totalKilowattHours
 import com.illustar0.teishucan.ui.component.OutcomeHaptics
@@ -40,7 +40,6 @@ private val StateStopTimeout = 5.seconds
 @ViewModelKey
 @ContributesIntoMap(AppScope::class)
 class HomeViewModel(
-    session: ZzuSession,
     timetable: TimetableRepository,
     campusCard: CampusCardRepository,
     electricity: ElectricityRepository,
@@ -61,9 +60,8 @@ class HomeViewModel(
         agenda,
         campusCard.balanceYuan,
         electricity.meters,
-        session.account,
-    ) { currentAgenda, balance, meters, account ->
-        homeState(currentAgenda, balance, meters, account)
+    ) { currentAgenda, balance, meters ->
+        homeState(currentAgenda, balance, meters)
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(stopTimeout = StateStopTimeout),
@@ -74,7 +72,6 @@ class HomeViewModel(
             ),
             campusCard.balanceYuan.value,
             electricity.meters.value,
-            session.account.value,
         ),
     )
 
@@ -84,18 +81,17 @@ class HomeViewModel(
         agenda: ClassAgenda,
         campusCardBalanceYuan: Decimal?,
         meters: List<MeterReading>?,
-        account: AccountState,
     ) = HomeState(
         agenda = agenda,
         campusCardBalanceYuan = campusCardBalanceYuan,
         electricityKilowattHours = meters?.totalKilowattHours(),
         hasMeters = !meters.isNullOrEmpty(),
-        profile = (account as? AccountState.SignedIn)?.profile,
     )
 }
 
 @Composable
 fun HomeRoute(
+    profile: StudentProfile,
     onOpenElectricitySettings: () -> Unit,
     bottomPadding: Dp,
 ) {
@@ -103,11 +99,12 @@ fun HomeRoute(
     val recharge = metroViewModel<CampusCardRechargeViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+    val displayState = remember(state, profile) { state.copy(profile = profile) }
 
     OutcomeHaptics(recharge.outcomes)
 
     HomePage(
-        state = state,
+        state = displayState,
         isRefreshing = isRefreshing,
         onRefresh = viewModel::refresh,
         isRechargeVisible = recharge.draft != null,

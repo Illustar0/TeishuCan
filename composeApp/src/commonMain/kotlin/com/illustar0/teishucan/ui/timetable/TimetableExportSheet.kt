@@ -114,6 +114,7 @@ data class TimetableExportUiState(
     val deviceCalendars: List<DeviceCalendar> = emptyList(),
     val syncedStatus: SyncedCalendarStatus? = null,
     val isSyncOutdated: Boolean = false,
+    val exportedLessonCount: Int? = null,
     val hasCalendarPermission: Boolean = false,
     val isPermissionDenied: Boolean = false,
     val isBusy: Boolean = false,

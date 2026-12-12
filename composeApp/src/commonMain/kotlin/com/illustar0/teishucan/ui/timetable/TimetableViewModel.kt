@@ -209,6 +209,7 @@ class TimetableViewModel(
         val recordedFingerprint = readyTerm?.let { export.settings.syncedTermFingerprints[it.id] }
         state.copy(
             export = export.copy(
+                exportedLessonCount = currentLessons.size,
                 isSyncOutdated = isCalendarSyncOutdated(
                     syncedStatus = export.syncedStatus,
                     recordedFingerprint = recordedFingerprint,

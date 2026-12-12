@@ -185,8 +185,13 @@ fun TimetablePage(
             null
         }
     }
-    val exportedLessonCount = remember(readyTerm, state.conflictChoices, state.export.settings.onlyPinned) {
-        readyTerm?.lessonsForExport(
+    val exportedLessonCount = remember(
+        state.export.exportedLessonCount,
+        readyTerm,
+        state.conflictChoices,
+        state.export.settings.onlyPinned,
+    ) {
+        state.export.exportedLessonCount ?: readyTerm?.lessonsForExport(
             conflictChoices = state.conflictChoices,
             onlyPinned = state.export.settings.onlyPinned,
         )?.size ?: 0

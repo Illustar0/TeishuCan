@@ -50,6 +50,8 @@ import com.illustar0.teishucan.resources.settings_lab_disguise_avatar_summary
 import com.illustar0.teishucan.resources.settings_lab_privacy_mask
 import com.illustar0.teishucan.resources.settings_lab_privacy_mask_preview
 import com.illustar0.teishucan.resources.settings_lab_privacy_mask_summary
+import com.illustar0.teishucan.resources.settings_lab_randomize_timetable
+import com.illustar0.teishucan.resources.settings_lab_randomize_timetable_summary
 import com.illustar0.teishucan.resources.settings_lab_section_privacy
 import com.illustar0.teishucan.ui.component.PageTopAppBar
 import com.illustar0.teishucan.ui.theme.CardSpacing
@@ -57,6 +59,7 @@ import com.illustar0.teishucan.ui.theme.LocalOverlayBackdrop
 import com.illustar0.teishucan.ui.theme.TeishuCanTheme
 import com.illustar0.teishucan.ui.theme.blurSource
 import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
+import kotlin.random.Random
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Card
@@ -117,11 +120,21 @@ fun LabSettingsPage(
                 LabSettingsContent(
                     privacyMask = appPreferences.privacyMask,
                     isAvatarMasked = appPreferences.isAvatarMasked,
+                    isTimetableRandomized = appPreferences.isTimetableRandomized,
                     onPrivacyMaskChange = { selected ->
                         onAppPreferencesUpdate { it.copy(privacyMask = selected) }
                     },
                     onAvatarMaskedChange = { isEnabled ->
                         onAppPreferencesUpdate { it.copy(isAvatarMasked = isEnabled) }
+                    },
+                    onTimetableRandomizedChange = { isEnabled ->
+                        val refreshedSeed = if (isEnabled) Random.nextLong() else null
+                        onAppPreferencesUpdate { current ->
+                            current.copy(
+                                isTimetableRandomized = isEnabled,
+                                timetableRandomSeed = refreshedSeed ?: current.timetableRandomSeed,
+                            )
+                        }
                     },
                 )
             }
@@ -133,8 +146,10 @@ fun LabSettingsPage(
 private fun LabSettingsContent(
     privacyMask: PrivacyMask,
     isAvatarMasked: Boolean,
+    isTimetableRandomized: Boolean,
     onPrivacyMaskChange: (PrivacyMask) -> Unit,
     onAvatarMaskedChange: (Boolean) -> Unit,
+    onTimetableRandomizedChange: (Boolean) -> Unit,
 ) {
     val activeDisguise = privacyMask.rememberDisguiseOrNull()
     val summary = if (activeDisguise == null) {
@@ -168,12 +183,20 @@ private fun LabSettingsContent(
                 enter = fadeIn() + expandVertically(),
                 exit = fadeOut() + shrinkVertically(),
             ) {
-                SwitchPreference(
-                    checked = isAvatarMasked,
-                    onCheckedChange = onAvatarMaskedChange,
-                    title = stringResource(Res.string.settings_lab_disguise_avatar),
-                    summary = stringResource(Res.string.settings_lab_disguise_avatar_summary),
-                )
+                Column {
+                    SwitchPreference(
+                        checked = isAvatarMasked,
+                        onCheckedChange = onAvatarMaskedChange,
+                        title = stringResource(Res.string.settings_lab_disguise_avatar),
+                        summary = stringResource(Res.string.settings_lab_disguise_avatar_summary),
+                    )
+                    SwitchPreference(
+                        checked = isTimetableRandomized,
+                        onCheckedChange = onTimetableRandomizedChange,
+                        title = stringResource(Res.string.settings_lab_randomize_timetable),
+                        summary = stringResource(Res.string.settings_lab_randomize_timetable_summary),
+                    )
+                }
             }
         }
     }
@@ -256,6 +279,7 @@ private fun LabSettingsPagePreview() {
             appPreferences = AppPreferences(
                 privacyMask = PrivacyMask.Rover,
                 isAvatarMasked = true,
+                isTimetableRandomized = true,
             ),
             onAppPreferencesUpdate = {},
             onBack = {},

@@ -43,6 +43,7 @@ import com.illustar0.teishucan.domain.PredictiveBackAnimation
 import com.illustar0.teishucan.domain.StartDestination
 import com.illustar0.teishucan.domain.ThemeMode
 import com.illustar0.teishucan.domain.ThemeSettings
+import com.illustar0.teishucan.domain.effectiveTimetableDisguise
 import com.illustar0.teishucan.domain.toDeepLink
 import com.illustar0.teishucan.platform.PlatformCapabilities
 import com.illustar0.teishucan.resources.Res
@@ -442,6 +443,7 @@ private fun MainScreen(
         mask = appPreferences.privacyMask,
         isAvatarMasked = appPreferences.isAvatarMasked,
     )
+    val timetableDisguise = appPreferences.effectiveTimetableDisguise
     val onLoginClick = accountViewModel::startLogin
     // 用 State 持有最新分页列表，确保 LaunchedEffect 与 Pager 回调在登录态切换时始终读取最新列表，避免越界。
     val destinations by rememberUpdatedState(
@@ -558,10 +560,14 @@ private fun MainScreen(
                             profile = displayedAccount.profile,
                             onOpenElectricitySettings = { onNavigate(Route.ElectricitySettings) },
                             bottomPadding = bottomPadding,
+                            timetableDisguise = timetableDisguise,
                         )
                     }
 
-                    AppDestination.Timetable -> TimetableRoute(bottomPadding = bottomPadding)
+                    AppDestination.Timetable -> TimetableRoute(
+                        bottomPadding = bottomPadding,
+                        timetableDisguise = timetableDisguise,
+                    )
 
                     AppDestination.Services -> ServicesRoute(
                         onOpenNative = { service -> onNavigate(service.toRoute()) },

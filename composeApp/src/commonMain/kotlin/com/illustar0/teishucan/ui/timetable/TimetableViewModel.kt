@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -26,6 +27,7 @@ import com.illustar0.teishucan.domain.CalendarEventFormatting
 import com.illustar0.teishucan.domain.CalendarSyncRequest
 import com.illustar0.teishucan.domain.DeviceCalendar
 import com.illustar0.teishucan.domain.SyncedCalendarStatus
+import com.illustar0.teishucan.domain.TimetableDisguise
 import com.illustar0.teishucan.domain.TimetableEntry
 import com.illustar0.teishucan.domain.TimetableExportSettings
 import com.illustar0.teishucan.domain.TimetableTerm
@@ -34,6 +36,7 @@ import com.illustar0.teishucan.domain.defaultTerm
 import com.illustar0.teishucan.domain.fromEnrollmentOf
 import com.illustar0.teishucan.domain.isCalendarSyncOutdated
 import com.illustar0.teishucan.domain.lessonsForExport
+import com.illustar0.teishucan.domain.randomized
 import com.illustar0.teishucan.platform.DocumentExporter
 import com.illustar0.teishucan.platform.rememberPlatformToastPresenter
 import com.illustar0.teishucan.resources.Res
@@ -90,6 +93,8 @@ import org.jetbrains.compose.resources.stringResource
 
 private const val SelectedTermIdKey = "selectedTermId"
 private const val ICalendarExtension = "ics"
+private const val ChineseLanguageCode = "zh"
+private val NoOpPutInFront: (List<TimetableEntry>, TimetableEntry) -> Unit = { _, _ -> }
 
 private enum class TermLoad { Loading, Failed }
 
@@ -465,14 +470,21 @@ class TimetableViewModel(
 }
 
 @Composable
-fun TimetableRoute(bottomPadding: Dp) {
+fun TimetableRoute(
+    bottomPadding: Dp,
+    timetableDisguise: TimetableDisguise? = null,
+) {
     val viewModel = assistedMetroViewModel<TimetableViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val isChinese = LocalLocale.current.language == ChineseLanguageCode
+    val displayState = remember(state, timetableDisguise, isChinese) {
+        if (timetableDisguise == null) state else state.maskedWith(timetableDisguise, isChinese)
+    }
     val toast = rememberPlatformToastPresenter()
     val resourceEnvironment = rememberResourceEnvironment()
     val defaultCalendarName = stringResource(Res.string.destination_timetable)
     val appName = stringResource(Res.string.app_name)
-    val termDisplayName = state.term?.let { term ->
+    val termDisplayName = displayState.term?.let { term ->
         stringResource(Res.string.timetable_term_name, term.schoolYear, term.number)
     }
     val periodFieldPattern = stringResource(Res.string.timetable_calendar_field_period, "%1\$s")
@@ -480,7 +492,7 @@ fun TimetableRoute(bottomPadding: Dp) {
     val weekFieldPattern = stringResource(Res.string.timetable_calendar_field_week, "%1\$s")
     val termFieldLine = termDisplayName?.let { stringResource(Res.string.timetable_calendar_field_term, it) }
     val sourceFieldLine = stringResource(Res.string.timetable_calendar_field_source, appName)
-    val suggestedIcsFileName = state.term?.let { term ->
+    val suggestedIcsFileName = displayState.term?.let { term ->
         stringResource(Res.string.timetable_export_ics_file_name, term.schoolYear, term.number)
     }
 
@@ -596,11 +608,30 @@ fun TimetableRoute(bottomPadding: Dp) {
     }
 
     TimetablePage(
-        state = state,
+        state = displayState,
         onRefresh = viewModel::refresh,
         onTermSelect = viewModel::selectTerm,
-        onPutInFront = viewModel::putInFront,
+        onPutInFront = if (timetableDisguise == null) viewModel::putInFront else NoOpPutInFront,
         bottomPadding = bottomPadding,
         exportCallbacks = callbacks,
+    )
+}
+
+private fun TimetableState.maskedWith(
+    disguise: TimetableDisguise,
+    isChinese: Boolean,
+): TimetableState {
+    val currentTerm = term ?: return this
+    if (status != TimetableStatus.Ready && status != TimetableStatus.NoLessons) return this
+    val disguisedTerm = currentTerm.randomized(disguise, isChinese)
+    val disguisedStatus = if (disguisedTerm.weeks.all { it.entries.isEmpty() }) {
+        TimetableStatus.NoLessons
+    } else {
+        TimetableStatus.Ready
+    }
+    return copy(
+        term = disguisedTerm,
+        status = disguisedStatus,
+        conflictChoices = emptyList(),
     )
 }

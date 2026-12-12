@@ -46,7 +46,17 @@ data class AppPreferences(
     val customGithubProxyUrl: String = "",
     val privacyMask: PrivacyMask = PrivacyMask.None,
     val isAvatarMasked: Boolean = true,
+    val isTimetableRandomized: Boolean = false,
+    val timetableRandomSeed: Long = 0L,
 )
+
+/** 当前生效的课表随机化配置；未开启隐私保护或未勾选随机化课表时为 `null`。 */
+val AppPreferences.effectiveTimetableDisguise: TimetableDisguise?
+    get() = if (privacyMask.isEnabled && isTimetableRandomized) {
+        TimetableDisguise(mask = privacyMask, seed = timetableRandomSeed)
+    } else {
+        null
+    }
 
 val AppPreferences.classroomBuildingLayout: ClassroomBuildingLayout
     get() = ClassroomBuildingLayout(

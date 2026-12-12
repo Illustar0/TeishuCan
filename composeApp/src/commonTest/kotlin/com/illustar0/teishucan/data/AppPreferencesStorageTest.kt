@@ -36,6 +36,8 @@ class AppPreferencesStorageTest {
             customGithubProxyUrl = "https://proxy.example.com/",
             privacyMask = PrivacyMask.Rover,
             isAvatarMasked = false,
+            isTimetableRandomized = true,
+            timetableRandomSeed = 987654321L,
         )
         val output = Buffer()
 

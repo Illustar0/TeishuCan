@@ -119,6 +119,24 @@ class PrivacyMaskTest {
     }
 
     @Test
+    fun effectiveTimetableDisguise_requiresBothPrivacyMaskAndTimetableToggle() {
+        assertNull(
+            AppPreferences(privacyMask = PrivacyMask.None, isTimetableRandomized = true).effectiveTimetableDisguise,
+        )
+        assertNull(
+            AppPreferences(privacyMask = PrivacyMask.Rover, isTimetableRandomized = false).effectiveTimetableDisguise,
+        )
+        assertEquals(
+            TimetableDisguise(mask = PrivacyMask.Rover, seed = 42L),
+            AppPreferences(
+                privacyMask = PrivacyMask.Rover,
+                isTimetableRandomized = true,
+                timetableRandomSeed = 42L,
+            ).effectiveTimetableDisguise,
+        )
+    }
+
+    @Test
     fun disguiseAvatarShortName_extractsLeadingRootForChineseTitles() {
         assertEquals("旅行", disguiseAvatarShortName("旅行者"))
         assertEquals("漂泊", disguiseAvatarShortName("漂泊者"))

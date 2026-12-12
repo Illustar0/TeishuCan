@@ -3,6 +3,7 @@ package com.illustar0.teishucan.ui.home
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -16,7 +17,9 @@ import com.illustar0.teishucan.data.campusMinuteTicks
 import com.illustar0.teishucan.domain.ClassAgenda
 import com.illustar0.teishucan.domain.MeterReading
 import com.illustar0.teishucan.domain.StudentProfile
+import com.illustar0.teishucan.domain.TimetableDisguise
 import com.illustar0.teishucan.domain.classAgendaAt
+import com.illustar0.teishucan.domain.randomizedClassAgendaAt
 import com.illustar0.teishucan.domain.totalKilowattHours
 import com.illustar0.teishucan.ui.component.OutcomeHaptics
 import com.illustar0.zzu.Decimal
@@ -27,20 +30,23 @@ import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.datetime.toLocalDateTime
 
 private val StateStopTimeout = 5.seconds
+private const val ChineseLanguageCode = "zh"
 
 @Inject
 @ViewModelKey
 @ContributesIntoMap(AppScope::class)
 class HomeViewModel(
-    timetable: TimetableRepository,
+    private val timetable: TimetableRepository,
     campusCard: CampusCardRepository,
     electricity: ElectricityRepository,
     private val refresher: CampusRefresher,
@@ -77,6 +83,18 @@ class HomeViewModel(
 
     fun refresh() = refresher.refresh()
 
+    fun randomizedAgenda(disguise: TimetableDisguise, isChinese: Boolean): Flow<ClassAgenda> =
+        combine(timetable.terms, campusMinuteTicks()) { terms, now ->
+            terms.randomizedClassAgendaAt(now, disguise, isChinese)
+        }
+
+    fun currentRandomizedAgenda(disguise: TimetableDisguise, isChinese: Boolean): ClassAgenda =
+        timetable.terms.value.randomizedClassAgendaAt(
+            now = Clock.System.now().toLocalDateTime(CampusZone),
+            disguise = disguise,
+            isChinese = isChinese,
+        )
+
     private fun homeState(
         agenda: ClassAgenda,
         campusCardBalanceYuan: Decimal?,
@@ -94,12 +112,30 @@ fun HomeRoute(
     profile: StudentProfile,
     onOpenElectricitySettings: () -> Unit,
     bottomPadding: Dp,
+    timetableDisguise: TimetableDisguise? = null,
 ) {
     val viewModel = metroViewModel<HomeViewModel>()
     val recharge = metroViewModel<CampusCardRechargeViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
-    val displayState = remember(state, profile) { state.copy(profile = profile) }
+    val isChinese = LocalLocale.current.language == ChineseLanguageCode
+    val disguisedAgendaFlow = remember(viewModel, timetableDisguise, isChinese) {
+        if (timetableDisguise == null) {
+            flowOf(null)
+        } else {
+            viewModel.randomizedAgenda(timetableDisguise, isChinese)
+        }
+    }
+    val initialDisguisedAgenda = remember(viewModel, timetableDisguise, isChinese) {
+        timetableDisguise?.let { viewModel.currentRandomizedAgenda(it, isChinese) }
+    }
+    val disguisedAgenda by disguisedAgendaFlow.collectAsStateWithLifecycle(initialValue = initialDisguisedAgenda)
+    val displayState = remember(state, profile, disguisedAgenda) {
+        state.copy(
+            agenda = disguisedAgenda ?: state.agenda,
+            profile = profile,
+        )
+    }
 
     OutcomeHaptics(recharge.outcomes)
 

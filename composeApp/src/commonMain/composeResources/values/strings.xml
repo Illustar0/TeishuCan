@@ -330,6 +330,8 @@
     <string name="settings_lab_privacy_mask_preview">Shown as: %1$s · %2$s</string>
     <string name="settings_lab_disguise_avatar">Disguise avatar</string>
     <string name="settings_lab_disguise_avatar_summary">Hide photo and show disguised initials</string>
+    <string name="settings_lab_randomize_timetable">Randomize timetable</string>
+    <string name="settings_lab_randomize_timetable_summary">Show fictional classes matching the disguise</string>
     <string name="privacy_mask_none">Off</string>
     <string name="privacy_mask_traveler_name">Traveler</string>
     <string name="privacy_mask_traveler_faculty">Sumeru Akademiya</string>

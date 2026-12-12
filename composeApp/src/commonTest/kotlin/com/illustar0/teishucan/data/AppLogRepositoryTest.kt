@@ -30,6 +30,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import okio.FileSystem
+import okio.IOException
 import okio.Path
 import okio.Path.Companion.toPath
 import okio.buffer
@@ -155,9 +156,11 @@ class AppLogRepositoryTest {
                 awaitCondition { sysFs.metadataOrNull(rolledLog)?.isRegularFile == true }
                 writer.log(Severity.Warn, "Third message remaining in primary shard", "TeishuCan.Zzu", null)
                 awaitCondition {
-                    sysFs.metadataOrNull(primaryLog)?.takeIf { it.isRegularFile }?.let {
+                    try {
                         sysFs.readUtf8(primaryLog).contains("Third message remaining in primary shard")
-                    } == true
+                    } catch (_: IOException) {
+                        false
+                    }
                 }
 
                 val firstExport = repository.export()

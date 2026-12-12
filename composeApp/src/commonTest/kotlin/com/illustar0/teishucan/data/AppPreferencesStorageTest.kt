@@ -35,6 +35,7 @@ class AppPreferencesStorageTest {
             githubUpdateChannel = GithubUpdateChannel.Custom,
             customGithubProxyUrl = "https://proxy.example.com/",
             privacyMask = PrivacyMask.Rover,
+            isAvatarMasked = false,
         )
         val output = Buffer()
 

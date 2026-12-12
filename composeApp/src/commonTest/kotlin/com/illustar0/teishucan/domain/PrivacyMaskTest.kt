@@ -106,6 +106,19 @@ class PrivacyMaskTest {
     }
 
     @Test
+    fun maskedWith_avatarMaskDisabled_preservesPortraitAndRealAvatarLabel() {
+        val displayed = sampleAccount.maskedWith(mask = PrivacyMask.Rover, isAvatarMasked = false) {
+            PrivacyDisguise(name = "漂泊者", faculty = "拉贝尔学部")
+        }
+
+        assertEquals("********", displayed.account)
+        assertEquals("漂泊者", displayed.profile.name)
+        assertEquals("拉贝尔学部", displayed.profile.faculty)
+        assertEquals("知夏", displayed.avatarLabel)
+        assertTrue(displayed.canShowPortrait)
+    }
+
+    @Test
     fun disguiseAvatarShortName_extractsLeadingRootForChineseTitles() {
         assertEquals("旅行", disguiseAvatarShortName("旅行者"))
         assertEquals("漂泊", disguiseAvatarShortName("漂泊者"))

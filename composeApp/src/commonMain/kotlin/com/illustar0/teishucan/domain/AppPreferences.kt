@@ -45,6 +45,7 @@ data class AppPreferences(
     val githubUpdateChannel: GithubUpdateChannel = GithubUpdateChannel.Official,
     val customGithubProxyUrl: String = "",
     val privacyMask: PrivacyMask = PrivacyMask.None,
+    val isAvatarMasked: Boolean = true,
 )
 
 val AppPreferences.classroomBuildingLayout: ClassroomBuildingLayout

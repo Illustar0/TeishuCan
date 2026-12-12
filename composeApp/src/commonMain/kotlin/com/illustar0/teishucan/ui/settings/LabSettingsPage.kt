@@ -1,5 +1,10 @@
 package com.illustar0.teishucan.ui.settings
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
@@ -40,6 +45,8 @@ import com.illustar0.teishucan.resources.privacy_mask_trailblazer_name
 import com.illustar0.teishucan.resources.privacy_mask_traveler_faculty
 import com.illustar0.teishucan.resources.privacy_mask_traveler_name
 import com.illustar0.teishucan.resources.settings_lab
+import com.illustar0.teishucan.resources.settings_lab_disguise_avatar
+import com.illustar0.teishucan.resources.settings_lab_disguise_avatar_summary
 import com.illustar0.teishucan.resources.settings_lab_privacy_mask
 import com.illustar0.teishucan.resources.settings_lab_privacy_mask_preview
 import com.illustar0.teishucan.resources.settings_lab_privacy_mask_summary
@@ -61,6 +68,7 @@ import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -108,8 +116,12 @@ fun LabSettingsPage(
             item(key = "lab_content") {
                 LabSettingsContent(
                     privacyMask = appPreferences.privacyMask,
+                    isAvatarMasked = appPreferences.isAvatarMasked,
                     onPrivacyMaskChange = { selected ->
                         onAppPreferencesUpdate { it.copy(privacyMask = selected) }
+                    },
+                    onAvatarMaskedChange = { isEnabled ->
+                        onAppPreferencesUpdate { it.copy(isAvatarMasked = isEnabled) }
                     },
                 )
             }
@@ -120,7 +132,9 @@ fun LabSettingsPage(
 @Composable
 private fun LabSettingsContent(
     privacyMask: PrivacyMask,
+    isAvatarMasked: Boolean,
     onPrivacyMaskChange: (PrivacyMask) -> Unit,
+    onAvatarMaskedChange: (Boolean) -> Unit,
 ) {
     val activeDisguise = privacyMask.rememberDisguiseOrNull()
     val summary = if (activeDisguise == null) {
@@ -149,21 +163,34 @@ private fun LabSettingsContent(
                 backdrop = LocalOverlayBackdrop.current,
                 onSelectedIndexChange = { index -> onPrivacyMaskChange(PrivacyMask.entries[index]) },
             )
+            AnimatedVisibility(
+                visible = privacyMask.isEnabled,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically(),
+            ) {
+                SwitchPreference(
+                    checked = isAvatarMasked,
+                    onCheckedChange = onAvatarMaskedChange,
+                    title = stringResource(Res.string.settings_lab_disguise_avatar),
+                    summary = stringResource(Res.string.settings_lab_disguise_avatar_summary),
+                )
+            }
         }
     }
 }
 
-/** 按当前界面语言与 [mask] 将已登录账号投影为展示态；未登录时返回 `null`。 */
+/** 按当前界面语言、[mask] 与 [isAvatarMasked] 将已登录账号投影为展示态；未登录时返回 `null`。 */
 @Composable
 internal fun rememberDisplayedAccount(
     signedIn: AccountState.SignedIn?,
     mask: PrivacyMask,
+    isAvatarMasked: Boolean,
 ): DisplayedAccount? {
     if (signedIn == null) return null
     val name = mask.roleNameRes?.let { stringResource(it) }
     val faculty = mask.roleFacultyRes?.let { stringResource(it) }
-    return remember(signedIn, mask, name, faculty) {
-        signedIn.maskedWith(mask) {
+    return remember(signedIn, mask, isAvatarMasked, name, faculty) {
+        signedIn.maskedWith(mask = mask, isAvatarMasked = isAvatarMasked) {
             PrivacyDisguise(name = checkNotNull(name), faculty = checkNotNull(faculty))
         }
     }
@@ -226,7 +253,10 @@ private val PrivacyMask.roleFacultyRes: StringResource?
 private fun LabSettingsPagePreview() {
     TeishuCanTheme(settings = ThemeSettings(isBlurEnabled = false), isDark = false) {
         LabSettingsPage(
-            appPreferences = AppPreferences(privacyMask = PrivacyMask.Rover),
+            appPreferences = AppPreferences(
+                privacyMask = PrivacyMask.Rover,
+                isAvatarMasked = true,
+            ),
             onAppPreferencesUpdate = {},
             onBack = {},
         )

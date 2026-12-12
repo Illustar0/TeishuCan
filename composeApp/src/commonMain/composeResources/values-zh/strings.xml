@@ -324,6 +324,8 @@
     <string name="settings_lab_privacy_mask">隐私保护</string>
     <string name="settings_lab_privacy_mask_summary">伪装或遮挡个人信息</string>
     <string name="settings_lab_privacy_mask_preview">显示为：%1$s · %2$s</string>
+    <string name="settings_lab_disguise_avatar">伪装头像</string>
+    <string name="settings_lab_disguise_avatar_summary">隐藏照片并显示伪装文字头像</string>
     <string name="privacy_mask_none">关闭</string>
     <string name="privacy_mask_traveler_name">旅行者</string>
     <string name="privacy_mask_traveler_faculty">教令院</string>

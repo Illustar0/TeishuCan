@@ -437,7 +437,11 @@ private fun MainScreen(
     // 启动屏等到会话恢复完才放行，这里不会再看到 Restoring。
     val account by accountViewModel.account.collectAsStateWithLifecycle()
     val signedIn = account as? AccountState.SignedIn
-    val displayedAccount = rememberDisplayedAccount(signedIn, appPreferences.privacyMask)
+    val displayedAccount = rememberDisplayedAccount(
+        signedIn = signedIn,
+        mask = appPreferences.privacyMask,
+        isAvatarMasked = appPreferences.isAvatarMasked,
+    )
     val onLoginClick = accountViewModel::startLogin
     // 用 State 持有最新分页列表，确保 LaunchedEffect 与 Pager 回调在登录态切换时始终读取最新列表，避免越界。
     val destinations by rememberUpdatedState(

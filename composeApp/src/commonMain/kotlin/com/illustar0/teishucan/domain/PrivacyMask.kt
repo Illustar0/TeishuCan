@@ -67,10 +67,12 @@ fun PrivacyMask.disguiseOrNull(roleDisguise: (PrivacyMask) -> PrivacyDisguise): 
 /**
  * 将已登录账号投影为界面展示态。
  *
- * 开启 [mask] 时替换姓名与学院、以固定长度遮挡学号、隐藏真实证件照并擦除内部 `uid`，原 `identityType` 保持不变。
+ * 开启 [mask] 时替换姓名与学院、以固定长度遮挡学号并擦除内部 `uid`，原 `identityType` 保持不变；
+ * [isAvatarMasked] 为 `true` 时同时隐藏真实证件照并改用伪装词根生成文字头像。
  */
 fun AccountState.SignedIn.maskedWith(
     mask: PrivacyMask,
+    isAvatarMasked: Boolean = true,
     roleDisguise: (PrivacyMask) -> PrivacyDisguise,
 ): DisplayedAccount {
     val disguise = mask.disguiseOrNull(roleDisguise)
@@ -89,8 +91,12 @@ fun AccountState.SignedIn.maskedWith(
             identityType = profile.identityType,
             uid = null,
         ),
-        avatarLabel = disguiseAvatarShortName(disguise.name),
-        canShowPortrait = false,
+        avatarLabel = if (isAvatarMasked) {
+            disguiseAvatarShortName(disguise.name)
+        } else {
+            avatarShortName(profile.name)
+        },
+        canShowPortrait = !isAvatarMasked,
     )
 }
 

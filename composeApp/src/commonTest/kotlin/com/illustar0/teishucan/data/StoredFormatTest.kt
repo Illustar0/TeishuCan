@@ -45,7 +45,7 @@ class StoredFormatTest {
              "classroomBuildingOrder":[103,101,102],"hiddenClassroomBuildingIds":[102],
              "isAutoUpdateCheckEnabled":false,"isUpdateBadgeEnabled":false,
              "githubUpdateChannel":"Custom","customGithubProxyUrl":"https://proxy.example.com",
-             "privacyMask":"Rover"}
+             "privacyMask":"Rover","isAvatarMasked":false}
         """
 
         val decoded = StoreJson.decodeFromString(AppPreferences.serializer(), json)
@@ -63,6 +63,7 @@ class StoredFormatTest {
             githubUpdateChannel = GithubUpdateChannel.Custom,
             customGithubProxyUrl = "https://proxy.example.com",
             privacyMask = PrivacyMask.Rover,
+            isAvatarMasked = false,
         )
         assertEquals(expected, decoded)
     }
@@ -81,6 +82,7 @@ class StoredFormatTest {
         assertEquals(emptyList(), decoded.classroomBuildingOrder)
         assertEquals(emptySet(), decoded.hiddenClassroomBuildingIds)
         assertEquals(PrivacyMask.None, decoded.privacyMask)
+        assertEquals(true, decoded.isAvatarMasked)
     }
 
     @Test

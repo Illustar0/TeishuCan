@@ -189,7 +189,7 @@ class ClassWidgets(
      */
     internal suspend fun updatePreviews(onlyMissing: Boolean = false) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return
-        val appWidgetManager = AppWidgetManager.getInstance(context)
+        val appWidgetManager = AppWidgetManager.getInstance(context) ?: return
         val glanceManager = GlanceAppWidgetManager(context)
         for (spec in ClassWidgetSpecs) {
             val receiver = spec.receiver
@@ -247,7 +247,7 @@ class ClassWidgets(
     // 直接按接收器的 ComponentName 向系统查询实例 ID，不依赖 GlanceAppWidgetManager 的类名缓存，
     // 免得旧版混淆或类合并留下的持久化映射让升级后的刷新串台或漏更。
     private fun placedWidgets(): List<PlacedClassWidget<GlanceAppWidget>> {
-        val appWidgetManager = AppWidgetManager.getInstance(context)
+        val appWidgetManager = AppWidgetManager.getInstance(context) ?: return emptyList()
         return resolvePlacedWidgets(providers) { receiver ->
             appWidgetManager.getAppWidgetIds(ComponentName(context, receiver.java))
         }

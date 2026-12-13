@@ -142,7 +142,7 @@ class PrivacyMaskTest {
         assertEquals("漂泊", disguiseAvatarShortName("漂泊者"))
         assertEquals("鉴定", disguiseAvatarShortName("鉴定师"))
         assertEquals("开拓", disguiseAvatarShortName("开拓者"))
-        assertEquals("绳匠", disguiseAvatarShortName("绳匠"))
+        assertEquals("法厄", disguiseAvatarShortName("法厄同"))
         assertEquals("舰长", disguiseAvatarShortName("舰长"))
         assertEquals("博士", disguiseAvatarShortName("博士"))
         assertEquals("管理", disguiseAvatarShortName("管理员"))

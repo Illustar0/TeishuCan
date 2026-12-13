@@ -31,6 +31,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import okio.FileSystem
+import okio.ForwardingFileSystem
 import okio.IOException
 import okio.Path
 import okio.Path.Companion.toPath
@@ -223,6 +224,47 @@ class AppLogRepositoryTest {
         writer.log(Severity.Error, "Ignored after disable", "TeishuCan.Zzu", null)
         assertFalse(fs.exists(logsDir))
         assertNull(repository.export())
+    }
+
+    @Test
+    fun preferencesUpdate_whenCleanupFails_keepsObservingSubsequentToggles() = runTest {
+        val backingFs = FakeFileSystem()
+        val logsDir = "/cache/logs".toPath()
+        var shouldFailDelete = true
+        val fs = object : ForwardingFileSystem(backingFs) {
+            override fun delete(path: Path, mustExist: Boolean) {
+                if (shouldFailDelete && path == logsDir) {
+                    throw IOException("Directory busy while background writer flushes")
+                }
+                super.delete(path, mustExist)
+            }
+        }
+        val preferencesFlow = MutableStateFlow(AppPreferences(isFileLoggingEnabled = true))
+        val writer = FileLogWriter()
+        val repository = AppLogRepository(
+            logsDir = logsDir,
+            fileSystem = fs,
+            preferencesFlow = preferencesFlow,
+            headerProvider = ::sampleHeader,
+            scope = backgroundScope,
+            ioDispatcher = UnconfinedTestDispatcher(testScheduler),
+            writerFactory = { dir -> ImmediateShardWriter(fs, dir) },
+        )
+        repository.start(writer)
+        runCurrent()
+        writer.log(Severity.Info, "Before transient delete failure", "TeishuCan.Zzu", null)
+
+        preferencesFlow.value = AppPreferences(isFileLoggingEnabled = false)
+        runCurrent()
+        assertFalse(writer.isLoggable("TeishuCan.Zzu", Severity.Info))
+        assertNull(repository.export())
+
+        shouldFailDelete = false
+        preferencesFlow.value = AppPreferences(isFileLoggingEnabled = true)
+        runCurrent()
+        writer.log(Severity.Info, "Recorded after re-enabling", "TeishuCan.Zzu", null)
+        val exported = assertNotNull(repository.export())
+        assertTrue(backingFs.readUtf8(exported).contains("Recorded after re-enabling"))
     }
 
     @Test

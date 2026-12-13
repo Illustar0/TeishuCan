@@ -273,9 +273,17 @@ class AppLogRepository internal constructor(
                     log.i { "Turned file logging on" }
                 } else {
                     writer.detach()
-                    crashWriteLock.withLock {
+                    val cleanupFailure = crashWriteLock.withLock {
                         isLoggingActive = false
-                        fileSystem.deleteRecursively(logsDir, mustExist = false)
+                        try {
+                            fileSystem.deleteRecursively(logsDir, mustExist = false)
+                            null
+                        } catch (cause: IOException) {
+                            cause
+                        }
+                    }
+                    if (cleanupFailure != null) {
+                        log.w(cleanupFailure) { "Could not clear log directory: $cleanupFailure" }
                     }
                     log.i { "Turned file logging off" }
                 }

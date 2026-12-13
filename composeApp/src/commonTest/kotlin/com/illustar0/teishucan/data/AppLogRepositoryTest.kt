@@ -21,8 +21,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.IO
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -63,6 +64,12 @@ class AppLogRepositoryTest {
     }
 
     private fun FileSystem.readUtf8(path: Path): String = source(path).buffer().use { it.readUtf8() }
+
+    private fun FileSystem.readUtf8OrNull(path: Path): String? = try {
+        readUtf8(path)
+    } catch (_: IOException) {
+        null
+    }
 
     @Test
     fun start_whenDisabled_discardsStartupBufferWithoutCreatingLogDirectory() = runTest {
@@ -128,14 +135,14 @@ class AppLogRepositoryTest {
             val sysFs = testSystemFileSystem
             val logsDir = testSystemTempDir / "teishucan-rolling-${Uuid.random()}"
             val clock = MutableClock(Instant.parse("2026-12-02T06:00:00Z"))
-            val preferencesFlow = MutableStateFlow(AppPreferences(isFileLoggingEnabled = true))
             val writer = FileLogWriter()
-            val scope = CoroutineScope(SupervisorJob())
+            val scopeJob = SupervisorJob()
+            val scope = CoroutineScope(scopeJob)
             try {
                 val repository = AppLogRepository(
                     logsDir = logsDir,
                     fileSystem = sysFs,
-                    preferencesFlow = preferencesFlow,
+                    preferencesFlow = MutableStateFlow(AppPreferences(isFileLoggingEnabled = true)),
                     headerProvider = ::sampleHeader,
                     scope = scope,
                     ioDispatcher = Dispatchers.IO,
@@ -156,15 +163,10 @@ class AppLogRepositoryTest {
                 awaitCondition { sysFs.metadataOrNull(rolledLog)?.isRegularFile == true }
                 writer.log(Severity.Warn, "Third message remaining in primary shard", "TeishuCan.Zzu", null)
                 awaitCondition {
-                    try {
-                        sysFs.readUtf8(primaryLog).contains("Third message remaining in primary shard")
-                    } catch (_: IOException) {
-                        false
-                    }
+                    sysFs.readUtf8OrNull(primaryLog)?.contains("Third message remaining in primary shard") == true
                 }
 
-                val firstExport = repository.export()
-                assertNotNull(firstExport)
+                val firstExport = assertNotNull(repository.export())
                 val text = sysFs.readUtf8(firstExport)
                 assertTrue(text.startsWith("# TeishuCan 0.3.0-dev.5+gfa4b11e (1234)\n# Android 16 (SDK 36)\n"))
                 assertTrue(text.contains("# Device Xiaomi 24129PN74C\n# ABIs arm64-v8a, armeabi-v7a\n"))
@@ -174,14 +176,19 @@ class AppLogRepositoryTest {
                 assertTrue(secondIndex >= 0 && thirdIndex > secondIndex)
 
                 clock.now += 5.seconds
-                val secondExport = repository.export()
-                assertNotNull(secondExport)
+                val secondExport = assertNotNull(repository.export())
                 val exportFiles = sysFs.listOrNull(logsDir / LogExportsSubdirName).orEmpty().map(Path::name)
                 assertEquals(listOf(secondExport.name), exportFiles)
             } finally {
-                preferencesFlow.value = AppPreferences(isFileLoggingEnabled = false)
-                scope.coroutineContext[Job]?.cancel()
-                sysFs.deleteRecursively(logsDir, mustExist = false)
+                withContext(NonCancellable) {
+                    writer.detach()
+                    scopeJob.cancelAndJoin()
+                    try {
+                        sysFs.deleteRecursively(logsDir, mustExist = false)
+                    } catch (_: IOException) {
+                        // Windows 上 RollingFileLogWriter 后台句柄尚未释放时忽略临时目录清理失败。
+                    }
+                }
             }
         }
     }

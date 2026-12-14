@@ -71,7 +71,7 @@
 
 - 再见郑大是独立开发的**非官方**校园客户端，按原样提供且不做任何保证。
 - 登录会话仅保存在本机安全存储中：Android 使用受 Android Keystore 保护的本地加密文件（已排除系统备份），iOS 与 macOS 使用系统钥匙串（iOS 限制仅当前设备可访问，不同步备份）。退出登录会清除相应的本地凭据。
-- Android 与 iOS 的官方构建集成 Firebase Analytics 和 Crashlytics，用于使用统计与崩溃诊断，可在设置中关闭（本地自行编译的构建默认停用；Android 已禁用广告 ID 收集及相关权限）。macOS 端未集成诊断上报。
+- Android 与 iOS 的官方构建集成 Firebase Analytics 和 Crashlytics，macOS 官方构建集成 Sentry，用于使用统计与崩溃诊断，均可在设置中关闭（本地自行编译的构建默认停用；Android 已禁用广告 ID 收集及相关权限）。
 - 校园账户、教务数据、支付等事项请以学校官方平台为准。
 
 ## 贡献与反馈

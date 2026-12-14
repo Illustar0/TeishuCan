@@ -31,6 +31,7 @@ import com.illustar0.teishucan.di.JvmAppGraph
 import com.illustar0.teishucan.domain.AccountState
 import com.illustar0.teishucan.domain.AppDeepLink
 import com.illustar0.teishucan.platform.PlatformAppIcon
+import com.illustar0.teishucan.platform.SentryLogWriter
 import com.illustar0.teishucan.platform.selectedAppLanguage
 import com.illustar0.teishucan.reminder.MacClassReminderNotificationDelegate
 import com.illustar0.teishucan.resources.Res
@@ -103,7 +104,9 @@ private fun createDesktopBootstrap(): DesktopBootstrap {
     primeMacOsAwtToolkit()
     val fileLogWriter = FileLogWriter()
     // 赶在构建依赖图之前挂载：单例一构造就可能在后台记日志，比如恢复保存的会话。
+    // SentryLogWriter 在诊断开关未打开时为空操作，开启后同步接管面包屑与非致命错误上报。
     Logger.addLogWriter(fileLogWriter)
+    Logger.addLogWriter(SentryLogWriter())
     return DesktopBootstrap(
         graph = createGraph<JvmAppGraph>(),
         fileLogWriter = fileLogWriter,

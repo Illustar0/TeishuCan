@@ -10,6 +10,7 @@ import com.illustar0.teishucan.platform.ChanneledGitHubProvider
 import com.illustar0.teishucan.platform.DiagnosticsBackend
 import com.illustar0.teishucan.platform.NucleusUpdateEngine
 import com.illustar0.teishucan.platform.PlatformFeature
+import com.illustar0.teishucan.platform.SentryDiagnosticsBackend
 import com.illustar0.teishucan.platform.SystemPasswordManager
 import com.illustar0.teishucan.platform.UpdateEngine
 import com.illustar0.teishucan.platform.createDesktopNucleusUpdater
@@ -46,7 +47,7 @@ private val ExternallyManagedTypes = setOf(
     ExecutableType.PACMAN,
 )
 
-/** 桌面端的依赖图。系统日历、系统密码管理器和诊断上报还没有桌面实现，一律不可用。 */
+/** 桌面端的依赖图。系统日历和系统密码管理器还没有桌面实现，一律不可用。 */
 @DependencyGraph(AppScope::class)
 interface JvmAppGraph : SharedAppGraph {
     val classWidgets: WidgetKitClassWidgets
@@ -116,7 +117,9 @@ interface JvmAppGraph : SharedAppGraph {
     fun provideWidgetSnapshotStorage(): WidgetSnapshotStorage = MacWidgetSnapshotStorage()
 
     @Provides
-    fun provideDiagnosticsBackend(): PlatformFeature<DiagnosticsBackend> = PlatformFeature.Unavailable
+    fun provideDiagnosticsBackend(
+        implementation: SentryDiagnosticsBackend,
+    ): PlatformFeature<DiagnosticsBackend> = PlatformFeature.Available(implementation)
 
     @Provides
     fun provideSystemCalendarGateway(): PlatformFeature<SystemCalendarGateway> = PlatformFeature.Unavailable

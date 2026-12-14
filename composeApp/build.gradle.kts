@@ -207,6 +207,7 @@ kotlin {
             implementation(libs.nucleus.share)
             implementation(libs.nucleus.updater.runtime)
             implementation(libs.nucleus.widget.macos)
+            implementation(libs.sentry)
         }
 
         // iOS 适配器广泛调用 Apple 系统框架与 C/Objective-C 互操作 API，统一启用 opt-in；下属源集须与 iosMain 保持一致。

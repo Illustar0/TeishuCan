@@ -32,6 +32,7 @@ nucleus = "3.0.4"
 okio = "3.18.2"
 profileinstaller = "1.4.1"
 semver = "3.1.0"
+sentry = "8.68.0"
 serialization = "1.13.0"
 tink = "1.24.0"
 datetime = "0.8.0"
@@ -103,6 +104,7 @@ nucleus-widget-macos = { module = "dev.nucleusframework:nucleus.widget-macos", v
 okio = { group = "com.squareup.okio", name = "okio", version.ref = "okio" }
 okio-fakefilesystem = { group = "com.squareup.okio", name = "okio-fakefilesystem", version.ref = "okio" }
 semver = { group = "io.github.z4kn4fein", name = "semver", version.ref = "semver" }
+sentry = { group = "io.sentry", name = "sentry", version.ref = "sentry" }
 tink-android = { module = "com.google.crypto.tink:tink-android", version.ref = "tink" }
 
 [plugins]

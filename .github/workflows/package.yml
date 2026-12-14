@@ -143,6 +143,8 @@ jobs:
         env:
           RELEASE_TAG: ${{ inputs.tag }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # 配置后随正式构建上传桌面端 JVM 源码包，供 Sentry 在线上堆栈中展示源码上下文。
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           # 和 APK 一样，对外分发的构建都标记为官方构建。
           TEISHUCAN_OFFICIAL_BUILD: true
         run: dotnet fallout PackageMacOs

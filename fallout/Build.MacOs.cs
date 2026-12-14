@@ -5,6 +5,9 @@ using Serilog;
 
 partial class Build
 {
+    [Parameter("Sentry auth token used to upload desktop JVM source context"), Secret]
+    readonly string? SentryAuthToken;
+
     Tool Hdiutil => ToolResolver.GetEnvironmentOrPathTool("hdiutil");
     Tool Ditto => ToolResolver.GetEnvironmentOrPathTool("ditto");
 
@@ -25,9 +28,18 @@ partial class Build
             Assert.True(OperatingSystem.IsMacOS(), "PackageMacOs requires macOS.");
             var version = GetVersion();
 
-            RunGradle(
-                ":desktopApp:packageGraalvmDmg :desktopApp:packageGraalvmZip :desktopApp:mergeGraalvmUpdateYml",
-                WithEnvironment(("TEISHUCAN_OFFICIAL_BUILD", IsOfficialBuild ? "true" : "false")));
+            var tasks = ":desktopApp:packageGraalvmDmg :desktopApp:packageGraalvmZip :desktopApp:mergeGraalvmUpdateYml";
+            var environment = new List<(string Key, string Value)>
+            {
+                ("TEISHUCAN_OFFICIAL_BUILD", IsOfficialBuild ? "true" : "false")
+            };
+            if (!string.IsNullOrWhiteSpace(SentryAuthToken))
+            {
+                tasks += " :desktopApp:sentryUploadSourceBundleJava";
+                environment.Add(("SENTRY_AUTH_TOKEN", SentryAuthToken.Trim()));
+            }
+
+            RunGradle(tasks, WithEnvironment([.. environment]));
 
             var binariesRoot = RootDirectory / "desktopApp/build/compose/binaries/main";
             var artifactPrefix = $"TeishuCan-{version.VersionName}-macos-arm64";

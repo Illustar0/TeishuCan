@@ -8,3 +8,7 @@
 
 # Nucleus 的原生库会通过 JNI 回调这些类，比如通知点击和授权结果，ProGuard 看不到这类调用。
 -keep class dev.nucleusframework.** { *; }
+
+# 保留源文件名与行号属性，确保 Sentry 上报的异常堆栈包含准确的源码位置。
+-keepattributes SourceFile,LineNumberTable
+-dontwarn io.sentry.**

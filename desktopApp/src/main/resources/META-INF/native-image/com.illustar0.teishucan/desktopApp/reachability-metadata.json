@@ -1,0 +1,7 @@
+{
+  "resources": [
+    {
+      "glob": "sentry-debug-meta.properties"
+    }
+  ]
+}

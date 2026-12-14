@@ -10,6 +10,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.nucleus)
+    alias(libs.plugins.sentry.jvm)
 }
 
 // 与 composeApp 的 jvm 目标保持同一字节码版本。
@@ -24,6 +25,34 @@ kotlin {
 }
 
 val projectVersion = computeProjectVersion()
+val sentryAuthToken = providers.environmentVariable("SENTRY_AUTH_TOKEN")
+val shouldUploadSentrySourceContext = sentryAuthToken.map(String::isNotBlank).getOrElse(false)
+
+sentry {
+    org.set("miafak")
+    projectName.set("teishucan-desktop")
+    authToken.set(sentryAuthToken)
+    includeSourceContext.set(shouldUploadSentrySourceContext)
+    additionalSourceDirsForSourceContext.set(
+        listOf(
+            "../composeApp/src/commonMain/kotlin",
+            "../composeApp/src/jvmMain/kotlin",
+            "../composeApp/src/jvmAndAndroidMain/kotlin",
+        ),
+    )
+    // 依赖版本由 libs.versions.toml 统一管理，避免插件隐式添加额外集成。
+    autoInstallation {
+        enabled.set(false)
+    }
+    includeDependenciesReport.set(false)
+}
+
+if (shouldUploadSentrySourceContext) {
+    // 源码包复用本次构建写入二进制的 bundle ID，待 GraalVM 打包成功后再上传。
+    tasks.matching { it.name == "sentryUploadSourceBundleJava" }.configureEach {
+        mustRunAfter("packageGraalvmDmg", "packageGraalvmZip")
+    }
+}
 
 nucleus.application {
     mainClass = "com.illustar0.teishucan.MainKt"

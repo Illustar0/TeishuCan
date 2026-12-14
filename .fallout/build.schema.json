@@ -172,6 +172,11 @@
         "Repository": {
           "type": "string",
           "description": "GitHub owner/name slug used to build release URLs"
+        },
+        "SentryAuthToken": {
+          "type": "string",
+          "description": "Sentry auth token used to upload desktop JVM source context",
+          "default": "Secrets must be entered via 'fallout :secrets [profile]'"
         }
       }
     },

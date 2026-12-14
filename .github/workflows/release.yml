@@ -77,11 +77,13 @@ jobs:
       - name: Restore dotnet tools
         run: dotnet tool restore
 
+      # 打包产物均以 archive: false 上传；关闭自动解压，避免 macOS 自更新用的 .zip 被拆开。
       - uses: actions/download-artifact@v8
         with:
           pattern: ${{ needs.package.outputs.artifact-pattern }}
           path: dist
           merge-multiple: true
+          skip-decompress: true
 
       - uses: actions/download-artifact@v8
         with:

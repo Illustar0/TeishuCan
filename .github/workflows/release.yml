@@ -2,6 +2,12 @@ name: Release
 
 on:
   workflow_dispatch:
+    inputs:
+      latest_yaml_release_notes:
+        description: Optional release notes written to the releaseNotes field of latest-mac.yml
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -99,6 +105,7 @@ jobs:
           RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
           EXPECTED_VERSION: ${{ needs.package.outputs.version }}
           MANIFEST_VERSION_CODE: ${{ needs.package.outputs.version-code }}
+          LATEST_YAML_RELEASE_NOTES: ${{ inputs.latest_yaml_release_notes }}
         run: dotnet fallout GenerateUpdateManifest
 
       - uses: softprops/action-gh-release@v3

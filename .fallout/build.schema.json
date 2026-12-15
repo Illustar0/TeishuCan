@@ -125,6 +125,10 @@
           "type": "string",
           "description": "Expected packaged versionName checked before writing latest.json"
         },
+        "LatestYamlReleaseNotes": {
+          "type": "string",
+          "description": "Optional release notes written to the releaseNotes field of latest-*.yml"
+        },
         "ManifestVersionCode": {
           "type": [
             "integer",

@@ -29,6 +29,9 @@ partial class Build
     [Parameter("Path to the release notes Markdown file")]
     readonly string ReleaseNotesPath = "release-notes.md";
 
+    [Parameter("Optional release notes written to the releaseNotes field of latest-*.yml")]
+    readonly string? LatestYamlReleaseNotes;
+
     Target PrepareRelease => target => target
         .Description("Calculates the next release tag with git-cliff and writes release notes.")
         .Executes(() =>
@@ -64,7 +67,7 @@ partial class Build
         });
 
     Target GenerateUpdateManifest => target => target
-        .Description("Verifies the packaged release version and writes dist/latest.json.")
+        .Description("Verifies the packaged release version, writes dist/latest.json, and optionally sets releaseNotes in dist/latest*.yml.")
         .Requires(() => ReleaseTag)
         .Executes(() =>
         {
@@ -115,7 +118,65 @@ partial class Build
             var outputFile = DistDirectory / "latest.json";
             outputFile.WriteJson(manifest, ManifestJsonOptions);
             Log.Information("Wrote update manifest: {OutputFile}", outputFile);
+
+            if (!string.IsNullOrWhiteSpace(LatestYamlReleaseNotes))
+            {
+                var yamlFiles = DistDirectory.GlobFiles("latest.yml", "latest-*.yml")
+                    .OrderBy(file => file.Name, StringComparer.Ordinal)
+                    .ToArray();
+                Assert.NotEmpty(yamlFiles, $"No latest*.yml files were found in '{DistDirectory}'.");
+
+                foreach (var yamlFile in yamlFiles)
+                {
+                    var updated = ApplyYamlReleaseNotes(yamlFile.ReadAllText(), LatestYamlReleaseNotes);
+                    yamlFile.WriteAllText(updated);
+                    Log.Information("Updated releaseNotes in {YamlFile}", yamlFile);
+                }
+            }
         });
+
+    static string ApplyYamlReleaseNotes(string existingYaml, string releaseNotes)
+    {
+        var normalizedExisting = existingYaml.Replace("\r\n", "\n").Replace('\r', '\n');
+        var keptLines = new List<string>();
+        var skippingReleaseNotes = false;
+
+        foreach (var line in normalizedExisting.Split('\n'))
+        {
+            var isTopLevel = line.Length > 0 && !char.IsWhiteSpace(line[0]);
+            if (isTopLevel)
+            {
+                skippingReleaseNotes = line.StartsWith("releaseNotes:", StringComparison.Ordinal);
+            }
+
+            if (!skippingReleaseNotes)
+            {
+                keptLines.Add(line);
+            }
+        }
+
+        while (keptLines.Count > 0 && keptLines[^1].Length == 0)
+        {
+            keptLines.RemoveAt(keptLines.Count - 1);
+        }
+
+        var normalizedNotes = releaseNotes
+            .Replace("\r\n", "\n")
+            .Replace('\r', '\n')
+            .TrimEnd('\n');
+        var noteLines = normalizedNotes.Split('\n');
+        var blockHeader = noteLines[0].Length > 0 && noteLines[0][0] == ' '
+            ? "releaseNotes: |2-"
+            : "releaseNotes: |-";
+
+        keptLines.Add(blockHeader);
+        foreach (var noteLine in noteLines)
+        {
+            keptLines.Add(noteLine.Length == 0 ? string.Empty : $"  {noteLine}");
+        }
+
+        return string.Join('\n', keptLines) + "\n";
+    }
 
     sealed record UpdateManifest(
         [property: JsonPropertyName("version")] string Version,

@@ -17,7 +17,7 @@
 
 借助 [libzzu](https://github.com/Illustar0/libzzu)，再见郑大将分散在不同校园平台中的日常功能集中到同一个应用中，方便查看课程安排、校园卡余额和宿舍剩余电量，并快速访问教务、图书馆等校园服务。
 
-应用采用 Kotlin Multiplatform 与 Compose Multiplatform 开发，使用 Miuix 构建界面（桌面端基于 Nucleus 打包），支持桌面小组件、上课提醒、日历同步与多种个性化主题效果。
+应用采用 Kotlin Multiplatform 与 Compose Multiplatform 开发，使用 Miuix 构建界面，支持桌面小组件、上课提醒、日历同步与多种个性化主题效果。
 
 ## 截图
 
@@ -48,30 +48,30 @@
 
 ### iOS
 
-由于维护者没有 iOS 设备且不屑给 Apple 上供，发布的 `*-unsigned.ipa` 采用免证书签名并已写入 App Group 等权限，供 TrollStore 与重签工具使用。
+由于 Maintainer 没有 iOS 设备且不屑给 Apple 上供，发布的 `*-unsigned.ipa` 未签名，需配合 TrollStore 或侧载/重签工具使用。
 
 个人推荐使用 [iloader](https://iloader.app/) 和 [SideStore](https://sidestore.io/)。
 
 ### macOS
 
-下载 `*-macos-arm64.dmg` 并将应用拖入「应用程序」文件夹即可。发布页中的 `*-macos-arm64.zip`、`*.blockmap` 与 `latest-mac.yml` 用于应用内自更新，普通安装无需单独下载。
+下载 `*-macos-arm64.dmg` 并将应用拖入「应用程序」文件夹即可。
 
-由于未配置 Apple Developer ID 证书，安装包仅做 ad-hoc 签名且未经公证；首次打开若系统提示无法验证开发者或文件已损坏，请在系统设置中允许运行或移除隔离属性。
+由于 Maintainer 不屑给 Apple 上供，安装包仅做 ad-hoc 签名且未经公证；首次打开若系统提示无法验证开发者或文件已损坏，请在系统设置中允许运行或移除隔离属性。
 
 ## 本地开发
 
 ### 环境要求
 
 - JDK 25
-- [`git-cliff`](https://git-cliff.org/)
+- [git-cliff](https://git-cliff.org/)
 - [.NET 11 SDK](https://dotnet.microsoft.com/)
 - Xcode（仅构建 iOS 或 macOS 目标时需要，且需在 macOS 上运行）
 
 ## 隐私与说明
 
 - 再见郑大是独立开发的**非官方**校园客户端，按原样提供且不做任何保证。
-- 登录会话仅保存在本机安全存储中：Android 使用受 Android Keystore 保护的本地加密文件（已排除系统备份），iOS 与 macOS 使用系统钥匙串（iOS 限制仅当前设备可访问，不同步备份）。退出登录会清除相应的本地凭据。
-- Android 与 iOS 的官方构建集成 Firebase Analytics 和 Crashlytics，macOS 官方构建集成 Sentry，用于使用统计与崩溃诊断，均可在设置中关闭（本地自行编译的构建默认停用；Android 已禁用广告 ID 收集及相关权限）。
+- 登录会话仅保存在本机安全存储中。Android 使用受 Android Keystore 保护的本地加密文件，iOS 与 macOS 使用系统 Keychain。退出登录会清除相应的本地凭据。
+- Android 与 iOS 的官方构建集成 Firebase Analytics 和 Crashlytics，macOS 官方构建集成 Sentry，用于使用统计与崩溃诊断，采用 Opt-Out，可在设置中关闭。
 - 校园账户、教务数据、支付等事项请以学校官方平台为准。
 
 ## 贡献与反馈

@@ -47,6 +47,11 @@ sentry {
     includeDependenciesReport.set(false)
 }
 
+// Sentry 插件将 build/generated/sentry 加入 main 资源目录，Nucleus 扫描资源目录时未声明对其生成任务的依赖。
+tasks.matching { it.name == "generateGraalvmProjectResourceMetadata" }.configureEach {
+    dependsOn(tasks.matching { it.name == "generateSentryDebugMetaPropertiesjava" })
+}
+
 if (shouldUploadSentrySourceContext) {
     // 源码包复用本次构建写入二进制的 bundle ID，待 GraalVM 打包成功后再上传。
     tasks.matching { it.name == "sentryUploadSourceBundleJava" }.configureEach {

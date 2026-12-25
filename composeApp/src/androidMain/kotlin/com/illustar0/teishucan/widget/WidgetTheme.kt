@@ -44,6 +44,8 @@ internal class WidgetColors(light: Colors, dark: Colors) {
 
     val primary = DayNightColor(light.primary, dark.primary)
 
+    val error = DayNightColor(light.error, dark.error)
+
     /** 节次条上隔开各个时段的圆点。 */
     val separator = DayNightColor(light.onSurfaceVariantActions, dark.onSurfaceVariantActions)
 }

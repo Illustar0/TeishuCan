@@ -81,7 +81,7 @@ internal abstract class ClassWidget : GlanceAppWidget() {
 }
 
 @Composable
-private fun WidgetFrame(
+internal fun WidgetFrame(
     localizedContext: Context,
     theme: ThemeSettings,
     onClick: Action? = null,

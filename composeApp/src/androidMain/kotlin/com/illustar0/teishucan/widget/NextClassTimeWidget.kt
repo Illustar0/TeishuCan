@@ -139,37 +139,63 @@ private fun NextClassTimeCard(day: AgendaDay, isTomorrow: Boolean, moment: Widge
                 color = colors.content.withAlpha(LabelAlpha),
             )
         }
-        Row(modifier = GlanceModifier.padding(top = 4.dp), verticalAlignment = Alignment.Bottom) {
-            WidgetText(
-                text = timeText,
-                style = widgetTextStyle(typography.timeFontSizeSp.sp, isBold = true),
-                maxLines = 1,
-            )
-            if (unitText != null) {
-                WidgetText(
-                    text = unitText,
-                    style = widgetTextStyle(typography.unitFontSizeSp.sp, alpha = UnitAlpha),
-                    maxLines = 1,
-                    modifier = GlanceModifier.padding(
-                        start = UnitGap,
-                        bottom = typography.unitBaselineLiftDp.dp,
-                    ),
-                )
-            }
-        }
+        ValueUnitRow(
+            valueText = timeText,
+            unitText = unitText,
+            typography = typography,
+            modifier = GlanceModifier.padding(top = 4.dp),
+        )
         Spacer(GlanceModifier.defaultWeight())
         WidgetText(text = entry.title, style = widgetTextStyle(15.sp, isBold = true), maxLines = 1)
         PlaceAndPeriods(entry, day.units, modifier = GlanceModifier.padding(top = 2.dp))
     }
 }
 
-/** 按 [availableWidth]（dp）和满字号度量 [metrics] 算出放得下的时刻字号、后缀字号及基线抬高量。 */
-internal fun fitTimeLineTypography(metrics: TimeLineMetrics, availableWidth: Float): TimeLineTypography {
+/** 大号数值与可选基线对齐单位组成的单行主视觉。 */
+@Composable
+internal fun ValueUnitRow(
+    valueText: String,
+    unitText: String?,
+    typography: TimeLineTypography,
+    modifier: GlanceModifier = GlanceModifier,
+    valueColor: DayNightColor = LocalWidgetColors.current.content,
+    unitAlpha: Float = UnitAlpha,
+) {
+    Row(modifier = modifier, verticalAlignment = Alignment.Bottom) {
+        WidgetText(
+            text = valueText,
+            style = widgetTextStyle(typography.timeFontSizeSp.sp, isBold = true, color = valueColor),
+            maxLines = 1,
+        )
+        if (unitText != null) {
+            WidgetText(
+                text = unitText,
+                style = widgetTextStyle(
+                    typography.unitFontSizeSp.sp,
+                    alpha = unitAlpha,
+                    color = valueColor,
+                ),
+                maxLines = 1,
+                modifier = GlanceModifier.padding(
+                    start = UnitGap,
+                    bottom = typography.unitBaselineLiftDp.dp,
+                ),
+            )
+        }
+    }
+}
+
+/** 按 [availableWidth]（dp）和满字号度量 [metrics] 算出放得下的主数值字号、后缀字号及基线抬高量。 */
+internal fun fitTimeLineTypography(
+    metrics: TimeLineMetrics,
+    availableWidth: Float,
+    maxTimeFontSizeSp: Float = MaxTimeFontSizeSp,
+): TimeLineTypography {
     val hasUnit = metrics.unitWidth > 0f
     val budget = (availableWidth * WidthSafetyFactor - if (hasUnit) UnitGap.value else 0f).coerceAtLeast(0f)
     val naturalWidth = metrics.timeWidth + if (hasUnit) metrics.unitWidth else 0f
     if (naturalWidth <= budget) {
-        return timeLineTypography(MaxTimeFontSizeSp, MaxUnitFontSizeSp, metrics.fontScale)
+        return timeLineTypography(maxTimeFontSizeSp, MaxUnitFontSizeSp, metrics.fontScale)
     }
     val rawScale = if (naturalWidth > 0f) budget / naturalWidth else 1f
     val unitSizeSp = if (hasUnit) {
@@ -180,9 +206,9 @@ internal fun fitTimeLineTypography(metrics: TimeLineMetrics, availableWidth: Flo
     val actualUnitWidth = if (hasUnit) metrics.unitWidth * (unitSizeSp / MaxUnitFontSizeSp) else 0f
     val timeBudget = (budget - actualUnitWidth).coerceAtLeast(0f)
     val timeSizeSp = if (metrics.timeWidth > 0f) {
-        (MaxTimeFontSizeSp * (timeBudget / metrics.timeWidth)).coerceIn(MinTimeFontSizeSp, MaxTimeFontSizeSp)
+        (maxTimeFontSizeSp * (timeBudget / metrics.timeWidth)).coerceIn(MinTimeFontSizeSp, maxTimeFontSizeSp)
     } else {
-        MaxTimeFontSizeSp
+        maxTimeFontSizeSp
     }
     return timeLineTypography(timeSizeSp, unitSizeSp, metrics.fontScale)
 }
@@ -196,8 +222,12 @@ private fun timeLineTypography(timeSizeSp: Float, unitSizeSp: Float, fontScale: 
     )
 }
 
-/** 用实际渲染所用的布局量出满字号下的时刻宽度和后缀宽度（dp）。 */
-private fun Context.measureTimeLineMetrics(timeText: String, unitText: String?): TimeLineMetrics {
+/** 用实际渲染所用的布局量出满字号下的主数值宽度和后缀宽度（dp）。 */
+internal fun Context.measureTimeLineMetrics(
+    timeText: String,
+    unitText: String?,
+    maxTimeFontSizeSp: Float = MaxTimeFontSizeSp,
+): TimeLineMetrics {
     val inflater = LayoutInflater.from(this)
     val parent = FrameLayout(this)
     val density = resources.displayMetrics.density
@@ -211,7 +241,7 @@ private fun Context.measureTimeLineMetrics(timeText: String, unitText: String?):
         return view.measuredWidth / density
     }
     return TimeLineMetrics(
-        timeWidth = measureWidthDp(R.layout.widget_text_bold, timeText, MaxTimeFontSizeSp),
+        timeWidth = measureWidthDp(R.layout.widget_text_bold, timeText, maxTimeFontSizeSp),
         unitWidth = unitText?.let { measureWidthDp(R.layout.widget_text_medium, it, MaxUnitFontSizeSp) } ?: 0f,
         fontScale = resources.configuration.fontScale,
     )

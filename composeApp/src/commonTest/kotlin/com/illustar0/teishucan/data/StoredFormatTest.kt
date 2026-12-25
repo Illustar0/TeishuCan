@@ -231,4 +231,25 @@ class StoredFormatTest {
 
         assertEquals(null, decoded.profile.uid)
     }
+
+    @Test
+    fun decode_electricityWidgetBindingsSample_returnsSavedBindings() {
+        val json = """
+            {"meterByWidgetId":{"17":"meter-ac","23":"meter-light"},
+             "pendingClaims":[{"meterId":"meter-next","expiresAt":"2026-12-25T10:00:30Z"}]}
+        """
+
+        val decoded = StoreJson.decodeFromString(StoredElectricityWidgetBindings.serializer(), json)
+
+        val expected = StoredElectricityWidgetBindings(
+            meterByWidgetId = mapOf(17 to "meter-ac", 23 to "meter-light"),
+            pendingClaims = listOf(
+                PendingElectricityWidgetClaim(
+                    meterId = "meter-next",
+                    expiresAt = Instant.parse("2026-12-25T10:00:30Z"),
+                ),
+            ),
+        )
+        assertEquals(expected, decoded)
+    }
 }

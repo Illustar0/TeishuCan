@@ -177,8 +177,9 @@ class ElectricityWidgets(
     }
 
     internal suspend fun onWidgetUpdate(appWidgetIds: IntArray) {
+        val migrated = migrateMovedWidgetsFromOptions(appWidgetIds)
         val claimed = bindings.claimPendingInstalls(appWidgetIds, Clock.System.now())
-        if (claimed) {
+        if (migrated || claimed) {
             publish(inputs.first())
         } else {
             currentContent()
@@ -186,9 +187,29 @@ class ElectricityWidgets(
         refreshEnergy(onlyIfStale = true)
     }
 
-    internal suspend fun onWidgetsRestored(oldWidgetIds: IntArray, newWidgetIds: IntArray) {
+    internal suspend fun onWidgetsRestored(
+        oldWidgetIds: IntArray,
+        newWidgetIds: IntArray,
+        onComplete: () -> Unit = {},
+    ) {
         bindings.restore(oldWidgetIds, newWidgetIds)
+        onComplete()
         publish(inputs.first())
+    }
+
+    private suspend fun migrateMovedWidgetsFromOptions(appWidgetIds: IntArray): Boolean {
+        val appWidgetManager = AppWidgetManager.getInstance(context) ?: return false
+        var migrated = false
+        for (appWidgetId in appWidgetIds) {
+            val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
+            val remap = extractMiuiWidgetIdRemap(appWidgetId, options)
+            if (options != null && remap != null) {
+                bindings.restore(remap.oldWidgetIds, remap.newWidgetIds)
+                acknowledgeMiuiWidgetIdRemap(appWidgetManager, appWidgetId, options)
+                migrated = true
+            }
+        }
+        return migrated
     }
 
     internal suspend fun clearCacheIfEmpty() = publishLock.withLock {

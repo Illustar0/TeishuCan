@@ -184,4 +184,49 @@ class ElectricityWidgetTest {
             ),
         )
     }
+
+    @Test
+    fun miuiWidgetIdRemapExtractsPendingCrossHostMoveAndIgnoresCompletedOrNormalOptions() {
+        val activeMove = checkNotNull(
+            extractMiuiWidgetIdRemap(
+                appWidgetId = LightWidgetId,
+                isIdChanged = true,
+                isIdChangedComplete = false,
+                oldWidgetIds = intArrayOf(AcWidgetId),
+                newWidgetIds = intArrayOf(LightWidgetId),
+            ),
+        )
+        assertEquals(listOf(AcWidgetId), activeMove.oldWidgetIds.toList())
+        assertEquals(listOf(LightWidgetId), activeMove.newWidgetIds.toList())
+
+        val implicitTargetMove = checkNotNull(
+            extractMiuiWidgetIdRemap(
+                appWidgetId = LightWidgetId,
+                isIdChanged = true,
+                isIdChangedComplete = false,
+                oldWidgetIds = intArrayOf(AcWidgetId),
+                newWidgetIds = null,
+            ),
+        )
+        assertEquals(listOf(LightWidgetId), implicitTargetMove.newWidgetIds.toList())
+
+        assertNull(
+            extractMiuiWidgetIdRemap(
+                appWidgetId = LightWidgetId,
+                isIdChanged = true,
+                isIdChangedComplete = true,
+                oldWidgetIds = intArrayOf(AcWidgetId),
+                newWidgetIds = intArrayOf(LightWidgetId),
+            ),
+        )
+        assertNull(
+            extractMiuiWidgetIdRemap(
+                appWidgetId = LightWidgetId,
+                isIdChanged = false,
+                isIdChangedComplete = false,
+                oldWidgetIds = intArrayOf(AcWidgetId),
+                newWidgetIds = intArrayOf(LightWidgetId),
+            ),
+        )
+    }
 }

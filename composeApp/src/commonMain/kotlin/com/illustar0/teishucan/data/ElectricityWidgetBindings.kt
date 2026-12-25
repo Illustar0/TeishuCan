@@ -4,6 +4,7 @@ import co.touchlab.kermit.Logger
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
@@ -24,14 +25,22 @@ internal data class PendingElectricityWidgetClaim(
 )
 
 @Serializable
+internal data class UnboundElectricityWidgetRecord(
+    val appWidgetId: Int,
+    val meterId: String,
+    val expiresAt: Instant,
+)
+
+@Serializable
 internal data class StoredElectricityWidgetBindings(
     val meterByWidgetId: Map<Int, String> = emptyMap(),
     val pendingClaims: List<PendingElectricityWidgetClaim> = emptyList(),
+    val recentlyUnbound: List<UnboundElectricityWidgetRecord> = emptyList(),
 )
 
 /**
  * 桌面各电表小组件实例（`appWidgetId`）与本地电表（`ElectricityMeter.id`）的绑定映射，
- * 以及实验室 HyperOS 直装广播发出后等待新分配 `appWidgetId` 认领的短时队列。
+ * 以及实验室 HyperOS 直装认领队列与跨宿主（如桌面与负一屏互移）乱序删除短时恢复记录。
  */
 @SingleIn(AppScope::class)
 @Inject
@@ -48,28 +57,64 @@ class ElectricityWidgetBindings(stores: JsonDataStoreFactory) {
 
     suspend fun bind(appWidgetId: Int, meterId: String) {
         modify("bind electricity widget $appWidgetId") { current ->
-            current.copy(meterByWidgetId = current.meterByWidgetId + (appWidgetId to meterId))
+            current.copy(
+                meterByWidgetId = current.meterByWidgetId + (appWidgetId to meterId),
+                recentlyUnbound = current.recentlyUnbound.filterNot { it.appWidgetId == appWidgetId },
+            )
         }
     }
 
-    suspend fun unbind(appWidgetIds: IntArray) {
+    suspend fun unbind(appWidgetIds: IntArray, now: Instant = Clock.System.now()) {
         if (appWidgetIds.isEmpty()) return
-        val removed = appWidgetIds.toSet()
+        val removedIds = appWidgetIds.toSet()
         modify("unbind electricity widgets") { current ->
-            current.copy(meterByWidgetId = current.meterByWidgetId - removed)
+            val activeTombstones = current.recentlyUnbound
+                .filter { now <= it.expiresAt && it.appWidgetId !in removedIds }
+            val newlyRemoved = removedIds.mapNotNull { id ->
+                current.meterByWidgetId[id]?.let { meterId ->
+                    UnboundElectricityWidgetRecord(
+                        appWidgetId = id,
+                        meterId = meterId,
+                        expiresAt = now + PendingWidgetClaimTtl,
+                    )
+                }
+            }
+            current.copy(
+                meterByWidgetId = current.meterByWidgetId - removedIds,
+                recentlyUnbound = activeTombstones + newlyRemoved,
+            )
         }
     }
 
-    suspend fun restore(oldWidgetIds: IntArray, newWidgetIds: IntArray) {
-        if (oldWidgetIds.isEmpty() || newWidgetIds.isEmpty()) return
+    suspend fun restore(
+        oldWidgetIds: IntArray,
+        newWidgetIds: IntArray,
+        now: Instant = Clock.System.now(),
+    ): Boolean {
+        if (oldWidgetIds.isEmpty() || newWidgetIds.isEmpty()) return false
+        var didRestore = false
         modify("restore electricity widget bindings") { current ->
             val updated = current.meterByWidgetId.toMutableMap()
+            val activeTombstones = current.recentlyUnbound
+                .filter { now <= it.expiresAt }
+                .associateByTo(mutableMapOf()) { it.appWidgetId }
             for ((oldId, newId) in oldWidgetIds.zip(newWidgetIds)) {
-                val meterId = updated.remove(oldId) ?: continue
+                val meterId = updated.remove(oldId)
+                    ?: activeTombstones.remove(oldId)?.meterId
+                    ?: continue
                 updated[newId] = meterId
+                didRestore = true
             }
-            current.copy(meterByWidgetId = updated)
+            if (!didRestore && activeTombstones.size == current.recentlyUnbound.size) {
+                current
+            } else {
+                current.copy(
+                    meterByWidgetId = updated,
+                    recentlyUnbound = activeTombstones.values.toList(),
+                )
+            }
         }
+        return didRestore
     }
 
     suspend fun enqueuePendingInstall(meterId: String, now: Instant) {

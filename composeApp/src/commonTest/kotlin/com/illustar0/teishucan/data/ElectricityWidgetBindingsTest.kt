@@ -46,9 +46,47 @@ class ElectricityWidgetBindingsTest {
         bindings.bind(appWidgetId = 101, meterId = "meter-ac")
         bindings.bind(appWidgetId = 102, meterId = "meter-light")
 
-        bindings.restore(oldWidgetIds = intArrayOf(101, 999), newWidgetIds = intArrayOf(201, 209))
+        val restored = bindings.restore(
+            oldWidgetIds = intArrayOf(101, 999),
+            newWidgetIds = intArrayOf(201, 209),
+            now = BaseInstant,
+        )
 
+        assertTrue(restored)
         assertEquals(mapOf(201 to "meter-ac", 102 to "meter-light"), bindings.bindings.first())
+    }
+
+    @Test
+    fun restore_recoversBindingWhenSourceHostDeletesOldWidgetBeforeTargetHostRemaps() = runTest {
+        val bindings = createBindings()
+        bindings.bind(appWidgetId = 177, meterId = "meter-ac")
+        bindings.unbind(intArrayOf(177), now = BaseInstant)
+        assertEquals(emptyMap(), bindings.bindings.first())
+
+        val restored = bindings.restore(
+            oldWidgetIds = intArrayOf(177),
+            newWidgetIds = intArrayOf(178),
+            now = BaseInstant + 2.seconds,
+        )
+
+        assertTrue(restored)
+        assertEquals(mapOf(178 to "meter-ac"), bindings.bindings.first())
+    }
+
+    @Test
+    fun restore_doesNotResurrectUnboundWidgetAfterGraceWindowExpires() = runTest {
+        val bindings = createBindings()
+        bindings.bind(appWidgetId = 177, meterId = "meter-ac")
+        bindings.unbind(intArrayOf(177), now = BaseInstant)
+
+        val restored = bindings.restore(
+            oldWidgetIds = intArrayOf(177),
+            newWidgetIds = intArrayOf(178),
+            now = BaseInstant + PendingWidgetClaimTtl + 1.seconds,
+        )
+
+        assertFalse(restored)
+        assertEquals(emptyMap(), bindings.bindings.first())
     }
 
     @Test

@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -348,6 +349,22 @@ abstract class ElectricityWidgetBaseReceiver : GlanceAppWidgetReceiver() {
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         super.onUpdate(context, appWidgetManager, appWidgetIds)
         launch(context) { it.onWidgetUpdate(appWidgetIds) }
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle,
+    ) {
+        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+        val remap = extractMiuiWidgetIdRemap(appWidgetId, newOptions) ?: return
+        val snapshotOptions = Bundle(newOptions)
+        launch(context) { widgets ->
+            widgets.onWidgetsRestored(remap.oldWidgetIds, remap.newWidgetIds) {
+                acknowledgeMiuiWidgetIdRemap(appWidgetManager, appWidgetId, snapshotOptions)
+            }
+        }
     }
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {

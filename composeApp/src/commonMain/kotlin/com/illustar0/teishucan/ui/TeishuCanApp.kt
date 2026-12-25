@@ -383,7 +383,16 @@ fun TeishuCanApp(
                     enabled = isPredictiveBackDisabled,
                     onCommit = { navController.pop() },
                 )
-                HyperOsWidgetsRoute(onBack = { navController.pop() })
+                HyperOsWidgetsRoute(
+                    onBack = { navController.pop() },
+                    onOpenElectricitySettings = {
+                        if (isSignedOut) {
+                            navController.backStack.removeAll { it != Route.Main }
+                        } else {
+                            navigate(Route.ElectricitySettings)
+                        }
+                    },
+                )
             }
             entry<Route.About> {
                 CommitOnlyBackHandler(

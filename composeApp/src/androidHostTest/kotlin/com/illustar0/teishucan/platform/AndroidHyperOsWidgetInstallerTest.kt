@@ -1,6 +1,7 @@
 package com.illustar0.teishucan.platform
 
-import com.illustar0.teishucan.widget.MiuiClassWidgetReceiver
+import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import com.illustar0.teishucan.widget.MiuiElectricityWidgetReceiver
 import com.illustar0.teishucan.widget.MiuiNextClassTimeWidgetReceiver
 import com.illustar0.teishucan.widget.MiuiNextClassWidgetReceiver
 import com.illustar0.teishucan.widget.MiuiTodayClassesWidgetReceiver
@@ -48,60 +49,84 @@ class AndroidHyperOsWidgetInstallerTest {
     }
 
     @Test
-    fun unsupportedLauncherReceivesNoBroadcast() {
+    fun unsupportedLauncherReceivesNoBroadcast() = runTest {
         val gateway = FakeWidgetGateway().apply { launcherCheck = { false } }
 
-        val result = HyperOsWidgetRequests(gateway).requestInstall(HyperOsWidgetKind.NextClass)
+        val result = HyperOsWidgetRequests(gateway).requestInstall(HyperOsWidgetRequest.NextClass)
 
         assertEquals(HyperOsWidgetInstallResult.Unsupported, result)
         assertTrue(gateway.broadcasts.isEmpty())
     }
 
     @Test
-    fun allowedShortcutOperationSendsTheRequestedWidget() {
+    fun allowedShortcutOperationSendsTheRequestedWidget() = runTest {
         val gateway = FakeWidgetGateway().apply { shortcutMode = { Allowed } }
 
-        val result = HyperOsWidgetRequests(gateway).requestInstall(HyperOsWidgetKind.NextClass)
+        val result = HyperOsWidgetRequests(gateway).requestInstall(HyperOsWidgetRequest.NextClass)
 
         assertEquals(HyperOsWidgetInstallResult.Sent, result)
+        assertTrue(gateway.enqueuedMeterIds.isEmpty())
         assertEquals(MiuiNextClassWidgetReceiver::class.java, gateway.broadcasts.single())
     }
 
     @Test
-    fun deniedShortcutOperationRequiresPermissionWithoutSending() {
+    fun allowedShortcutOperationQueuesMeterBeforeSendingElectricityWidget() = runTest {
+        val events = mutableListOf<String>()
+        val gateway = FakeWidgetGateway().apply {
+            shortcutMode = { Allowed }
+            enqueueMeter = { meterId ->
+                events += "enqueue:$meterId"
+                enqueuedMeterIds += meterId
+            }
+            send = { receiver ->
+                events += "send:${receiver.simpleName}"
+                broadcasts += receiver
+            }
+        }
+
+        val result = HyperOsWidgetRequests(gateway).requestInstall(HyperOsWidgetRequest.Electricity("meter-ac"))
+
+        assertEquals(HyperOsWidgetInstallResult.Sent, result)
+        assertEquals(listOf("enqueue:meter-ac", "send:MiuiElectricityWidgetReceiver"), events)
+        assertEquals(MiuiElectricityWidgetReceiver::class.java, gateway.broadcasts.single())
+    }
+
+    @Test
+    fun deniedShortcutOperationRequiresPermissionWithoutEnqueueingOrSending() = runTest {
         val gateway = FakeWidgetGateway().apply { shortcutMode = { Denied } }
 
-        val result = HyperOsWidgetRequests(gateway).requestInstall(HyperOsWidgetKind.NextClass)
+        val result = HyperOsWidgetRequests(gateway).requestInstall(HyperOsWidgetRequest.Electricity("meter-ac"))
 
         assertEquals(HyperOsWidgetInstallResult.PermissionRequired, result)
+        assertTrue(gateway.enqueuedMeterIds.isEmpty())
         assertTrue(gateway.broadcasts.isEmpty())
     }
 
     @Test
-    fun launcherQueryFailureFailsTheInstall() {
+    fun launcherQueryFailureFailsTheInstall() = runTest {
         val gateway = FakeWidgetGateway().apply { launcherCheck = { throw SecurityException() } }
 
-        val result = HyperOsWidgetRequests(gateway).requestInstall(HyperOsWidgetKind.NextClass)
+        val result = HyperOsWidgetRequests(gateway).requestInstall(HyperOsWidgetRequest.NextClass)
 
         assertEquals(HyperOsWidgetInstallResult.Failed, result)
         assertTrue(gateway.broadcasts.isEmpty())
     }
 
     @Test
-    fun missingAppOpMethodFailsTheInstallWithoutRequestingPermission() {
+    fun missingAppOpMethodFailsTheInstallWithoutRequestingPermission() = runTest {
         val gateway = FakeWidgetGateway().apply { shortcutMode = { throw NoSuchMethodException() } }
 
-        val result = HyperOsWidgetRequests(gateway).requestInstall(HyperOsWidgetKind.NextClass)
+        val result = HyperOsWidgetRequests(gateway).requestInstall(HyperOsWidgetRequest.NextClass)
 
         assertEquals(HyperOsWidgetInstallResult.Failed, result)
         assertTrue(gateway.broadcasts.isEmpty())
     }
 
     @Test
-    fun rejectedBroadcastFailsTheInstall() {
+    fun rejectedBroadcastFailsTheInstall() = runTest {
         val gateway = FakeWidgetGateway().apply { send = { throw SecurityException() } }
 
-        val result = HyperOsWidgetRequests(gateway).requestInstall(HyperOsWidgetKind.TodayClasses)
+        val result = HyperOsWidgetRequests(gateway).requestInstall(HyperOsWidgetRequest.TodayClasses)
 
         assertEquals(HyperOsWidgetInstallResult.Failed, result)
     }
@@ -109,7 +134,7 @@ class AndroidHyperOsWidgetInstallerTest {
 
 class HyperOsWidgetPermissionRetryTest {
     @Test
-    fun grantingPermissionInEditorInstallsTheRequestedWidget() = runTest {
+    fun grantingPermissionInEditorInstallsTheRequestedElectricityWidget() = runTest {
         val gateway = FakeWidgetGateway().apply {
             shortcutMode = { Denied }
             editor = {
@@ -118,11 +143,14 @@ class HyperOsWidgetPermissionRetryTest {
             }
         }
 
-        val result = HyperOsWidgetRequests(gateway).openPermissionSettingsAndRetry(HyperOsWidgetKind.NextClassTime)
+        val result = HyperOsWidgetRequests(gateway).openPermissionSettingsAndRetry(
+            HyperOsWidgetRequest.Electricity("meter-light"),
+        )
 
         assertEquals(HyperOsWidgetInstallResult.Sent, result)
         assertEquals(listOf("editor"), gateway.openedSettings)
-        assertEquals(MiuiNextClassTimeWidgetReceiver::class.java, gateway.broadcasts.single())
+        assertEquals(listOf("meter-light"), gateway.enqueuedMeterIds)
+        assertEquals(MiuiElectricityWidgetReceiver::class.java, gateway.broadcasts.single())
     }
 
     @Test
@@ -136,7 +164,7 @@ class HyperOsWidgetPermissionRetryTest {
             }
         }
 
-        val result = HyperOsWidgetRequests(gateway).openPermissionSettingsAndRetry(HyperOsWidgetKind.TodayClasses)
+        val result = HyperOsWidgetRequests(gateway).openPermissionSettingsAndRetry(HyperOsWidgetRequest.TodayClasses)
 
         assertEquals(HyperOsWidgetInstallResult.Sent, result)
         assertEquals(listOf("editor", "details"), gateway.openedSettings)
@@ -147,7 +175,7 @@ class HyperOsWidgetPermissionRetryTest {
     fun returningWithoutPermissionDoesNotRequestItAgain() = runTest {
         val gateway = FakeWidgetGateway().apply { shortcutMode = { Denied } }
 
-        val result = HyperOsWidgetRequests(gateway).openPermissionSettingsAndRetry(HyperOsWidgetKind.NextClass)
+        val result = HyperOsWidgetRequests(gateway).openPermissionSettingsAndRetry(HyperOsWidgetRequest.NextClassTime)
 
         assertNull(result)
         assertEquals(listOf("editor"), gateway.openedSettings)
@@ -158,7 +186,7 @@ class HyperOsWidgetPermissionRetryTest {
     fun detachedActivityStopsTheRetryWithoutOpeningAppDetails() = runTest {
         val gateway = FakeWidgetGateway().apply { editor = { false } }
 
-        val result = HyperOsWidgetRequests(gateway).openPermissionSettingsAndRetry(HyperOsWidgetKind.NextClass)
+        val result = HyperOsWidgetRequests(gateway).openPermissionSettingsAndRetry(HyperOsWidgetRequest.NextClass)
 
         assertNull(result)
         assertEquals(listOf("editor"), gateway.openedSettings)
@@ -169,7 +197,7 @@ class HyperOsWidgetPermissionRetryTest {
     fun missingActivityFailsBeforeOpeningSettings() = runTest {
         val gateway = FakeWidgetGateway().apply { hasActivity = false }
 
-        val result = HyperOsWidgetRequests(gateway).openPermissionSettingsAndRetry(HyperOsWidgetKind.NextClass)
+        val result = HyperOsWidgetRequests(gateway).openPermissionSettingsAndRetry(HyperOsWidgetRequest.NextClass)
 
         assertEquals(HyperOsWidgetInstallResult.Failed, result)
         assertTrue(gateway.openedSettings.isEmpty())
@@ -183,7 +211,7 @@ class HyperOsWidgetPermissionRetryTest {
             details = { throw IllegalStateException("App details unavailable") }
         }
 
-        val result = HyperOsWidgetRequests(gateway).openPermissionSettingsAndRetry(HyperOsWidgetKind.NextClass)
+        val result = HyperOsWidgetRequests(gateway).openPermissionSettingsAndRetry(HyperOsWidgetRequest.NextClass)
 
         assertEquals(HyperOsWidgetInstallResult.Failed, result)
         assertEquals(listOf("editor", "details"), gateway.openedSettings)
@@ -194,7 +222,7 @@ class HyperOsWidgetPermissionRetryTest {
     fun unsupportedLauncherAfterReturningReceivesNoBroadcast() = runTest {
         val gateway = FakeWidgetGateway().apply { launcherCheck = { false } }
 
-        val result = HyperOsWidgetRequests(gateway).openPermissionSettingsAndRetry(HyperOsWidgetKind.NextClass)
+        val result = HyperOsWidgetRequests(gateway).openPermissionSettingsAndRetry(HyperOsWidgetRequest.NextClass)
 
         assertEquals(HyperOsWidgetInstallResult.Unsupported, result)
         assertTrue(gateway.broadcasts.isEmpty())
@@ -204,7 +232,7 @@ class HyperOsWidgetPermissionRetryTest {
     fun rejectedBroadcastAfterReturningDoesNotTriggerFallback() = runTest {
         val gateway = FakeWidgetGateway().apply { send = { throw SecurityException() } }
 
-        val result = HyperOsWidgetRequests(gateway).openPermissionSettingsAndRetry(HyperOsWidgetKind.NextClass)
+        val result = HyperOsWidgetRequests(gateway).openPermissionSettingsAndRetry(HyperOsWidgetRequest.NextClass)
 
         assertEquals(HyperOsWidgetInstallResult.Failed, result)
         assertEquals(listOf("editor"), gateway.openedSettings)
@@ -216,7 +244,7 @@ class HyperOsWidgetPermissionRetryTest {
         val gateway = FakeWidgetGateway().apply { editor = { throw cancellation } }
 
         val thrown = assertFailsWith<CancellationException> {
-            HyperOsWidgetRequests(gateway).openPermissionSettingsAndRetry(HyperOsWidgetKind.NextClass)
+            HyperOsWidgetRequests(gateway).openPermissionSettingsAndRetry(HyperOsWidgetRequest.NextClass)
         }
 
         assertSame(cancellation, thrown)
@@ -233,7 +261,7 @@ class HyperOsWidgetPermissionRetryTest {
         }
 
         val thrown = assertFailsWith<CancellationException> {
-            HyperOsWidgetRequests(gateway).openPermissionSettingsAndRetry(HyperOsWidgetKind.NextClass)
+            HyperOsWidgetRequests(gateway).openPermissionSettingsAndRetry(HyperOsWidgetRequest.NextClass)
         }
 
         assertSame(cancellation, thrown)
@@ -248,8 +276,10 @@ private class FakeWidgetGateway : HyperOsWidgetGateway {
     var editor = { true }
     var details = { true }
     val openedSettings = mutableListOf<String>()
-    val broadcasts = mutableListOf<Class<out MiuiClassWidgetReceiver>>()
-    var send: (Class<out MiuiClassWidgetReceiver>) -> Unit = { broadcasts.add(it) }
+    val enqueuedMeterIds = mutableListOf<String>()
+    val broadcasts = mutableListOf<Class<out GlanceAppWidgetReceiver>>()
+    var enqueueMeter: (String) -> Unit = { enqueuedMeterIds.add(it) }
+    var send: (Class<out GlanceAppWidgetReceiver>) -> Unit = { broadcasts.add(it) }
 
     override fun hasExportedReceiver(): Boolean = launcherCheck()
 
@@ -258,7 +288,9 @@ private class FakeWidgetGateway : HyperOsWidgetGateway {
         return shortcutMode()
     }
 
-    override fun sendInstall(receiver: Class<out MiuiClassWidgetReceiver>) = send(receiver)
+    override suspend fun enqueueElectricityMeter(meterId: String) = enqueueMeter(meterId)
+
+    override fun sendInstall(receiver: Class<out GlanceAppWidgetReceiver>) = send(receiver)
 
     override suspend fun openPermissionEditor(): Boolean {
         openedSettings.add("editor")

@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import com.illustar0.teishucan.platform.HyperOsWidgetKind
 import com.illustar0.teishucan.resources.Res
 import com.illustar0.teishucan.resources.dialog_cancel
+import com.illustar0.teishucan.resources.home_kilowatt_hour_unit
 import com.illustar0.teishucan.resources.home_next_class_time
 import com.illustar0.teishucan.resources.settings_lab_hyperos_open_settings
 import com.illustar0.teishucan.resources.settings_lab_hyperos_permission_message
@@ -41,6 +42,9 @@ import com.illustar0.teishucan.resources.settings_lab_hyperos_preview_countdown
 import com.illustar0.teishucan.resources.settings_lab_hyperos_preview_course_first
 import com.illustar0.teishucan.resources.settings_lab_hyperos_preview_course_second
 import com.illustar0.teishucan.resources.settings_lab_hyperos_preview_location_periods
+import com.illustar0.teishucan.resources.settings_lab_hyperos_preview_meter_location
+import com.illustar0.teishucan.resources.settings_lab_hyperos_preview_meter_name
+import com.illustar0.teishucan.resources.settings_lab_hyperos_preview_meter_updated
 import com.illustar0.teishucan.resources.settings_lab_hyperos_preview_room_first
 import com.illustar0.teishucan.resources.settings_lab_hyperos_preview_room_second
 import com.illustar0.teishucan.resources.timetable_week_number
@@ -48,6 +52,7 @@ import com.illustar0.teishucan.ui.component.DateSkeleton
 import com.illustar0.teishucan.ui.component.DayNameStyle
 import com.illustar0.teishucan.ui.component.LocalizedFormatter
 import com.illustar0.teishucan.ui.component.PeriodStrip
+import com.illustar0.teishucan.ui.component.formatKilowattHours
 import com.illustar0.teishucan.ui.component.localizedDayName
 import com.illustar0.teishucan.ui.component.rememberClassTimeFormatter
 import com.illustar0.teishucan.ui.component.rememberLocalizedFormatter
@@ -64,6 +69,7 @@ import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Location
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
@@ -83,9 +89,12 @@ private val LessonRowHeight = 36.dp
 private val LessonGap = 8.dp
 private val LessonTimeColumnWidth = 48.dp
 private val LocationIconSize = 12.dp
+private val RefreshPreviewIconSize = 14.dp
+private val ElectricityUnitStartPadding = 3.dp
 
 private const val CardOutlineAlpha = 0.32f
 private const val MetaAlpha = 0.8f
+private const val ElectricityUnitAlpha = 0.7f
 private const val LabelAlpha = 0.6f
 private const val CaptionAlpha = 0.45f
 private const val EndTimeAlpha = 0.5f
@@ -93,6 +102,7 @@ private const val DividerAlpha = 0.12f
 private const val FreePeriodAlpha = 0.08f
 private const val FinishedPeriodAlpha = 0.32f
 private const val LaterPeriodAlpha = 0.42f
+private const val SampleElectricityKwh = 42.5
 
 private const val SampleWeek = 16
 private const val SampleYear = 2026
@@ -137,6 +147,7 @@ internal fun HyperOsWidgetPreviewCard(kind: HyperOsWidgetKind) {
             HyperOsWidgetKind.NextClass -> NextClassPreview()
             HyperOsWidgetKind.NextClassTime -> NextClassTimePreview()
             HyperOsWidgetKind.TodayClasses -> TodayClassesPreview()
+            HyperOsWidgetKind.Electricity -> ElectricityPreview()
         }
     }
 }
@@ -285,6 +296,86 @@ private fun NextClassTimePreview() {
                 overflow = TextOverflow.Ellipsis,
             )
         }
+    }
+}
+
+@Composable
+private fun ElectricityPreview() {
+    val scheme = MiuixTheme.colorScheme
+    val timeFormatter = rememberClassTimeFormatter()
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(PreviewCardPadding),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(Res.string.settings_lab_hyperos_preview_meter_name),
+                modifier = Modifier.weight(1f),
+                color = scheme.onSurface,
+                fontSize = 15.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Icon(
+                painter = rememberSymbolPainter(MiuixIcons.Symbol.Refresh),
+                contentDescription = null,
+                modifier = Modifier.size(RefreshPreviewIconSize),
+                tint = scheme.onSurface.copy(alpha = CaptionAlpha),
+            )
+        }
+        Text(
+            text = stringResource(Res.string.settings_lab_hyperos_preview_meter_location),
+            modifier = Modifier.padding(top = 2.dp),
+            color = scheme.onSurface.copy(alpha = LabelAlpha),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.weight(1f))
+        Row(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = formatKilowattHours(SampleElectricityKwh),
+                modifier = Modifier.alignByBaseline(),
+                color = scheme.onSurface,
+                style = TextStyle(
+                    fontWeight = FontWeight.SemiBold,
+                    fontFeatureSettings = "tnum",
+                ),
+                autoSize = TextAutoSize.StepBased(minFontSize = 20.sp, maxFontSize = 38.sp),
+                maxLines = 1,
+            )
+            Text(
+                text = stringResource(Res.string.home_kilowatt_hour_unit),
+                modifier = Modifier
+                    .padding(start = ElectricityUnitStartPadding)
+                    .alignByBaseline(),
+                color = scheme.onSurface.copy(alpha = ElectricityUnitAlpha),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+            )
+        }
+        Text(
+            text = stringResource(
+                Res.string.settings_lab_hyperos_preview_meter_updated,
+                timeFormatter.format(FirstLessonStart),
+            ),
+            modifier = Modifier.padding(top = 4.dp),
+            color = scheme.onSurface.copy(alpha = CaptionAlpha),
+            style = TextStyle(
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
+                fontFeatureSettings = "tnum",
+            ),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

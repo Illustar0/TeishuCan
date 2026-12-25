@@ -2,7 +2,7 @@ package com.illustar0.teishucan.ui.settings
 
 import com.illustar0.teishucan.platform.HyperOsWidgetInstallResult
 import com.illustar0.teishucan.platform.HyperOsWidgetInstaller
-import com.illustar0.teishucan.platform.HyperOsWidgetKind
+import com.illustar0.teishucan.platform.HyperOsWidgetRequest
 import com.illustar0.teishucan.platform.PlatformFeature
 import kotlin.test.Test
 import kotlin.test.assertFalse
@@ -46,8 +46,10 @@ private class StubHyperOsWidgetInstaller(var launcherSupported: Boolean) : Hyper
 
     override fun isShortcutPermissionGranted(): Boolean = false
 
-    override fun requestInstall(kind: HyperOsWidgetKind): HyperOsWidgetInstallResult =
+    override suspend fun requestInstall(request: HyperOsWidgetRequest): HyperOsWidgetInstallResult =
         HyperOsWidgetInstallResult.Unsupported
 
-    override suspend fun openPermissionSettingsAndRetry(kind: HyperOsWidgetKind): HyperOsWidgetInstallResult? = null
+    override suspend fun openPermissionSettingsAndRetry(
+        request: HyperOsWidgetRequest,
+    ): HyperOsWidgetInstallResult? = null
 }

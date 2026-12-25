@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -29,14 +30,19 @@ import com.illustar0.teishucan.platform.HyperOsWidgetKind
 import com.illustar0.teishucan.resources.Res
 import com.illustar0.teishucan.resources.destination_timetable
 import com.illustar0.teishucan.resources.navigate_back
+import com.illustar0.teishucan.resources.settings_lab_hyperos_add
 import com.illustar0.teishucan.resources.settings_lab_hyperos_add_short
 import com.illustar0.teishucan.resources.settings_lab_hyperos_failed
 import com.illustar0.teishucan.resources.settings_lab_hyperos_page_title
+import com.illustar0.teishucan.resources.settings_lab_hyperos_section_electricity
 import com.illustar0.teishucan.resources.settings_lab_hyperos_sent
+import com.illustar0.teishucan.resources.settings_lab_hyperos_size_electricity
+import com.illustar0.teishucan.resources.settings_lab_hyperos_tab_electricity
 import com.illustar0.teishucan.resources.settings_lab_hyperos_tab_next
 import com.illustar0.teishucan.resources.settings_lab_hyperos_tab_time
 import com.illustar0.teishucan.resources.settings_lab_hyperos_tab_today
 import com.illustar0.teishucan.resources.settings_lab_hyperos_unsupported
+import com.illustar0.teishucan.resources.settings_login
 import com.illustar0.teishucan.ui.component.PageTopAppBar
 import com.illustar0.teishucan.ui.theme.CardSpacing
 import com.illustar0.teishucan.ui.theme.TeishuCanTheme
@@ -78,7 +84,10 @@ private const val SizeLabelSquare = "2×2"
 private const val SizeLabelWide = "4×2"
 
 @Composable
-fun HyperOsWidgetsRoute(onBack: () -> Unit) {
+fun HyperOsWidgetsRoute(
+    onBack: () -> Unit,
+    onOpenElectricitySettings: () -> Unit = {},
+) {
     val viewModel = metroViewModel<HyperOsWidgetsViewModel>()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -101,6 +110,13 @@ fun HyperOsWidgetsRoute(onBack: () -> Unit) {
         onBack = onBack,
         state = state,
         onInstallWidget = viewModel::requestInstall,
+        onSelectMeter = viewModel::selectMeter,
+        onConfirmElectricityInstall = viewModel::confirmElectricityInstall,
+        onDismissMeterPicker = viewModel::dismissMeterPicker,
+        onOpenElectricitySettings = {
+            viewModel.dismissMeterPicker()
+            onOpenElectricitySettings()
+        },
         onConfirmPermissionSettings = viewModel::confirmPermissionSettings,
         onDismissPermissionDialog = viewModel::dismissPermissionDialog,
         snackbarHostState = snackbarHostState,
@@ -112,13 +128,17 @@ fun HyperOsWidgetsPage(
     onBack: () -> Unit,
     state: HyperOsWidgetsUiState = HyperOsWidgetsUiState(),
     onInstallWidget: (HyperOsWidgetKind) -> Unit = {},
+    onSelectMeter: (String) -> Unit = {},
+    onConfirmElectricityInstall: () -> Unit = {},
+    onDismissMeterPicker: () -> Unit = {},
+    onOpenElectricitySettings: () -> Unit = {},
     onConfirmPermissionSettings: () -> Unit = {},
     onDismissPermissionDialog: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     val scrollBehavior = MiuixScrollBehavior()
     val backdrop = rememberBlurBackdrop()
-    val isActionEnabled = !state.isOpeningSettings
+    val isActionEnabled = !state.isSubmitting
 
     Scaffold(
         topBar = {
@@ -194,7 +214,46 @@ fun HyperOsWidgetsPage(
                         .padding(start = CardSpacing, end = CardSpacing, top = CardSpacing),
                 )
             }
+            item(key = "electricity_header") {
+                SmallTitle(
+                    text = stringResource(Res.string.settings_lab_hyperos_section_electricity),
+                    modifier = Modifier
+                        .padding(top = SectionTopPadding)
+                        .semantics { heading() },
+                )
+            }
+            item(key = "electricity_pair") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = CardSpacing),
+                    horizontalArrangement = Arrangement.spacedBy(CardSpacing),
+                ) {
+                    HyperOsWidgetTile(
+                        kind = HyperOsWidgetKind.Electricity,
+                        title = stringResource(Res.string.settings_lab_hyperos_tab_electricity),
+                        sizeLabel = stringResource(Res.string.settings_lab_hyperos_size_electricity),
+                        isActionEnabled = isActionEnabled,
+                        onInstall = { onInstallWidget(HyperOsWidgetKind.Electricity) },
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+            }
         }
+        ElectricityMeterPickerSheet(
+            show = state.shouldShowMeterPickerSheet,
+            meters = state.meters.orEmpty(),
+            selectedMeterId = state.selectedMeterId,
+            confirmButtonText = stringResource(Res.string.settings_lab_hyperos_add),
+            onSelectMeter = onSelectMeter,
+            onConfirm = onConfirmElectricityInstall,
+            onOpenElectricitySettings = onOpenElectricitySettings,
+            onDismissRequest = onDismissMeterPicker,
+            isSignedOut = state.isSignedOut,
+            isSubmitting = state.isSubmitting,
+            signedOutActionText = stringResource(Res.string.settings_login),
+        )
         HyperOsPermissionDialog(
             show = state.isPermissionDialogVisible,
             onConfirm = onConfirmPermissionSettings,

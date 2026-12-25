@@ -1,6 +1,16 @@
 package com.illustar0.teishucan.platform
 
-enum class HyperOsWidgetKind { NextClass, NextClassTime, TodayClasses }
+import androidx.compose.runtime.Immutable
+
+enum class HyperOsWidgetKind { NextClass, NextClassTime, TodayClasses, Electricity }
+
+@Immutable
+sealed interface HyperOsWidgetRequest {
+    data object NextClass : HyperOsWidgetRequest
+    data object NextClassTime : HyperOsWidgetRequest
+    data object TodayClasses : HyperOsWidgetRequest
+    data class Electricity(val meterId: String) : HyperOsWidgetRequest
+}
 
 enum class HyperOsWidgetInstallResult { Sent, PermissionRequired, Unsupported, Failed }
 
@@ -9,7 +19,7 @@ interface HyperOsWidgetInstaller {
 
     fun isShortcutPermissionGranted(): Boolean
 
-    fun requestInstall(kind: HyperOsWidgetKind): HyperOsWidgetInstallResult
+    suspend fun requestInstall(request: HyperOsWidgetRequest): HyperOsWidgetInstallResult
 
-    suspend fun openPermissionSettingsAndRetry(kind: HyperOsWidgetKind): HyperOsWidgetInstallResult?
+    suspend fun openPermissionSettingsAndRetry(request: HyperOsWidgetRequest): HyperOsWidgetInstallResult?
 }

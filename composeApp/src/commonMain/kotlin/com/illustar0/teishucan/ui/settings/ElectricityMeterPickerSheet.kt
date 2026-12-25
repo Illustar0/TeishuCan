@@ -67,6 +67,7 @@ fun ElectricityMeterPickerSheet(
     onDismissRequest: () -> Unit,
     isSignedOut: Boolean = false,
     isSubmitting: Boolean = false,
+    signedOutActionText: String = stringResource(Res.string.electricity_widget_picker_open_app),
     onDismissFinished: () -> Unit = {},
 ) {
     val effectiveSelectedId = resolveSelectedMeterId(meters, selectedMeterId)
@@ -99,7 +100,7 @@ fun ElectricityMeterPickerSheet(
                 isSignedOut -> PickerNoticeState(
                     title = stringResource(Res.string.home_login_title),
                     summary = stringResource(Res.string.home_login_summary),
-                    actionLabel = stringResource(Res.string.electricity_widget_picker_open_app),
+                    actionLabel = signedOutActionText,
                     onAction = onOpenElectricitySettings,
                 )
                 meters.isEmpty() -> PickerNoticeState(

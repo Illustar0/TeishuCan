@@ -69,8 +69,8 @@ import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-internal val PreviewSquareSide = 156.dp
-internal val PreviewWideWidth = 324.dp
+private val PreviewSquareSide = 156.dp
+private val PreviewWideWidth = 324.dp
 
 private val PreviewCornerRadius = 26.dp
 private val PreviewCardPadding = 17.dp
@@ -125,15 +125,13 @@ private val SampleDayParts = listOf(
 )
 
 @Composable
-internal fun HyperOsWidgetPreviewCard(
-    kind: HyperOsWidgetKind,
-    referenceWidth: Dp = if (kind == HyperOsWidgetKind.TodayClasses) PreviewWideWidth else PreviewSquareSide,
-) {
+internal fun HyperOsWidgetPreviewCard(kind: HyperOsWidgetKind) {
     val isWide = kind == HyperOsWidgetKind.TodayClasses
+    val width = if (isWide) PreviewWideWidth else PreviewSquareSide
     ScaledWidgetCard(
-        width = if (isWide) PreviewWideWidth else PreviewSquareSide,
+        width = width,
         height = PreviewSquareSide,
-        referenceWidth = referenceWidth,
+        referenceWidth = width,
     ) {
         when (kind) {
             HyperOsWidgetKind.NextClass -> NextClassPreview()
@@ -144,10 +142,10 @@ internal fun HyperOsWidgetPreviewCard(
 }
 
 @Composable
-internal fun ScaledWidgetCard(
+private fun ScaledWidgetCard(
     width: Dp,
     height: Dp,
-    referenceWidth: Dp = PreviewWideWidth,
+    referenceWidth: Dp,
     content: @Composable () -> Unit,
 ) {
     val scheme = MiuixTheme.colorScheme
@@ -175,7 +173,7 @@ internal fun ScaledWidgetCard(
 }
 
 @Composable
-internal fun NextClassPreview() {
+private fun NextClassPreview() {
     val scheme = MiuixTheme.colorScheme
     val timeFormatter = rememberClassTimeFormatter()
     Column(
@@ -227,7 +225,7 @@ internal fun NextClassPreview() {
 }
 
 @Composable
-internal fun NextClassTimePreview() {
+private fun NextClassTimePreview() {
     val scheme = MiuixTheme.colorScheme
     val timeFormatter = rememberClassTimeFormatter()
     val room = stringResource(Res.string.settings_lab_hyperos_preview_room_first)
@@ -291,7 +289,7 @@ internal fun NextClassTimePreview() {
 }
 
 @Composable
-internal fun TodayClassesPreview() {
+private fun TodayClassesPreview() {
     val scheme = MiuixTheme.colorScheme
     val dateFormatter = rememberLocalizedFormatter(DateSkeleton)
     val timeFormatter = rememberClassTimeFormatter()

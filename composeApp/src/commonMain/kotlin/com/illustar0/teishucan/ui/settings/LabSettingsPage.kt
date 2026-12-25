@@ -12,13 +12,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -31,7 +33,6 @@ import com.illustar0.teishucan.domain.PrivacyMask
 import com.illustar0.teishucan.domain.ThemeSettings
 import com.illustar0.teishucan.domain.disguiseOrNull
 import com.illustar0.teishucan.domain.maskedWith
-import com.illustar0.teishucan.platform.HyperOsWidgetKind
 import com.illustar0.teishucan.resources.Res
 import com.illustar0.teishucan.resources.navigate_back
 import com.illustar0.teishucan.resources.privacy_mask_appraiser_faculty
@@ -54,14 +55,15 @@ import com.illustar0.teishucan.resources.privacy_mask_traveler_name
 import com.illustar0.teishucan.resources.settings_lab
 import com.illustar0.teishucan.resources.settings_lab_disguise_avatar
 import com.illustar0.teishucan.resources.settings_lab_disguise_avatar_summary
-import com.illustar0.teishucan.resources.settings_lab_hyperos_failed
-import com.illustar0.teishucan.resources.settings_lab_hyperos_sent
-import com.illustar0.teishucan.resources.settings_lab_hyperos_unsupported
+import com.illustar0.teishucan.resources.settings_lab_hyperos_entry_count
+import com.illustar0.teishucan.resources.settings_lab_hyperos_entry_summary
+import com.illustar0.teishucan.resources.settings_lab_hyperos_page_title
 import com.illustar0.teishucan.resources.settings_lab_privacy_mask
 import com.illustar0.teishucan.resources.settings_lab_privacy_mask_preview
 import com.illustar0.teishucan.resources.settings_lab_privacy_mask_summary
 import com.illustar0.teishucan.resources.settings_lab_randomize_timetable
 import com.illustar0.teishucan.resources.settings_lab_randomize_timetable_summary
+import com.illustar0.teishucan.resources.settings_lab_section_hyperos
 import com.illustar0.teishucan.resources.settings_lab_section_privacy
 import com.illustar0.teishucan.ui.component.PageTopAppBar
 import com.illustar0.teishucan.ui.theme.CardSpacing
@@ -78,12 +80,12 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.SnackbarHost
-import top.yukonga.miuix.kmp.basic.SnackbarHostState
+import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
+import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -96,42 +98,22 @@ private val SectionTopPadding = 12.dp
 fun LabSettingsRoute(
     appPreferences: AppPreferences,
     onAppPreferencesUpdate: ((AppPreferences) -> AppPreferences) -> Unit,
+    onOpenHyperOsWidgets: () -> Unit,
     onBack: () -> Unit,
 ) {
     val viewModel = metroViewModel<LabViewModel>()
-    val hyperOsState by viewModel.hyperOsState.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
+    val isHyperOsSupported by viewModel.isHyperOsSupported.collectAsStateWithLifecycle()
     LifecycleResumeEffect(viewModel) {
         viewModel.refreshEnvironment()
         onPauseOrDispose {}
-    }
-
-    val sent = stringResource(Res.string.settings_lab_hyperos_sent)
-    val unsupported = stringResource(Res.string.settings_lab_hyperos_unsupported)
-    val failed = stringResource(Res.string.settings_lab_hyperos_failed)
-    LaunchedEffect(viewModel, sent, unsupported, failed) {
-        viewModel.feedback.collect { event ->
-            val message = when (event) {
-                HyperOsWidgetFeedback.Sent -> sent
-                HyperOsWidgetFeedback.Unsupported -> unsupported
-                HyperOsWidgetFeedback.Failed -> failed
-            }
-            snackbarHostState.showSnackbar(message)
-        }
     }
 
     LabSettingsPage(
         appPreferences = appPreferences,
         onAppPreferencesUpdate = onAppPreferencesUpdate,
         onBack = onBack,
-        snackbarHostState = snackbarHostState,
-        hyperOsState = hyperOsState,
-        onOpenHyperOsSheet = viewModel::openSheet,
-        onDismissHyperOsSheet = viewModel::dismissSheet,
-        onWidgetKindChange = viewModel::selectKind,
-        onInstallWidget = viewModel::requestInstall,
-        onConfirmPermissionSettings = viewModel::confirmPermissionSettings,
-        onDismissPermissionDialog = viewModel::dismissPermissionDialog,
+        isHyperOsWidgetsSupported = isHyperOsSupported,
+        onOpenHyperOsWidgets = onOpenHyperOsWidgets,
     )
 }
 
@@ -140,14 +122,8 @@ fun LabSettingsPage(
     appPreferences: AppPreferences,
     onAppPreferencesUpdate: ((AppPreferences) -> AppPreferences) -> Unit,
     onBack: () -> Unit,
-    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
-    hyperOsState: HyperOsLabUiState? = null,
-    onOpenHyperOsSheet: () -> Unit = {},
-    onDismissHyperOsSheet: () -> Unit = {},
-    onWidgetKindChange: (HyperOsWidgetKind) -> Unit = {},
-    onInstallWidget: () -> Unit = {},
-    onConfirmPermissionSettings: () -> Unit = {},
-    onDismissPermissionDialog: () -> Unit = {},
+    isHyperOsWidgetsSupported: Boolean = false,
+    onOpenHyperOsWidgets: () -> Unit = {},
 ) {
     val scrollBehavior = MiuixScrollBehavior()
     val backdrop = rememberBlurBackdrop()
@@ -169,7 +145,6 @@ fun LabSettingsPage(
                 },
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier
@@ -203,23 +178,40 @@ fun LabSettingsPage(
                     },
                 )
             }
-            if (hyperOsState != null) {
+            if (isHyperOsWidgetsSupported) {
                 item(key = "hyperos_widgets") {
-                    HyperOsWidgetEntrySection(onClick = onOpenHyperOsSheet)
+                    HyperOsWidgetEntrySection(onClick = onOpenHyperOsWidgets)
                 }
             }
         }
-        if (hyperOsState != null) {
-            HyperOsWidgetBottomSheet(
-                state = hyperOsState,
-                onKindChange = onWidgetKindChange,
-                onInstall = onInstallWidget,
-                onDismissRequest = onDismissHyperOsSheet,
-            )
-            HyperOsPermissionDialog(
-                show = hyperOsState.isPermissionDialogVisible,
-                onConfirm = onConfirmPermissionSettings,
-                onDismissRequest = onDismissPermissionDialog,
+    }
+}
+
+@Composable
+private fun HyperOsWidgetEntrySection(onClick: () -> Unit) {
+    Column {
+        SmallTitle(
+            text = stringResource(Res.string.settings_lab_section_hyperos),
+            modifier = Modifier
+                .padding(top = SectionTopPadding)
+                .semantics { heading() },
+        )
+        Card(modifier = Modifier.padding(horizontal = CardSpacing)) {
+            ArrowPreference(
+                title = stringResource(Res.string.settings_lab_hyperos_page_title),
+                summary = stringResource(Res.string.settings_lab_hyperos_entry_summary),
+                endActions = {
+                    Text(
+                        text = stringResource(Res.string.settings_lab_hyperos_entry_count),
+                        modifier = Modifier.align(Alignment.CenterVertically),
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                        textAlign = TextAlign.End,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                onClick = onClick,
             )
         }
     }
@@ -362,7 +354,7 @@ private fun HyperOsLabSettingsPagePreview() {
             appPreferences = AppPreferences(),
             onAppPreferencesUpdate = {},
             onBack = {},
-            hyperOsState = HyperOsLabUiState(isSheetVisible = true),
+            isHyperOsWidgetsSupported = true,
         )
     }
 }

@@ -515,14 +515,11 @@
 
     <string name="settings_lab_section_hyperos">HyperOS 特色功能</string>
     <string name="settings_lab_hyperos_page_title">桌面小组件</string>
-    <string name="settings_lab_hyperos_entry_title">添加 HyperOS 桌面小组件</string>
     <string name="settings_lab_hyperos_entry_summary">将小组件直接安装到 HyperOS 桌面</string>
     <string name="settings_lab_hyperos_entry_count">3 款</string>
     <string name="settings_lab_hyperos_tab_next">下一节课 · A</string>
     <string name="settings_lab_hyperos_tab_time">下一节课 · B</string>
     <string name="settings_lab_hyperos_tab_today">今日课程</string>
-    <string name="settings_lab_hyperos_spec_caption">HyperOS 小组件（%1$s）</string>
-    <string name="settings_lab_hyperos_add">添加到桌面</string>
     <string name="settings_lab_hyperos_add_short">添加</string>
     <string name="settings_lab_hyperos_preview_course_first">大学物理</string>
     <string name="settings_lab_hyperos_preview_room_first">北3_411</string>

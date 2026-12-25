@@ -27,6 +27,8 @@ data class HyperOsWidgetsUiState(
         get() = pendingPermissionKind != null
 }
 
+enum class HyperOsWidgetFeedback { Sent, Unsupported, Failed }
+
 @Inject
 @ViewModelKey
 @ContributesIntoMap(AppScope::class)

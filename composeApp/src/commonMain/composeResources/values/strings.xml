@@ -528,14 +528,11 @@
 
     <string name="settings_lab_section_hyperos">HyperOS Features</string>
     <string name="settings_lab_hyperos_page_title">Home Widgets</string>
-    <string name="settings_lab_hyperos_entry_title">Add HyperOS Home Widgets</string>
     <string name="settings_lab_hyperos_entry_summary">Install widgets directly onto the HyperOS home screen</string>
     <string name="settings_lab_hyperos_entry_count">3 widgets</string>
     <string name="settings_lab_hyperos_tab_next">Next Class · A</string>
     <string name="settings_lab_hyperos_tab_time">Next Class · B</string>
     <string name="settings_lab_hyperos_tab_today">Today\'s Classes</string>
-    <string name="settings_lab_hyperos_spec_caption">HyperOS widget (%1$s)</string>
-    <string name="settings_lab_hyperos_add">Add to Home Screen</string>
     <string name="settings_lab_hyperos_add_short">Add</string>
     <string name="settings_lab_hyperos_preview_course_first">Physics</string>
     <string name="settings_lab_hyperos_preview_room_first">N3_411</string>

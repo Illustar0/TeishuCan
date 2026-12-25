@@ -71,6 +71,7 @@ import com.illustar0.teishucan.ui.settings.AboutRoute
 import com.illustar0.teishucan.ui.settings.AccountViewModel
 import com.illustar0.teishucan.ui.settings.ClassReminderSettingsRoute
 import com.illustar0.teishucan.ui.settings.ElectricitySettingsRoute
+import com.illustar0.teishucan.ui.settings.HyperOsWidgetsRoute
 import com.illustar0.teishucan.ui.settings.LabSettingsRoute
 import com.illustar0.teishucan.ui.settings.LoginSheet
 import com.illustar0.teishucan.ui.settings.OpenSourceLicensesRoute
@@ -167,6 +168,9 @@ internal sealed interface Route : NavKey {
 
     @Serializable
     data object LabSettings : Route
+
+    @Serializable
+    data object HyperOsWidgets : Route
 
     @Serializable
     data object About : Route
@@ -370,8 +374,16 @@ fun TeishuCanApp(
                 LabSettingsRoute(
                     appPreferences = appPreferences,
                     onAppPreferencesUpdate = onAppPreferencesUpdate,
+                    onOpenHyperOsWidgets = { navigate(Route.HyperOsWidgets) },
                     onBack = { navController.pop() },
                 )
+            }
+            entry<Route.HyperOsWidgets> {
+                CommitOnlyBackHandler(
+                    enabled = isPredictiveBackDisabled,
+                    onCommit = { navController.pop() },
+                )
+                HyperOsWidgetsRoute(onBack = { navController.pop() })
             }
             entry<Route.About> {
                 CommitOnlyBackHandler(

@@ -27,11 +27,15 @@ class ClassWidgetRefreshReceiver : BroadcastReceiver() {
         log.i { "Received ${intent.action}" }
         val appGraph = (context.applicationContext as AndroidAppGraphOwner).appGraph
         val shouldUpdatePreviews = intent.action in PreviewRefreshActions
+        val isSystemBroadcast = intent.action != ActionRefresh
         val pendingResult = goAsync()
         appGraph.applicationScope.launch {
             try {
                 appGraph.classWidgets.refresh()
                 if (shouldUpdatePreviews) appGraph.classWidgets.updatePreviews()
+                if (isSystemBroadcast) {
+                    appGraph.electricityWidgets.refreshFromSystemBroadcast(shouldUpdatePreviews)
+                }
             } finally {
                 pendingResult.finish()
             }

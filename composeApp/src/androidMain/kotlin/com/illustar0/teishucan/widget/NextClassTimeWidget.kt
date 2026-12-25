@@ -190,6 +190,7 @@ internal fun fitTimeLineTypography(
     metrics: TimeLineMetrics,
     availableWidth: Float,
     maxTimeFontSizeSp: Float = MaxTimeFontSizeSp,
+    minTimeFontSizeSp: Float = MinTimeFontSizeSp,
 ): TimeLineTypography {
     val hasUnit = metrics.unitWidth > 0f
     val budget = (availableWidth * WidthSafetyFactor - if (hasUnit) UnitGap.value else 0f).coerceAtLeast(0f)
@@ -206,7 +207,7 @@ internal fun fitTimeLineTypography(
     val actualUnitWidth = if (hasUnit) metrics.unitWidth * (unitSizeSp / MaxUnitFontSizeSp) else 0f
     val timeBudget = (budget - actualUnitWidth).coerceAtLeast(0f)
     val timeSizeSp = if (metrics.timeWidth > 0f) {
-        (maxTimeFontSizeSp * (timeBudget / metrics.timeWidth)).coerceIn(MinTimeFontSizeSp, maxTimeFontSizeSp)
+        (maxTimeFontSizeSp * (timeBudget / metrics.timeWidth)).coerceIn(minTimeFontSizeSp, maxTimeFontSizeSp)
     } else {
         maxTimeFontSizeSp
     }

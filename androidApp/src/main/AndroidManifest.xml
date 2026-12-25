@@ -118,6 +118,17 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_today_classes_info" />
         </receiver>
+        <receiver
+            android:name=".widget.ElectricityWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_electricity">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_electricity_info" />
+        </receiver>
         <meta-data
             android:name="miuiWidgetVersion"
             android:value="2" />
@@ -162,6 +173,21 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_miui_today_classes_info" />
+            <meta-data
+                android:name="miuiWidget"
+                android:value="true" />
+        </receiver>
+        <receiver
+            android:name=".widget.MiuiElectricityWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_electricity">
+            <intent-filter>
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_miui_electricity_info" />
             <meta-data
                 android:name="miuiWidget"
                 android:value="true" />

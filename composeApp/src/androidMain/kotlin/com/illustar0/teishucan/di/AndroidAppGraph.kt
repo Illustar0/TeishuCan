@@ -2,6 +2,7 @@ package com.illustar0.teishucan.di
 
 import android.content.Context
 import android.os.Build
+import com.illustar0.teishucan.data.ElectricityWidgetBindings
 import com.illustar0.teishucan.data.SystemCalendarGateway
 import com.illustar0.teishucan.data.createGithubPackageUpdateEngine
 import com.illustar0.teishucan.platform.AndroidApkInstaller
@@ -19,6 +20,7 @@ import com.illustar0.teishucan.platform.UpdateEngine
 import com.illustar0.teishucan.reminder.AndroidClassReminderEngine
 import com.illustar0.teishucan.reminder.ClassReminderEngine
 import com.illustar0.teishucan.widget.ClassWidgets
+import com.illustar0.teishucan.widget.ElectricityWidgets
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
@@ -39,6 +41,8 @@ interface AndroidAppGraphOwner {
 @DependencyGraph(AppScope::class)
 interface AndroidAppGraph : SharedAppGraph {
     val classWidgets: ClassWidgets
+    val electricityWidgets: ElectricityWidgets
+    val electricityWidgetBindings: ElectricityWidgetBindings
     val appShortcuts: AndroidAppShortcuts
 
     @Provides

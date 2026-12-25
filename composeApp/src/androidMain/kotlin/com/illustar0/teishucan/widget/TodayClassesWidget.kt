@@ -78,15 +78,15 @@ private val TodayMinResponsiveWidth = 250.dp
 /** 有无顶栏说明时分别能完整放下 1 至 8 节课的高度；右栏宽度随容器自动伸展，只需固定最小宽度。 */
 private val TodayResponsiveHeights: List<Dp> = listOf(
     110.dp,
-    128.dp,
-    152.dp,
-    172.dp,
-    196.dp,
-    216.dp,
-    260.dp,
-    304.dp,
-    348.dp,
-    392.dp,
+    134.dp,
+    158.dp,
+    178.dp,
+    202.dp,
+    222.dp,
+    266.dp,
+    310.dp,
+    354.dp,
+    398.dp,
 )
 
 internal val TodayClassesResponsiveSizes = cartesianSizes(listOf(TodayMinResponsiveWidth), TodayResponsiveHeights)

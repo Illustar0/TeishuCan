@@ -31,8 +31,8 @@ import com.illustar0.teishucan.shared.R
 import com.illustar0.teishucan.ui.component.LocalizedFormatter
 
 /** 小组件四周的留白；5 列桌面上的窄格位改用 [CompactWidgetPadding]，给文字和节次条多腾出一点横向空间。 */
-internal val WidgetPadding = 14.dp
-internal val CompactWidgetPadding = 12.dp
+internal val WidgetPadding = 17.dp
+internal val CompactWidgetPadding = 14.dp
 internal val CompactCardMaxWidth = 150.dp
 
 /** 两行高卡片预备的几档宽度：覆盖窄屏兜底、5 列 2×2、4 列 2×2、5 列 3×2 与 4×2。 */

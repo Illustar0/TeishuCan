@@ -15,22 +15,11 @@ private val ExactBoundaryElapsed = 11.seconds
 private val ExpiredElapsed = 11.seconds + 1.milliseconds
 private val RewoundElapsed = 9.seconds
 
-private const val ExpectedProviderCount = 3
 private const val ExpectedPlacedGroupCount = 2
 private const val FirstTodayWidgetId = 41
 private const val SecondTodayWidgetId = 42
 private const val NextClassWidgetId = 77
-private const val SecondaryWidgetId = 78
-
-private fun sharedWidgetSpecs() = listOf(
-    ClassWidgetSpec(NextClassWidgetReceiver::class, NextClassWidget::class, ::NextClassWidget),
-    ClassWidgetSpec(
-        NextClassTimeWidgetReceiver::class,
-        NextClassWidget::class,
-        ::NextClassWidget,
-        publishesSystemPreview = false,
-    ),
-)
+private const val MiuiNextClassWidgetId = 78
 
 class ClassWidgetsTest {
     @Test
@@ -43,50 +32,51 @@ class ClassWidgetsTest {
     }
 
     @Test
-    fun classWidgetSpecsPairEachReceiverWithItsOwnDistinctWidgetClass() {
-        assertEquals(ExpectedProviderCount, ClassWidgetSpecs.size)
+    fun standardAndMiuiReceiversShareTheCorrespondingWidgetClasses() {
         assertEquals(
             listOf(
                 NextClassWidgetReceiver::class to NextClassWidget::class,
                 NextClassTimeWidgetReceiver::class to NextClassTimeWidget::class,
                 TodayClassesWidgetReceiver::class to TodayClassesWidget::class,
+                MiuiNextClassWidgetReceiver::class to NextClassWidget::class,
+                MiuiNextClassTimeWidgetReceiver::class to NextClassTimeWidget::class,
+                MiuiTodayClassesWidgetReceiver::class to TodayClassesWidget::class,
             ),
             ClassWidgetSpecs.map { it.receiver to it.widgetClass },
         )
-        assertEquals(ExpectedProviderCount, ClassWidgetSpecs.map { it.receiver }.toSet().size)
-        assertEquals(ExpectedProviderCount, ClassWidgetSpecs.map { it.widgetClass }.toSet().size)
     }
 
     @Test
-    fun allStandardWidgetSpecsPublishSystemPreviews() {
-        assertTrue(ClassWidgetSpecs.all { it.publishesSystemPreview })
+    fun onlyStandardReceiversPublishSystemPreviews() {
+        val previews = previewableWidgetSpecs(ClassWidgetSpecs)
+
+        assertEquals(
+            listOf(
+                NextClassWidgetReceiver::class,
+                NextClassTimeWidgetReceiver::class,
+                TodayClassesWidgetReceiver::class,
+            ),
+            previews.map { it.receiver },
+        )
     }
 
     @Test
-    fun systemPreviewsExcludeOptedOutReceiversSharingTheSameWidgetClass() {
-        val (primary, secondary) = sharedWidgetSpecs()
-
-        val previews = previewableWidgetSpecs(listOf(secondary, primary))
-
-        assertEquals(listOf(primary), previews)
-    }
-
-    @Test
-    fun sharedWidgetClassRoutesIdsByReceiverRegardlessOfPreviewPolicy() {
-        val specs = sharedWidgetSpecs()
-        val providers = specs.map { ClassWidgetProvider(it.receiver, lazy(it.createWidget)) }
+    fun standardAndMiuiNextClassWidgetsReceiveOnlyTheirOwnIds() {
+        val providers = ClassWidgetSpecs.map { ClassWidgetProvider(it.receiver, lazy(it.createWidget)) }
+        val standard = providers.single { it.receiver == NextClassWidgetReceiver::class }
+        val miui = providers.single { it.receiver == MiuiNextClassWidgetReceiver::class }
         val idsByReceiver = mapOf(
-            NextClassWidgetReceiver::class to intArrayOf(NextClassWidgetId),
-            NextClassTimeWidgetReceiver::class to intArrayOf(SecondaryWidgetId),
+            standard.receiver to intArrayOf(NextClassWidgetId),
+            miui.receiver to intArrayOf(MiuiNextClassWidgetId),
         )
 
-        val placed = resolvePlacedWidgets(providers, idsByReceiver::getValue)
+        val placed = resolvePlacedWidgets(providers) { idsByReceiver[it] ?: IntArray(0) }
 
         assertEquals(ExpectedPlacedGroupCount, placed.size)
-        assertSame(providers[0].widget, placed[0].widget)
+        assertSame(standard.widget, placed[0].widget)
         assertContentEquals(intArrayOf(NextClassWidgetId), placed[0].appWidgetIds)
-        assertSame(providers[1].widget, placed[1].widget)
-        assertContentEquals(intArrayOf(SecondaryWidgetId), placed[1].appWidgetIds)
+        assertSame(miui.widget, placed[1].widget)
+        assertContentEquals(intArrayOf(MiuiNextClassWidgetId), placed[1].appWidgetIds)
     }
 
     @Test

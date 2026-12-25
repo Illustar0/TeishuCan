@@ -84,6 +84,24 @@ internal val ClassWidgetSpecs: List<ClassWidgetSpec> = listOf(
     ClassWidgetSpec(NextClassWidgetReceiver::class, NextClassWidget::class, ::NextClassWidget),
     ClassWidgetSpec(NextClassTimeWidgetReceiver::class, NextClassTimeWidget::class, ::NextClassTimeWidget),
     ClassWidgetSpec(TodayClassesWidgetReceiver::class, TodayClassesWidget::class, ::TodayClassesWidget),
+    ClassWidgetSpec(
+        MiuiNextClassWidgetReceiver::class,
+        NextClassWidget::class,
+        ::NextClassWidget,
+        publishesSystemPreview = false,
+    ),
+    ClassWidgetSpec(
+        MiuiNextClassTimeWidgetReceiver::class,
+        NextClassTimeWidget::class,
+        ::NextClassTimeWidget,
+        publishesSystemPreview = false,
+    ),
+    ClassWidgetSpec(
+        MiuiTodayClassesWidgetReceiver::class,
+        TodayClassesWidget::class,
+        ::TodayClassesWidget,
+        publishesSystemPreview = false,
+    ),
 )
 
 internal fun previewableWidgetSpecs(specs: List<ClassWidgetSpec>): List<ClassWidgetSpec> =

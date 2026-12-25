@@ -16,6 +16,7 @@
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
     <!-- 应用内下载更新后拉起系统安装器。 -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="com.miui.home.launcher.permission.INSTALL_WIDGET" />
 
     <!-- Analytics 依赖合并进来的这些权限只用于广告和 Play 安装来源归因，App 都用不上。 -->
     <uses-permission
@@ -30,6 +31,10 @@
     <uses-permission
         android:name="com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE"
         tools:node="remove" />
+
+    <queries>
+        <package android:name="com.miui.home" />
+    </queries>
 
     <application
         android:name=".TeishuCanApplication"
@@ -112,6 +117,54 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_today_classes_info" />
+        </receiver>
+        <meta-data
+            android:name="miuiWidgetVersion"
+            android:value="2" />
+        <receiver
+            android:name=".widget.MiuiNextClassWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_next_class">
+            <intent-filter>
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_miui_next_class_info" />
+            <meta-data
+                android:name="miuiWidget"
+                android:value="true" />
+        </receiver>
+        <receiver
+            android:name=".widget.MiuiNextClassTimeWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_next_class_time">
+            <intent-filter>
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_miui_next_class_info" />
+            <meta-data
+                android:name="miuiWidget"
+                android:value="true" />
+        </receiver>
+        <receiver
+            android:name=".widget.MiuiTodayClassesWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_today_classes">
+            <intent-filter>
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_miui_today_classes_info" />
+            <meta-data
+                android:name="miuiWidget"
+                android:value="true" />
         </receiver>
         <!-- 在上课、下课和零点刷新小组件；开机、应用更新、改了时钟或语言、允许了精确闹钟后也刷新一次。 -->
         <receiver

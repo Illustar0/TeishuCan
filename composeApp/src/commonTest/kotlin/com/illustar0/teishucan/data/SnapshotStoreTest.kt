@@ -3,6 +3,8 @@ package com.illustar0.teishucan.data
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
@@ -146,6 +148,23 @@ class SnapshotStoreTest {
         session.value = FakeSnapshotSession(owner, "sign-in-a")
 
         assertEquals(Initial, restored.await())
+    }
+
+    @Test
+    fun restoredSnapshot_exposesFetchedAtOnUpdateAndClearsTimestampOnExpire() = runTest {
+        val store = createStore()
+        assertNull(store.restoredSnapshot.first().fetchedAt)
+
+        store.update(owner, store.nextRefreshVersion()) { "42.5" }
+        val checked = store.restoredSnapshot.first()
+        assertEquals("42.5", checked.value)
+        assertNotNull(checked.fetchedAt)
+
+        store.expire()
+        runCurrent()
+        val expired = store.restoredSnapshot.first()
+        assertEquals("42.5", expired.value)
+        assertNull(expired.fetchedAt)
     }
 }
 

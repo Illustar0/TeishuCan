@@ -1,6 +1,9 @@
 package com.illustar0.teishucan.domain
 
+import kotlin.time.Instant
 import kotlinx.serialization.Serializable
+
+const val LowElectricityThresholdKwh = 10.0
 
 /** 电表层级中某一级的一个选项；最后一级的 [id] 就是电表本身。 */
 data class MeterOption(val id: String, val name: String)
@@ -13,6 +16,23 @@ data class MeterLocation(val meterId: String, val path: String)
 data class ElectricityMeter(val id: String, val name: String, val location: MeterLocation)
 
 data class MeterReading(val meter: ElectricityMeter, val kilowattHours: Double?)
+
+data class ElectricitySnapshot(val meters: List<MeterReading>, val fetchedAt: Instant?)
+
+/** 剩余电量 [kilowattHours] 是否已低于需要提醒充值的阈值。 */
+fun isLowElectricity(kilowattHours: Double): Boolean =
+    kilowattHours.isFinite() && kilowattHours < LowElectricityThresholdKwh
+
+/** 将四级宿舍电表路径（如 `柳园 / 12号楼 / 3层 / 301`）缩写为适合窄卡片单行展示的位置（`柳园 12号楼 · 301`）。 */
+fun compactMeterLocationPath(path: String): String {
+    val segments = path.split('/').map(String::trim).filter(String::isNotEmpty)
+    return when (segments.size) {
+        0 -> ""
+        1 -> segments[0]
+        2 -> "${segments[0]} · ${segments[1]}"
+        else -> "${segments[0]} ${segments[1]} · ${segments.last()}"
+    }
+}
 
 /** 所有电表的剩余电量之和；有任意一块尚未查询到时为 null。 */
 fun List<MeterReading>.totalKilowattHours(): Double? =

@@ -6,6 +6,7 @@ import com.illustar0.teishucan.di.ApplicationScope
 import com.illustar0.teishucan.domain.CampusFeature
 import com.illustar0.teishucan.domain.CampusRequestException
 import com.illustar0.teishucan.domain.ElectricityMeter
+import com.illustar0.teishucan.domain.ElectricitySnapshot
 import com.illustar0.teishucan.domain.InvalidMeterLocationException
 import com.illustar0.teishucan.domain.MeterLocation
 import com.illustar0.teishucan.domain.MeterOption
@@ -24,9 +25,11 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withContext
@@ -65,6 +68,17 @@ class ElectricityRepository(
     val meters: StateFlow<List<MeterReading>?> = combine(savedMeters, remainingEnergy.value) { meters, energy ->
         meters.map { MeterReading(it, energy[it.location.meterId]) }
     }.stateIn(scope, SharingStarted.Eagerly, null)
+
+    /** 会话恢复后的电表列表、读数与最近一次核对时间。 */
+    val restoredElectricity: Flow<ElectricitySnapshot> = combine(
+        savedMeters,
+        remainingEnergy.restoredSnapshot,
+    ) { meters, snapshot ->
+        ElectricitySnapshot(
+            meters = meters.map { MeterReading(it, snapshot.value[it.location.meterId]) },
+            fetchedAt = snapshot.fetchedAt,
+        )
+    }.distinctUntilChanged()
 
     val isRefreshing: StateFlow<Boolean> = refreshTracker.isRefreshing
 

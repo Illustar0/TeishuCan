@@ -32,6 +32,12 @@ internal data class Snapshot<T>(
     val value: T,
 )
 
+/** 会话恢复后的快照值 [value] 与最近一次向服务端核对的时间 [fetchedAt]。 */
+internal data class RestoredSnapshot<out T>(
+    val value: T,
+    val fetchedAt: Instant?,
+)
+
 /** [SnapshotStore] 所需的登录状态：会话是否已恢复，以及当前是哪一次登录。 */
 internal interface SnapshotSession {
     /** 是否仍在恢复本机保存的会话，这时还不知道快照有没有主人。 */
@@ -69,11 +75,15 @@ internal class SnapshotStore<T>(
     val value: StateFlow<T> = combine(session, store.data) { state, snapshot -> snapshot.valueFor(state) }
         .stateIn(scope, SharingStarted.Eagerly, initial)
 
-    /** 会话恢复之后的 [value]。恢复完成之前不发出，免得把还不知道的数据当成空的。 */
-    val restoredValue: Flow<T> =
+    /** 会话恢复之后的快照值与最近核对时间；恢复完成之前不发出，免得把尚未读出的会话当成空快照。 */
+    val restoredSnapshot: Flow<RestoredSnapshot<T>> =
         combine(session.filter { !it.isRestoring }, store.data) { state, snapshot ->
-            snapshot.valueFor(state)
+            val matched = snapshot?.takeIf { it.signInId == state.snapshotSignInId }
+            RestoredSnapshot(value = matched.valueOrInitial(), fetchedAt = matched?.fetchedAt)
         }.distinctUntilChanged()
+
+    /** 会话恢复之后的 [value]。恢复完成之前不发出，免得把还不知道的数据当成空的。 */
+    val restoredValue: Flow<T> = restoredSnapshot.map { it.value }.distinctUntilChanged()
 
     init {
         scope.launch {

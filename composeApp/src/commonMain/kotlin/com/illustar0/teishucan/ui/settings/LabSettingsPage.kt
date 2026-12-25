@@ -80,6 +80,19 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 private val SectionTopPadding = 12.dp
 
 @Composable
+fun LabSettingsRoute(
+    appPreferences: AppPreferences,
+    onAppPreferencesUpdate: ((AppPreferences) -> AppPreferences) -> Unit,
+    onBack: () -> Unit,
+) {
+    LabSettingsPage(
+        appPreferences = appPreferences,
+        onAppPreferencesUpdate = onAppPreferencesUpdate,
+        onBack = onBack,
+    )
+}
+
+@Composable
 fun LabSettingsPage(
     appPreferences: AppPreferences,
     onAppPreferencesUpdate: ((AppPreferences) -> AppPreferences) -> Unit,

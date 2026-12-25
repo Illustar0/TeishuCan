@@ -71,7 +71,7 @@ import com.illustar0.teishucan.ui.settings.AboutRoute
 import com.illustar0.teishucan.ui.settings.AccountViewModel
 import com.illustar0.teishucan.ui.settings.ClassReminderSettingsRoute
 import com.illustar0.teishucan.ui.settings.ElectricitySettingsRoute
-import com.illustar0.teishucan.ui.settings.LabSettingsPage
+import com.illustar0.teishucan.ui.settings.LabSettingsRoute
 import com.illustar0.teishucan.ui.settings.LoginSheet
 import com.illustar0.teishucan.ui.settings.OpenSourceLicensesRoute
 import com.illustar0.teishucan.ui.settings.SettingsRoute
@@ -367,7 +367,7 @@ fun TeishuCanApp(
                     enabled = isPredictiveBackDisabled,
                     onCommit = { navController.pop() },
                 )
-                LabSettingsPage(
+                LabSettingsRoute(
                     appPreferences = appPreferences,
                     onAppPreferencesUpdate = onAppPreferencesUpdate,
                     onBack = { navController.pop() },

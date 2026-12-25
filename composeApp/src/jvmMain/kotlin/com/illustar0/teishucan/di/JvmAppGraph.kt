@@ -8,6 +8,7 @@ import com.illustar0.teishucan.data.SessionStore
 import com.illustar0.teishucan.data.SystemCalendarGateway
 import com.illustar0.teishucan.platform.ChanneledGitHubProvider
 import com.illustar0.teishucan.platform.DiagnosticsBackend
+import com.illustar0.teishucan.platform.HyperOsWidgetInstaller
 import com.illustar0.teishucan.platform.NucleusUpdateEngine
 import com.illustar0.teishucan.platform.PlatformFeature
 import com.illustar0.teishucan.platform.SentryDiagnosticsBackend
@@ -120,6 +121,9 @@ interface JvmAppGraph : SharedAppGraph {
     fun provideDiagnosticsBackend(
         implementation: SentryDiagnosticsBackend,
     ): PlatformFeature<DiagnosticsBackend> = PlatformFeature.Available(implementation)
+
+    @Provides
+    fun provideHyperOsWidgetInstaller(): PlatformFeature<HyperOsWidgetInstaller> = PlatformFeature.Unavailable
 
     @Provides
     fun provideSystemCalendarGateway(): PlatformFeature<SystemCalendarGateway> = PlatformFeature.Unavailable

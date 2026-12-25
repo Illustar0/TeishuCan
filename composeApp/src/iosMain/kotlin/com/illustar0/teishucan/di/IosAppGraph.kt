@@ -6,6 +6,7 @@ import com.illustar0.teishucan.data.SystemCalendarGateway
 import com.illustar0.teishucan.platform.DiagnosticsBackend
 import com.illustar0.teishucan.platform.EventKitCalendarGateway
 import com.illustar0.teishucan.platform.FirebaseDiagnosticsBackend
+import com.illustar0.teishucan.platform.HyperOsWidgetInstaller
 import com.illustar0.teishucan.platform.PlatformFeature
 import com.illustar0.teishucan.platform.SystemPasswordManager
 import com.illustar0.teishucan.platform.UpdateEngine
@@ -59,6 +60,9 @@ interface IosAppGraph : SharedAppGraph {
     @Provides
     fun provideDiagnosticsBackend(implementation: FirebaseDiagnosticsBackend): PlatformFeature<DiagnosticsBackend> =
         if (isFirebaseConfigured()) PlatformFeature.Available(implementation) else PlatformFeature.Unavailable
+
+    @Provides
+    fun provideHyperOsWidgetInstaller(): PlatformFeature<HyperOsWidgetInstaller> = PlatformFeature.Unavailable
 
     @Provides
     fun provideSystemCalendarGateway(

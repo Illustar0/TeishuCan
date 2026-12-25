@@ -7,9 +7,11 @@ import com.illustar0.teishucan.data.createGithubPackageUpdateEngine
 import com.illustar0.teishucan.platform.AndroidApkInstaller
 import com.illustar0.teishucan.platform.AndroidAppShortcuts
 import com.illustar0.teishucan.platform.AndroidDiagnosticsBackend
+import com.illustar0.teishucan.platform.AndroidHyperOsWidgetInstaller
 import com.illustar0.teishucan.platform.AndroidSystemCalendarGateway
 import com.illustar0.teishucan.platform.AndroidSystemPasswordManager
 import com.illustar0.teishucan.platform.DiagnosticsBackend
+import com.illustar0.teishucan.platform.HyperOsWidgetInstaller
 import com.illustar0.teishucan.platform.PlatformEnvironment
 import com.illustar0.teishucan.platform.PlatformFeature
 import com.illustar0.teishucan.platform.SystemPasswordManager
@@ -72,6 +74,11 @@ interface AndroidAppGraph : SharedAppGraph {
     @Provides
     fun provideDiagnosticsBackend(implementation: AndroidDiagnosticsBackend): PlatformFeature<DiagnosticsBackend> =
         PlatformFeature.Available(implementation)
+
+    @Provides
+    fun provideHyperOsWidgetInstaller(
+        implementation: AndroidHyperOsWidgetInstaller,
+    ): PlatformFeature<HyperOsWidgetInstaller> = PlatformFeature.Available(implementation)
 
     @Provides
     fun provideSystemCalendarGateway(

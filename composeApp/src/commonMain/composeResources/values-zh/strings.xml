@@ -278,6 +278,11 @@
     <string name="electricity_meter_save">保存</string>
     <string name="electricity_meter_close">关闭</string>
     <string name="electricity_meter_delete">删除</string>
+    <string name="electricity_widget_picker_title">选择要显示的电表</string>
+    <string name="electricity_widget_picker_confirm_bind">绑定此电表</string>
+    <string name="electricity_widget_picker_empty_hint">请先添加至少一块宿舍电表，再绑定到桌面小组件</string>
+    <string name="electricity_widget_picker_manage_meters">前往电表设置</string>
+    <string name="electricity_widget_picker_open_app">打开再见郑大</string>
     <string name="electricity_meter_edit_action">编辑</string>
     <string name="electricity_recharge">充值</string>
     <string name="electricity_recharge_amount">金额（元）</string>

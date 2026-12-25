@@ -1,5 +1,6 @@
 package com.illustar0.teishucan.widget
 
+import android.appwidget.AppWidgetManager
 import com.illustar0.teishucan.domain.ElectricityMeter
 import com.illustar0.teishucan.domain.MeterLocation
 import com.illustar0.teishucan.domain.MeterReading
@@ -135,5 +136,22 @@ class ElectricityWidgetTest {
 
         assertTrue(typography.timeFontSizeSp < MaxElectricityValueFontSizeSp)
         assertTrue(renderedWidth <= NarrowFiveColContentWidthDp)
+    }
+
+    @Test
+    fun configureValidatorAcceptsOnlyOwnedElectricityWidgetProviders() {
+        val pkg = "com.illustar0.teishucan"
+        val providers = mapOf(
+            AcWidgetId to (pkg to ElectricityWidgetReceiver::class.java.name),
+            LightWidgetId to (pkg to MiuiElectricityWidgetReceiver::class.java.name),
+            OrphanWidgetId to (pkg to NextClassWidgetReceiver::class.java.name),
+            UnboundWidgetId to ("com.other.app" to ElectricityWidgetReceiver::class.java.name),
+        )
+
+        assertTrue(isOwnedElectricityWidgetProvider(pkg, AcWidgetId, providers::get))
+        assertTrue(isOwnedElectricityWidgetProvider(pkg, LightWidgetId, providers::get))
+        assertFalse(isOwnedElectricityWidgetProvider(pkg, OrphanWidgetId, providers::get))
+        assertFalse(isOwnedElectricityWidgetProvider(pkg, UnboundWidgetId, providers::get))
+        assertFalse(isOwnedElectricityWidgetProvider(pkg, AppWidgetManager.INVALID_APPWIDGET_ID, providers::get))
     }
 }

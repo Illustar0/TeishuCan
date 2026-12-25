@@ -2,8 +2,11 @@ package com.illustar0.teishucan.di
 
 import android.content.Context
 import android.os.Build
+import com.illustar0.teishucan.data.ElectricityRepository
 import com.illustar0.teishucan.data.ElectricityWidgetBindings
 import com.illustar0.teishucan.data.SystemCalendarGateway
+import com.illustar0.teishucan.data.ThemeRepository
+import com.illustar0.teishucan.data.ZzuSession
 import com.illustar0.teishucan.data.createGithubPackageUpdateEngine
 import com.illustar0.teishucan.platform.AndroidApkInstaller
 import com.illustar0.teishucan.platform.AndroidAppShortcuts
@@ -43,6 +46,9 @@ interface AndroidAppGraph : SharedAppGraph {
     val classWidgets: ClassWidgets
     val electricityWidgets: ElectricityWidgets
     val electricityWidgetBindings: ElectricityWidgetBindings
+    val electricityRepository: ElectricityRepository
+    val themeRepository: ThemeRepository
+    val zzuSession: ZzuSession
     val appShortcuts: AndroidAppShortcuts
 
     @Provides

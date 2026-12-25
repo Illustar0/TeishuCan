@@ -282,6 +282,11 @@
     <string name="electricity_meter_save">Save</string>
     <string name="electricity_meter_close">Close</string>
     <string name="electricity_meter_delete">Delete</string>
+    <string name="electricity_widget_picker_title">Select Meter to Display</string>
+    <string name="electricity_widget_picker_confirm_bind">Bind Meter</string>
+    <string name="electricity_widget_picker_empty_hint">Add at least one dorm meter first, then bind it to a home widget</string>
+    <string name="electricity_widget_picker_manage_meters">Manage Meters</string>
+    <string name="electricity_widget_picker_open_app">Open TeishuCan</string>
     <string name="electricity_meter_edit_action">Edit</string>
     <string name="electricity_recharge">Top Up</string>
     <string name="electricity_recharge_amount">Amount (CNY)</string>

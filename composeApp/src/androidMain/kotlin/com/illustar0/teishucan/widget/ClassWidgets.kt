@@ -65,6 +65,7 @@ internal class ClassWidgetSpec(
     val receiver: KClass<out ClassWidgetReceiver>,
     val widgetClass: KClass<out ClassWidget>,
     val createWidget: () -> ClassWidget,
+    val publishesSystemPreview: Boolean = true,
 )
 
 /** 一种课程小组件的广播接收器 [receiver] 与对应的绘制实例 [widget]。 */
@@ -84,6 +85,9 @@ internal val ClassWidgetSpecs: List<ClassWidgetSpec> = listOf(
     ClassWidgetSpec(NextClassTimeWidgetReceiver::class, NextClassTimeWidget::class, ::NextClassTimeWidget),
     ClassWidgetSpec(TodayClassesWidgetReceiver::class, TodayClassesWidget::class, ::TodayClassesWidget),
 )
+
+internal fun previewableWidgetSpecs(specs: List<ClassWidgetSpec>): List<ClassWidgetSpec> =
+    specs.filter { it.publishesSystemPreview }
 
 internal fun <R, W> resolvePlacedWidgets(
     providers: List<ClassWidgetProvider<R, W>>,
@@ -191,7 +195,7 @@ class ClassWidgets(
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return
         val appWidgetManager = AppWidgetManager.getInstance(context) ?: return
         val glanceManager = GlanceAppWidgetManager(context)
-        for (spec in ClassWidgetSpecs) {
+        for (spec in previewableWidgetSpecs(ClassWidgetSpecs)) {
             val receiver = spec.receiver
             if (onlyMissing && appWidgetManager.hasHomeScreenPreview(ComponentName(context, receiver.java))) {
                 continue

@@ -8,7 +8,6 @@ import android.content.Intent
 import android.os.Build
 import android.text.format.DateFormat
 import androidx.annotation.RequiresApi
-import androidx.core.net.toUri
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import co.touchlab.kermit.Logger
@@ -87,16 +86,35 @@ internal data class ElectricityWidgetContent(
     }
 }
 
+internal fun resolveElectricityConfigureTarget(
+    appWidgetId: Int,
+    providerConfigureOf: (Int) -> Pair<String, String>?,
+    packageConfigureActivity: () -> Pair<String, String>?,
+): Pair<String, String>? {
+    if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return null
+    return providerConfigureOf(appWidgetId) ?: packageConfigureActivity()
+}
+
 internal fun configureElectricityWidgetIntent(context: Context, appWidgetId: Int): Intent {
-    if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
-        return context.openAppIntent(AppDeepLink.Electricity)
-    }
-    val configure = Intent(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE)
-        .setPackage(context.packageName)
+    val target = resolveElectricityConfigureTarget(
+        appWidgetId = appWidgetId,
+        providerConfigureOf = { id ->
+            AppWidgetManager.getInstance(context)?.getAppWidgetInfo(id)?.configure?.let {
+                it.packageName to it.className
+            }
+        },
+        packageConfigureActivity = {
+            val probe = Intent(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE).setPackage(context.packageName)
+            context.packageManager.resolveActivity(probe, 0)?.activityInfo?.let {
+                it.packageName to it.name
+            }
+        },
+    ) ?: return context.openAppIntent(AppDeepLink.Electricity)
+
+    return Intent(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE)
+        .setClassName(target.first, target.second)
         .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
-        .setData("teishucan://widget/electricity/$appWidgetId".toUri())
-    val hasConfigureActivity = context.packageManager.resolveActivity(configure, 0) != null
-    return if (hasConfigureActivity) configure else context.openAppIntent(AppDeepLink.Electricity)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
 }
 
 /**
@@ -155,7 +173,7 @@ class ElectricityWidgets(
     suspend fun bindMeter(appWidgetId: Int, meterId: String) {
         bindings.bind(appWidgetId, meterId)
         publish(inputs.first())
-        refreshEnergy(onlyIfStale = true)
+        scope.launch { refreshEnergy(onlyIfStale = true) }
     }
 
     internal suspend fun onWidgetUpdate(appWidgetIds: IntArray) {

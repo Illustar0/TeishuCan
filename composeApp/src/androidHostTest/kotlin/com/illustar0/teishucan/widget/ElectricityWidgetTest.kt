@@ -154,4 +154,34 @@ class ElectricityWidgetTest {
         assertFalse(isOwnedElectricityWidgetProvider(pkg, UnboundWidgetId, providers::get))
         assertFalse(isOwnedElectricityWidgetProvider(pkg, AppWidgetManager.INVALID_APPWIDGET_ID, providers::get))
     }
+
+    @Test
+    fun configureTargetResolutionPrefersProviderConfigureAndFallsBackToPackageActivity() {
+        val providerTarget = "com.illustar0.teishucan" to "com.illustar0.teishucan.ElectricityWidgetConfigureActivity"
+        val fallbackTarget = "com.illustar0.teishucan" to "com.illustar0.teishucan.FallbackConfigureActivity"
+
+        assertEquals(
+            providerTarget,
+            resolveElectricityConfigureTarget(
+                appWidgetId = AcWidgetId,
+                providerConfigureOf = { providerTarget },
+                packageConfigureActivity = { fallbackTarget },
+            ),
+        )
+        assertEquals(
+            fallbackTarget,
+            resolveElectricityConfigureTarget(
+                appWidgetId = AcWidgetId,
+                providerConfigureOf = { null },
+                packageConfigureActivity = { fallbackTarget },
+            ),
+        )
+        assertNull(
+            resolveElectricityConfigureTarget(
+                appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID,
+                providerConfigureOf = { providerTarget },
+                packageConfigureActivity = { fallbackTarget },
+            ),
+        )
+    }
 }

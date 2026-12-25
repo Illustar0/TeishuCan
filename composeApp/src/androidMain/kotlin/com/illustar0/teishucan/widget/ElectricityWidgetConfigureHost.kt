@@ -69,7 +69,7 @@ fun ElectricityWidgetConfigureHost(
     val resolvedBindings = bindings ?: return
 
     val isDark = resolvedTheme.mode.isDark(isSystemInDarkTheme())
-    var selectedMeterId by rememberSaveable {
+    var selectedMeterId by rememberSaveable(appWidgetId) {
         mutableStateOf(resolveSelectedMeterId(resolvedMeters, resolvedBindings[appWidgetId]))
     }
     LaunchedEffect(resolvedMeters, resolvedBindings, appWidgetId) {
@@ -78,7 +78,7 @@ fun ElectricityWidgetConfigureHost(
         }
     }
 
-    var isSheetVisible by rememberSaveable { mutableStateOf(true) }
+    var isSheetVisible by rememberSaveable(appWidgetId) { mutableStateOf(true) }
     var isSubmitting by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 

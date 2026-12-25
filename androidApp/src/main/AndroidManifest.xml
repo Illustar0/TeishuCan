@@ -76,9 +76,11 @@
             android:name=".ElectricityWidgetConfigureActivity"
             android:excludeFromRecents="true"
             android:exported="true"
+            android:taskAffinity=""
             android:theme="@style/Theme.TeishuCan.Translucent">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
         <!-- 不导出也收得到系统广播；应用自己的闹钟和划掉通知的 Intent 都是显式的。 -->

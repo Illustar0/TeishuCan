@@ -6,10 +6,14 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -17,6 +21,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.illustar0.teishucan.domain.AccountState
 import com.illustar0.teishucan.domain.AppPreferences
 import com.illustar0.teishucan.domain.DisplayedAccount
@@ -25,6 +31,7 @@ import com.illustar0.teishucan.domain.PrivacyMask
 import com.illustar0.teishucan.domain.ThemeSettings
 import com.illustar0.teishucan.domain.disguiseOrNull
 import com.illustar0.teishucan.domain.maskedWith
+import com.illustar0.teishucan.platform.HyperOsWidgetKind
 import com.illustar0.teishucan.resources.Res
 import com.illustar0.teishucan.resources.navigate_back
 import com.illustar0.teishucan.resources.privacy_mask_appraiser_faculty
@@ -47,6 +54,9 @@ import com.illustar0.teishucan.resources.privacy_mask_traveler_name
 import com.illustar0.teishucan.resources.settings_lab
 import com.illustar0.teishucan.resources.settings_lab_disguise_avatar
 import com.illustar0.teishucan.resources.settings_lab_disguise_avatar_summary
+import com.illustar0.teishucan.resources.settings_lab_hyperos_failed
+import com.illustar0.teishucan.resources.settings_lab_hyperos_sent
+import com.illustar0.teishucan.resources.settings_lab_hyperos_unsupported
 import com.illustar0.teishucan.resources.settings_lab_privacy_mask
 import com.illustar0.teishucan.resources.settings_lab_privacy_mask_preview
 import com.illustar0.teishucan.resources.settings_lab_privacy_mask_summary
@@ -59,6 +69,7 @@ import com.illustar0.teishucan.ui.theme.LocalOverlayBackdrop
 import com.illustar0.teishucan.ui.theme.TeishuCanTheme
 import com.illustar0.teishucan.ui.theme.blurSource
 import com.illustar0.teishucan.ui.theme.rememberBlurBackdrop
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlin.random.Random
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -67,6 +78,8 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.SnackbarHost
+import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -85,10 +98,40 @@ fun LabSettingsRoute(
     onAppPreferencesUpdate: ((AppPreferences) -> AppPreferences) -> Unit,
     onBack: () -> Unit,
 ) {
+    val viewModel = metroViewModel<LabViewModel>()
+    val hyperOsState by viewModel.hyperOsState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refreshEnvironment()
+        onPauseOrDispose {}
+    }
+
+    val sent = stringResource(Res.string.settings_lab_hyperos_sent)
+    val unsupported = stringResource(Res.string.settings_lab_hyperos_unsupported)
+    val failed = stringResource(Res.string.settings_lab_hyperos_failed)
+    LaunchedEffect(viewModel, sent, unsupported, failed) {
+        viewModel.feedback.collect { event ->
+            val message = when (event) {
+                HyperOsWidgetFeedback.Sent -> sent
+                HyperOsWidgetFeedback.Unsupported -> unsupported
+                HyperOsWidgetFeedback.Failed -> failed
+            }
+            snackbarHostState.showSnackbar(message)
+        }
+    }
+
     LabSettingsPage(
         appPreferences = appPreferences,
         onAppPreferencesUpdate = onAppPreferencesUpdate,
         onBack = onBack,
+        snackbarHostState = snackbarHostState,
+        hyperOsState = hyperOsState,
+        onOpenHyperOsSheet = viewModel::openSheet,
+        onDismissHyperOsSheet = viewModel::dismissSheet,
+        onWidgetKindChange = viewModel::selectKind,
+        onInstallWidget = viewModel::requestInstall,
+        onConfirmPermissionSettings = viewModel::confirmPermissionSettings,
+        onDismissPermissionDialog = viewModel::dismissPermissionDialog,
     )
 }
 
@@ -97,6 +140,14 @@ fun LabSettingsPage(
     appPreferences: AppPreferences,
     onAppPreferencesUpdate: ((AppPreferences) -> AppPreferences) -> Unit,
     onBack: () -> Unit,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    hyperOsState: HyperOsLabUiState? = null,
+    onOpenHyperOsSheet: () -> Unit = {},
+    onDismissHyperOsSheet: () -> Unit = {},
+    onWidgetKindChange: (HyperOsWidgetKind) -> Unit = {},
+    onInstallWidget: () -> Unit = {},
+    onConfirmPermissionSettings: () -> Unit = {},
+    onDismissPermissionDialog: () -> Unit = {},
 ) {
     val scrollBehavior = MiuixScrollBehavior()
     val backdrop = rememberBlurBackdrop()
@@ -118,6 +169,7 @@ fun LabSettingsPage(
                 },
             )
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier
@@ -126,7 +178,7 @@ fun LabSettingsPage(
                 .scrollEndHaptic()
                 .overScrollVertical(onOffsetChanged = { scrollBehavior.state.overscrollOffset = it })
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
-            contentPadding = innerPadding,
+            contentPadding = innerPadding + PaddingValues(bottom = CardSpacing),
             overscrollEffect = null,
         ) {
             item(key = "lab_content") {
@@ -151,6 +203,24 @@ fun LabSettingsPage(
                     },
                 )
             }
+            if (hyperOsState != null) {
+                item(key = "hyperos_widgets") {
+                    HyperOsWidgetEntrySection(onClick = onOpenHyperOsSheet)
+                }
+            }
+        }
+        if (hyperOsState != null) {
+            HyperOsWidgetBottomSheet(
+                state = hyperOsState,
+                onKindChange = onWidgetKindChange,
+                onInstall = onInstallWidget,
+                onDismissRequest = onDismissHyperOsSheet,
+            )
+            HyperOsPermissionDialog(
+                show = hyperOsState.isPermissionDialogVisible,
+                onConfirm = onConfirmPermissionSettings,
+                onDismissRequest = onDismissPermissionDialog,
+            )
         }
     }
 }
@@ -175,7 +245,7 @@ private fun LabSettingsContent(
         )
     }
 
-    Column(modifier = Modifier.padding(bottom = CardSpacing)) {
+    Column {
         SmallTitle(
             text = stringResource(Res.string.settings_lab_section_privacy),
             modifier = Modifier
@@ -283,6 +353,19 @@ private val PrivacyMask.roleFacultyRes: StringResource?
         PrivacyMask.Doctor -> Res.string.privacy_mask_doctor_faculty
         PrivacyMask.Endministrator -> Res.string.privacy_mask_endministrator_faculty
     }
+
+@Preview(showBackground = true)
+@Composable
+private fun HyperOsLabSettingsPagePreview() {
+    TeishuCanTheme(settings = ThemeSettings(isBlurEnabled = false), isDark = false) {
+        LabSettingsPage(
+            appPreferences = AppPreferences(),
+            onAppPreferencesUpdate = {},
+            onBack = {},
+            hyperOsState = HyperOsLabUiState(isSheetVisible = true),
+        )
+    }
+}
 
 @Preview(showBackground = true)
 @Composable

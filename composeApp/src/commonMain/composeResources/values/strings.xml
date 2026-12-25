@@ -525,4 +525,28 @@
     <string name="predictive_back_exit_direction_follow_gesture">Follow gesture</string>
     <string name="predictive_back_exit_direction_always_right">Always right</string>
     <string name="predictive_back_exit_direction_always_left">Always left</string>
+
+    <string name="settings_lab_section_hyperos">HyperOS Features</string>
+    <string name="settings_lab_hyperos_entry_title">Add HyperOS Home Widgets</string>
+    <string name="settings_lab_hyperos_entry_summary">Install widgets directly onto the HyperOS home screen</string>
+    <string name="settings_lab_hyperos_entry_count">3 widgets</string>
+    <string name="settings_lab_hyperos_tab_next">Next Class · A</string>
+    <string name="settings_lab_hyperos_tab_time">Next Class · B</string>
+    <string name="settings_lab_hyperos_tab_today">Today\'s Classes</string>
+    <string name="settings_lab_hyperos_spec_caption">HyperOS widget (%1$s)</string>
+    <string name="settings_lab_hyperos_add">Add to Home Screen</string>
+    <string name="settings_lab_hyperos_preview_course_first">Physics</string>
+    <string name="settings_lab_hyperos_preview_room_first">N3_411</string>
+    <string name="settings_lab_hyperos_preview_course_second">Data Structures</string>
+    <string name="settings_lab_hyperos_preview_room_second">N1_204</string>
+    <string name="settings_lab_hyperos_preview_countdown">Next · in 45:00</string>
+    <string name="settings_lab_hyperos_preview_location_periods">%1$s · Periods 5–6</string>
+    <string name="settings_lab_hyperos_preview_classes_left">2 left</string>
+    <string name="settings_lab_hyperos_preview_classes_done">2 finished</string>
+    <string name="settings_lab_hyperos_permission_title">\"Home screen shortcuts\" permission required</string>
+    <string name="settings_lab_hyperos_permission_message">Adding widgets to the HyperOS home screen requires the \"Home screen shortcuts\" permission. Grant it in Settings and return to add the widget automatically.</string>
+    <string name="settings_lab_hyperos_open_settings">Open Settings</string>
+    <string name="settings_lab_hyperos_sent">Widget request sent — check your home screen</string>
+    <string name="settings_lab_hyperos_unsupported">The current launcher does not support HyperOS widgets</string>
+    <string name="settings_lab_hyperos_failed">Failed to add HyperOS widget. Please try again.</string>
 </resources>

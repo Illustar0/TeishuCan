@@ -512,4 +512,28 @@
     <string name="predictive_back_exit_direction_follow_gesture">跟随手势</string>
     <string name="predictive_back_exit_direction_always_right">始终向右</string>
     <string name="predictive_back_exit_direction_always_left">始终向左</string>
+
+    <string name="settings_lab_section_hyperos">HyperOS 特色功能</string>
+    <string name="settings_lab_hyperos_entry_title">添加 HyperOS 桌面小组件</string>
+    <string name="settings_lab_hyperos_entry_summary">将小组件直接安装到 HyperOS 桌面</string>
+    <string name="settings_lab_hyperos_entry_count">3 款</string>
+    <string name="settings_lab_hyperos_tab_next">下一节课 · A</string>
+    <string name="settings_lab_hyperos_tab_time">下一节课 · B</string>
+    <string name="settings_lab_hyperos_tab_today">今日课程</string>
+    <string name="settings_lab_hyperos_spec_caption">HyperOS 小组件（%1$s）</string>
+    <string name="settings_lab_hyperos_add">添加到桌面</string>
+    <string name="settings_lab_hyperos_preview_course_first">大学物理</string>
+    <string name="settings_lab_hyperos_preview_room_first">北3_411</string>
+    <string name="settings_lab_hyperos_preview_course_second">数据结构</string>
+    <string name="settings_lab_hyperos_preview_room_second">北1_204</string>
+    <string name="settings_lab_hyperos_preview_countdown">下一节 · 还有 45:00</string>
+    <string name="settings_lab_hyperos_preview_location_periods">%1$s · 第 5–6 节</string>
+    <string name="settings_lab_hyperos_preview_classes_left">还剩 2 节</string>
+    <string name="settings_lab_hyperos_preview_classes_done">已上完 2 节</string>
+    <string name="settings_lab_hyperos_permission_title">需要「桌面快捷方式」权限</string>
+    <string name="settings_lab_hyperos_permission_message">向 HyperOS 桌面添加小组件需要开启「桌面快捷方式」权限，开启后返回将自动完成添加。</string>
+    <string name="settings_lab_hyperos_open_settings">前往设置</string>
+    <string name="settings_lab_hyperos_sent">已发送添加请求，可以回到桌面查看</string>
+    <string name="settings_lab_hyperos_unsupported">当前桌面不支持添加 HyperOS 小组件</string>
+    <string name="settings_lab_hyperos_failed">添加 HyperOS 小组件失败，请稍后重试</string>
 </resources>

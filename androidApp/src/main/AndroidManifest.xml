@@ -88,7 +88,7 @@
         <receiver
             android:name=".widget.NextClassWidgetReceiver"
             android:exported="true"
-            android:label="@string/widget_next_class">
+            android:label="@string/widget_next_class_a">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -99,7 +99,7 @@
         <receiver
             android:name=".widget.NextClassTimeWidgetReceiver"
             android:exported="true"
-            android:label="@string/widget_next_class_time">
+            android:label="@string/widget_next_class_b">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -124,7 +124,7 @@
         <receiver
             android:name=".widget.MiuiNextClassWidgetReceiver"
             android:exported="false"
-            android:label="@string/widget_next_class">
+            android:label="@string/widget_next_class_a">
             <intent-filter>
                 <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -139,7 +139,7 @@
         <receiver
             android:name=".widget.MiuiNextClassTimeWidgetReceiver"
             android:exported="false"
-            android:label="@string/widget_next_class_time">
+            android:label="@string/widget_next_class_b">
             <intent-filter>
                 <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

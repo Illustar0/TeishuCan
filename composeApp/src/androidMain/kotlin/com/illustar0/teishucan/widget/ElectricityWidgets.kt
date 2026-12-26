@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.text.format.DateFormat
 import androidx.annotation.RequiresApi
@@ -158,6 +159,7 @@ class ElectricityWidgets(
         previewElectricityWidgetContent(localizedContext, themes.settings.first())
 
     fun syncOnChanges(isForeground: Flow<Boolean>) {
+        syncMiuiProviderComponent()
         scope.launch {
             inputs.repeatOnForeground(isForeground).collect { publish(it) }
         }
@@ -167,6 +169,25 @@ class ElectricityWidgets(
                 .distinctUntilChangedBy { it.widgetColorKey() }
                 .drop(1)
                 .collect { updatePreviews() }
+        }
+    }
+
+    private fun syncMiuiProviderComponent() {
+        val hasMiuiHome = runCatching {
+            context.packageManager.getPackageInfo("com.miui.home", 0)
+        }.isSuccess
+        val desiredState = if (hasMiuiHome) {
+            PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
+        } else {
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        }
+        val component = ComponentName(context, MiuiElectricityWidgetReceiver::class.java)
+        if (context.packageManager.getComponentEnabledSetting(component) != desiredState) {
+            context.packageManager.setComponentEnabledSetting(
+                component,
+                desiredState,
+                PackageManager.DONT_KILL_APP,
+            )
         }
     }
 

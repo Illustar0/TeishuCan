@@ -190,8 +190,9 @@
         </receiver>
         <receiver
             android:name=".widget.MiuiElectricityWidgetReceiver"
-            android:exported="false"
-            android:label="@string/widget_electricity">
+            android:exported="true"
+            android:label="@string/widget_electricity"
+            android:permission="android.permission.BIND_APPWIDGET">
             <intent-filter>
                 <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -202,6 +203,12 @@
             <meta-data
                 android:name="miuiWidget"
                 android:value="true" />
+            <meta-data
+                android:name="miuiWidgetRefresh"
+                android:value="exposure" />
+            <meta-data
+                android:name="miuiWidgetRefreshMinInterval"
+                android:value="1800000" />
         </receiver>
         <!-- 在上课、下课和零点刷新小组件；开机、应用更新、改了时钟或语言、允许了精确闹钟后也刷新一次。 -->
         <receiver

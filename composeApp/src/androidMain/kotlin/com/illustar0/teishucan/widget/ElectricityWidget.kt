@@ -395,7 +395,9 @@ class MiuiElectricityWidgetReceiver : ElectricityWidgetBaseReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val component = ComponentName(context, javaClass)
         val broadcast = resolveMiuiWidgetBroadcast(intent.action) {
-            AppWidgetManager.getInstance(context)?.getAppWidgetIds(component)
+            intent.getIntArrayExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS)
+                ?.takeIf { it.isNotEmpty() }
+                ?: AppWidgetManager.getInstance(context)?.getAppWidgetIds(component)
         }
         when (broadcast) {
             MiuiWidgetBroadcast.PassThrough -> super.onReceive(context, intent)

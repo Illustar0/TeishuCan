@@ -140,6 +140,17 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_electricity_info" />
         </receiver>
+        <receiver
+            android:name=".widget.CampusCardWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_campus_card">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_campus_card_info" />
+        </receiver>
         <meta-data
             android:name="miuiWidgetVersion"
             android:value="2" />
@@ -200,6 +211,28 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_miui_electricity_info" />
+            <meta-data
+                android:name="miuiWidget"
+                android:value="true" />
+            <meta-data
+                android:name="miuiWidgetRefresh"
+                android:value="exposure" />
+            <meta-data
+                android:name="miuiWidgetRefreshMinInterval"
+                android:value="1800000" />
+        </receiver>
+        <receiver
+            android:name=".widget.MiuiCampusCardWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_campus_card"
+            android:permission="android.permission.BIND_APPWIDGET">
+            <intent-filter>
+                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_miui_campus_card_info" />
             <meta-data
                 android:name="miuiWidget"
                 android:value="true" />

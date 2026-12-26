@@ -59,6 +59,12 @@
     <string name="widget_electricity_empty_summary">点按前往添加宿舍电表</string>
     <string name="widget_preview_meter_name">空调</string>
     <string name="widget_preview_meter_path">柳园 / 12号楼 / 3层 / 301</string>
+    <string name="widget_campus_card">校园卡余额</string>
+    <string name="widget_campus_card_title">校园卡</string>
+    <string name="widget_campus_card_subtitle">点按打开充值</string>
+    <string name="widget_campus_card_refresh">刷新校园卡余额</string>
+    <string name="widget_campus_card_low">余额偏低</string>
+    <string name="widget_campus_card_low_updated">余额偏低 · %1$s 更新</string>
     <string name="shortcut_timetable_short">课表</string>
     <string name="shortcut_timetable_long">查看课程安排</string>
     <string name="shortcut_classrooms_short">空闲教室</string>

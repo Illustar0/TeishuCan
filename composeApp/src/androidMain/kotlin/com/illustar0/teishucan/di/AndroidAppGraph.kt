@@ -22,6 +22,7 @@ import com.illustar0.teishucan.platform.SystemPasswordManager
 import com.illustar0.teishucan.platform.UpdateEngine
 import com.illustar0.teishucan.reminder.AndroidClassReminderEngine
 import com.illustar0.teishucan.reminder.ClassReminderEngine
+import com.illustar0.teishucan.widget.CampusCardWidgets
 import com.illustar0.teishucan.widget.ClassWidgets
 import com.illustar0.teishucan.widget.ElectricityWidgets
 import dev.zacsweers.metro.AppScope
@@ -45,6 +46,7 @@ interface AndroidAppGraphOwner {
 interface AndroidAppGraph : SharedAppGraph {
     val classWidgets: ClassWidgets
     val electricityWidgets: ElectricityWidgets
+    val campusCardWidgets: CampusCardWidgets
     val electricityWidgetBindings: ElectricityWidgetBindings
     val electricityRepository: ElectricityRepository
     val themeRepository: ThemeRepository

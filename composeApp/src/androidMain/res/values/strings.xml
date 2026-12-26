@@ -62,6 +62,12 @@
     <string name="widget_electricity_empty_summary">Tap to add a dorm electricity meter</string>
     <string name="widget_preview_meter_name">A/C</string>
     <string name="widget_preview_meter_path">Campus / Bldg 12 / 3F / 301</string>
+    <string name="widget_campus_card">Campus Card</string>
+    <string name="widget_campus_card_title">Campus Card</string>
+    <string name="widget_campus_card_subtitle">Tap to recharge</string>
+    <string name="widget_campus_card_refresh">Refresh campus card balance</string>
+    <string name="widget_campus_card_low">Low balance</string>
+    <string name="widget_campus_card_low_updated">Low · Updated %1$s</string>
     <string name="shortcut_timetable_short">Timetable</string>
     <string name="shortcut_timetable_long">View class schedule</string>
     <string name="shortcut_classrooms_short">Free Classrooms</string>

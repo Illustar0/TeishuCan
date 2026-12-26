@@ -35,6 +35,7 @@ class TeishuCanApplication : Application(), AndroidAppGraphOwner {
         appGraph.bootstrap.start(fileLogWriter, isForeground)
         appGraph.classWidgets.syncOnChanges(isForeground)
         appGraph.electricityWidgets.syncOnChanges(isForeground)
+        appGraph.campusCardWidgets.syncOnChanges(isForeground)
         appGraph.appShortcuts.syncOnChanges(isForeground)
     }
 }

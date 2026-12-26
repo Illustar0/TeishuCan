@@ -35,6 +35,7 @@ class ClassWidgetRefreshReceiver : BroadcastReceiver() {
                 if (shouldUpdatePreviews) appGraph.classWidgets.updatePreviews()
                 if (isSystemBroadcast) {
                     appGraph.electricityWidgets.refreshFromSystemBroadcast(shouldUpdatePreviews)
+                    appGraph.campusCardWidgets.refreshFromSystemBroadcast(shouldUpdatePreviews)
                 }
             } finally {
                 pendingResult.finish()

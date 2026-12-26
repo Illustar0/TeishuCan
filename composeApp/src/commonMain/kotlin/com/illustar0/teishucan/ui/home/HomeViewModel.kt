@@ -1,8 +1,10 @@
 package com.illustar0.teishucan.ui.home
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.ViewModel
@@ -113,9 +115,18 @@ fun HomeRoute(
     onOpenElectricitySettings: () -> Unit,
     bottomPadding: Dp,
     timetableDisguise: TimetableDisguise? = null,
+    isRechargeRequested: Boolean = false,
+    onRechargeRequestOpen: () -> Unit = {},
 ) {
     val viewModel = metroViewModel<HomeViewModel>()
     val recharge = metroViewModel<CampusCardRechargeViewModel>()
+    val markRechargeRequestOpen by rememberUpdatedState(onRechargeRequestOpen)
+    LaunchedEffect(isRechargeRequested, recharge) {
+        if (isRechargeRequested) {
+            recharge.open()
+            markRechargeRequestOpen()
+        }
+    }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
     val isChinese = LocalLocale.current.language == ChineseLanguageCode

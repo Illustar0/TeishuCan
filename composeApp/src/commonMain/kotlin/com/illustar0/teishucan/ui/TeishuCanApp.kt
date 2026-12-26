@@ -201,7 +201,10 @@ internal fun StartDestination.toAppDestination(isSignedOut: Boolean): AppDestina
 internal fun AppDeepLink.toAppDestination(isSignedOut: Boolean): AppDestination {
     if (isSignedOut && requiresSignIn) return AppDestination.Home
     return when (this) {
-        AppDeepLink.Home -> AppDestination.Home
+        AppDeepLink.Home,
+        AppDeepLink.CampusCardRecharge,
+        -> AppDestination.Home
+
         AppDeepLink.Timetable -> AppDestination.Timetable
         AppDeepLink.Services,
         AppDeepLink.AvailableClassrooms,
@@ -222,12 +225,16 @@ internal fun AppDeepLink.toSecondaryRoutes(isSignedOut: Boolean): List<Route> {
         AppDeepLink.UndergradEas -> listOf(Route.UndergradEas)
         AppDeepLink.Electricity -> listOf(Route.ElectricitySettings)
         AppDeepLink.Home,
+        AppDeepLink.CampusCardRecharge,
         AppDeepLink.Timetable,
         AppDeepLink.Services,
         AppDeepLink.Settings,
         -> emptyList()
     }
 }
+
+internal fun AppDeepLink.opensCampusCardRecharge(isSignedOut: Boolean): Boolean =
+    !isSignedOut && this == AppDeepLink.CampusCardRecharge
 
 private val SignedOutDestinations = AppDestination.entries.filterNot(AppDestination::requiresSignIn)
 private val FallbackCardCornerRadius = 32.dp
@@ -245,9 +252,15 @@ fun TeishuCanApp(
     onRequestedLinkOpen: () -> Unit,
 ) {
     val navController = rememberNavController<Route>(Route.Main)
-    // 会话中途失效或恢复状态时已处于未登录态，需清退返回栈中依赖登录的页面。
+    var isCampusCardRechargeRequested by rememberSaveable {
+        mutableStateOf(requestedLink?.opensCampusCardRecharge(isSignedOut) == true)
+    }
+    // 会话中途失效或恢复状态时已处于未登录态，需清退返回栈中依赖登录的页面与待展开的充值请求。
     LaunchedEffect(navController, isSignedOut) {
-        if (isSignedOut) navController.backStack.removeAll { it is Route && it.requiresSignIn }
+        if (isSignedOut) {
+            isCampusCardRechargeRequested = false
+            navController.backStack.removeAll { it is Route && it.requiresSignIn }
+        }
     }
     // 保存在 NavDisplay 外层：冷启动时打开要求的页面或默认起始页，状态恢复或从子页面返回时留在原标签页。
     var destination by rememberSaveable {
@@ -261,6 +274,9 @@ fun TeishuCanApp(
         navController.backStack.removeAll { it != Route.Main }
         destination = requested.toAppDestination(isSignedOut)
         requested.toSecondaryRoutes(isSignedOut).forEach(navController::push)
+        if (requested.opensCampusCardRecharge(isSignedOut)) {
+            isCampusCardRechargeRequested = true
+        }
         markRequestedLinkOpen()
     }
     val navigate: (Route) -> Unit = { route ->
@@ -320,6 +336,8 @@ fun TeishuCanApp(
                     appPreferences = appPreferences,
                     onAppPreferencesUpdate = onAppPreferencesUpdate,
                     destination = destination,
+                    isCampusCardRechargeRequested = isCampusCardRechargeRequested,
+                    onCampusCardRechargeRequestOpen = { isCampusCardRechargeRequested = false },
                     onNavigate = navigate,
                     onDestinationChange = { destination = it },
                 )
@@ -449,6 +467,8 @@ private fun MainScreen(
     appPreferences: AppPreferences,
     onAppPreferencesUpdate: ((AppPreferences) -> AppPreferences) -> Unit,
     destination: AppDestination,
+    isCampusCardRechargeRequested: Boolean,
+    onCampusCardRechargeRequestOpen: () -> Unit,
     onNavigate: (Route) -> Unit,
     onDestinationChange: (AppDestination) -> Unit,
 ) {
@@ -582,6 +602,8 @@ private fun MainScreen(
                             onOpenElectricitySettings = { onNavigate(Route.ElectricitySettings) },
                             bottomPadding = bottomPadding,
                             timetableDisguise = timetableDisguise,
+                            isRechargeRequested = isCampusCardRechargeRequested,
+                            onRechargeRequestOpen = onCampusCardRechargeRequestOpen,
                         )
                     }
 

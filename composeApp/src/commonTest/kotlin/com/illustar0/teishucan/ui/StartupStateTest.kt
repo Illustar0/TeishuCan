@@ -9,6 +9,8 @@ import com.illustar0.teishucan.domain.ThemeMode
 import com.illustar0.teishucan.domain.ThemeSettings
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -119,5 +121,18 @@ class StartupStateTest {
             emptyList(),
             AppDeepLink.AvailableClassrooms.toSecondaryRoutes(isSignedOut = true),
         )
+        assertEquals(
+            emptyList(),
+            AppDeepLink.CampusCardRecharge.toSecondaryRoutes(isSignedOut = false),
+        )
+    }
+
+    @Test
+    fun campusCardRechargeLink_landsOnHomeAndRequestsSheetOnlyWhenSignedIn() {
+        assertEquals(AppDestination.Home, AppDeepLink.CampusCardRecharge.toAppDestination(isSignedOut = false))
+        assertEquals(AppDestination.Home, AppDeepLink.CampusCardRecharge.toAppDestination(isSignedOut = true))
+        assertTrue(AppDeepLink.CampusCardRecharge.opensCampusCardRecharge(isSignedOut = false))
+        assertFalse(AppDeepLink.CampusCardRecharge.opensCampusCardRecharge(isSignedOut = true))
+        assertFalse(AppDeepLink.Home.opensCampusCardRecharge(isSignedOut = false))
     }
 }

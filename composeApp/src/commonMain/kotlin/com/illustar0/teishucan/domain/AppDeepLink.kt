@@ -14,6 +14,7 @@ enum class AppDeepLink(
     val requiresSignIn: Boolean,
 ) {
     Home(path = "home", requiresSignIn = false),
+    CampusCardRecharge(path = "home/campus-card-recharge", requiresSignIn = true),
     Timetable(path = "timetable", requiresSignIn = true),
     Services(path = "services", requiresSignIn = true),
     UndergradEas(path = "services/undergrad-eas", requiresSignIn = true),
@@ -36,12 +37,17 @@ enum class AppDeepLink(
             val segments = rawPath.split('/').filter(String::isNotEmpty).map(String::lowercase)
             if (segments.isEmpty()) return null
             return when (segments[0]) {
-                "home" -> Home
+                "home" -> parseHomePath(segments)
                 "timetable" -> Timetable
                 "services" -> parseServicesPath(segments)
                 "settings" -> parseSettingsPath(segments)
                 else -> null
             }
+        }
+
+        private fun parseHomePath(segments: List<String>): AppDeepLink? = when (segments.getOrNull(1)) {
+            "campus-card-recharge" -> if (segments.size == 2) CampusCardRecharge else null
+            else -> Home
         }
 
         private fun parseServicesPath(segments: List<String>): AppDeepLink? = when (segments.getOrNull(1)) {

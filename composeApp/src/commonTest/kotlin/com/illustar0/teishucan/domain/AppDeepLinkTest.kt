@@ -8,6 +8,10 @@ class AppDeepLinkTest {
     @Test
     fun parse_mapsTopLevelAndNestedRoutesIgnoringCaseQueriesAndFragments() {
         assertEquals(AppDeepLink.Home, AppDeepLink.parse("teishucan://home"))
+        assertEquals(
+            AppDeepLink.CampusCardRecharge,
+            AppDeepLink.parse("TEISHUCAN://Home/Campus-Card-Recharge?from=widget"),
+        )
         assertEquals(AppDeepLink.Timetable, AppDeepLink.parse("teishucan://timetable"))
         assertEquals(
             AppDeepLink.Timetable,
@@ -34,6 +38,7 @@ class AppDeepLinkTest {
         assertNull(AppDeepLink.parse("teishucan://services/unknown"))
         assertNull(AppDeepLink.parse("teishucan://services/undergrad-eas/classrooms"))
         assertNull(AppDeepLink.parse("teishucan://services/undergrad-eas/unknown"))
+        assertNull(AppDeepLink.parse("teishucan://home/campus-card-recharge/extra"))
         assertNull(AppDeepLink.parse("teishucan://settings/unknown"))
         assertNull(AppDeepLink.parse("timetable"))
     }

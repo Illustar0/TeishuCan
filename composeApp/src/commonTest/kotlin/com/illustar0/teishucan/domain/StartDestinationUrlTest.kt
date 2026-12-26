@@ -16,6 +16,7 @@ class StartDestinationUrlTest {
     @Test
     fun fromUrl_rejectsOtherSchemesAndUnknownHosts() {
         assertNull(StartDestination.fromUrl("https://teishucan.example/timetable"))
+        assertNull(StartDestination.fromUrl("teishucan://home/campus-card-recharge"))
         assertNull(StartDestination.fromUrl("teishucan://unknown"))
         assertNull(StartDestination.fromUrl("teishucan://"))
     }

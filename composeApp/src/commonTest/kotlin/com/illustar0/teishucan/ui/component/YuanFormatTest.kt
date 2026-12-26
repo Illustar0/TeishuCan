@@ -69,4 +69,13 @@ class YuanFormatTest {
         assertEquals("¥1.24", formatYuan(Decimal.parse("1.235")))
         assertEquals("¥10.00", formatYuan(Decimal.parse("9.995")))
     }
+
+    @Test
+    fun splitYuan_separatesCurrencySignPrefixFromGroupedTwoDecimalDigits() {
+        assertEquals(FormattedYuan(prefix = "¥", amount = "0.00"), splitYuan(Decimal.ZERO))
+        assertEquals(FormattedYuan(prefix = "¥", amount = "56.78"), splitYuan(Decimal.parse("56.78")))
+        assertEquals(FormattedYuan(prefix = "¥", amount = "1,248.50"), splitYuan(Decimal.parse("1248.5")))
+        assertEquals(FormattedYuan(prefix = "-¥", amount = "5.20"), splitYuan(Decimal.parse("-5.2")))
+        assertEquals(FormattedYuan(prefix = "¥", amount = "10.00"), splitYuan(Decimal.parse("9.995")))
+    }
 }

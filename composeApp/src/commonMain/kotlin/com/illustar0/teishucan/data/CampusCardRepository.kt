@@ -2,6 +2,7 @@ package com.illustar0.teishucan.data
 
 import co.touchlab.kermit.Logger
 import com.illustar0.teishucan.concurrency.RefreshTracker
+import com.illustar0.teishucan.domain.CampusCardSnapshot
 import com.illustar0.teishucan.domain.CampusFeature
 import com.illustar0.teishucan.domain.PaymentChannel
 import com.illustar0.teishucan.domain.RechargeOrder
@@ -11,7 +12,10 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlin.time.Duration
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.builtins.nullable
 
 internal const val CampusCardSnapshotFileName = "campus_card_snapshot.json"
@@ -35,6 +39,11 @@ class CampusCardRepository(
 
     val balanceYuan: StateFlow<Decimal?> = balance.value
     val isRefreshing: StateFlow<Boolean> = refreshTracker.isRefreshing
+
+    /** 会话恢复后的校园卡余额与最近一次向服务端核对的时间。 */
+    val restoredCampusCard: Flow<CampusCardSnapshot> = balance.restoredSnapshot
+        .map { snapshot -> CampusCardSnapshot(balanceYuan = snapshot.value, fetchedAt = snapshot.fetchedAt) }
+        .distinctUntilChanged()
 
     suspend fun isStaleAt(now: Instant, maxAge: Duration): Boolean = balance.isStaleAt(now, maxAge)
 

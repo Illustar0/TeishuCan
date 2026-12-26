@@ -55,8 +55,11 @@ fun parseRechargeAmountYuan(input: CharSequence): Decimal? {
     return parsed.takeIf { it > Decimal.ZERO && it.scale in 0..MaxRechargeFractionDigits }
 }
 
-/** 校园卡以人民币计价，无论界面语言都按中国大陆的人民币格式（`¥1,234.50`）显示。 */
-fun formatYuan(amount: Decimal): String {
+/** 拆分后的人民币符号前缀 [prefix]（`¥` 或 `-¥`）与带千分位两位小数的金额数字 [amount]。 */
+data class FormattedYuan(val prefix: String, val amount: String)
+
+/** 将人民币金额拆分为符号前缀与数值主体，便于小组件将 `¥` 与大号数字按基线独立排版。 */
+fun splitYuan(amount: Decimal): FormattedYuan {
     val isNegative = amount < Decimal.ZERO
     val plain = (if (isNegative) -amount else amount).toPlainString()
     val dotIndex = plain.indexOf('.')
@@ -64,7 +67,16 @@ fun formatYuan(amount: Decimal): String {
     val rawFrac = if (dotIndex < 0) "" else plain.substring(dotIndex + 1)
     val (roundedInt, roundedFrac) = roundToTwoDecimalsHalfEven(rawInt, rawFrac)
     val groupedInt = groupThousands(roundedInt)
-    return if (isNegative) "-¥$groupedInt.$roundedFrac" else "¥$groupedInt.$roundedFrac"
+    return FormattedYuan(
+        prefix = if (isNegative) "-¥" else "¥",
+        amount = "$groupedInt.$roundedFrac",
+    )
+}
+
+/** 校园卡以人民币计价，无论界面语言都按中国大陆的人民币格式（`¥1,234.50`）显示。 */
+fun formatYuan(amount: Decimal): String {
+    val parts = splitYuan(amount)
+    return "${parts.prefix}${parts.amount}"
 }
 
 private fun roundToTwoDecimalsHalfEven(intPart: String, fracPart: String): Pair<String, String> {

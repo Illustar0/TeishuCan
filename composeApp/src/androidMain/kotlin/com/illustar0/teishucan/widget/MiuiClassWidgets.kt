@@ -4,8 +4,11 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.glance.appwidget.GlanceAppWidget
+
+private const val MiuiHomePackageName = "com.miui.home"
 
 internal const val MiuiAppWidgetUpdateAction = "miui.appwidget.action.APPWIDGET_UPDATE"
 internal const val MiuiOptionIdChanged = "miuiIdChanged"
@@ -68,6 +71,47 @@ internal fun acknowledgeMiuiWidgetIdRemap(
         putBoolean(MiuiOptionIdChangedComplete, true)
     }
     appWidgetManager.updateAppWidgetOptions(appWidgetId, updated)
+}
+
+/** 仅在安装了 HyperOS 桌面的设备上启用导出的澎湃小组件接收器 [receiverClass]，避免其他系统面板出现重复项。 */
+internal fun Context.syncMiuiWidgetComponentEnabled(receiverClass: Class<*>) {
+    val hasMiuiHome = runCatching {
+        packageManager.getPackageInfo(MiuiHomePackageName, 0)
+    }.isSuccess
+    val desiredState = if (hasMiuiHome) {
+        PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
+    } else {
+        PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+    }
+    val component = ComponentName(this, receiverClass)
+    if (packageManager.getComponentEnabledSetting(component) != desiredState) {
+        packageManager.setComponentEnabledSetting(
+            component,
+            desiredState,
+            PackageManager.DONT_KILL_APP,
+        )
+    }
+}
+
+/** 将澎湃桌面或负一屏发来的 `miui.appwidget.action.APPWIDGET_UPDATE` 转成标准更新广播；无需转发时返回 `null` 表示忽略。 */
+internal fun resolveMiuiReceivedIntent(
+    context: Context,
+    receiverClass: Class<*>,
+    intent: Intent,
+): Intent? {
+    val component = ComponentName(context, receiverClass)
+    val broadcast = resolveMiuiWidgetBroadcast(intent.action) {
+        intent.getIntArrayExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS)
+            ?.takeIf { it.isNotEmpty() }
+            ?: AppWidgetManager.getInstance(context)?.getAppWidgetIds(component)
+    }
+    return when (broadcast) {
+        MiuiWidgetBroadcast.PassThrough -> intent
+        MiuiWidgetBroadcast.Ignore -> null
+        is MiuiWidgetBroadcast.Update -> Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
+            .setComponent(component)
+            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, broadcast.appWidgetIds)
+    }
 }
 
 abstract class MiuiClassWidgetReceiver : ClassWidgetReceiver() {

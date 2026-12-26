@@ -49,6 +49,12 @@ private const val MinTimeFontSizeSp = 18f
 private const val MaxUnitFontSizeSp = 14f
 private const val MinUnitFontSizeSp = 10f
 
+/** 金额前缀（如 `¥`）的最大和最小字号（sp），以及与主数值之间的间隔。 */
+internal const val MaxPrefixFontSizeSp = 17f
+internal const val MinPrefixFontSizeSp = 11f
+private const val PrefixAlpha = 0.72f
+internal val PrefixGap = 2.dp
+
 /** 大号时刻后面小字“下课”的不透明度。 */
 private const val UnitAlpha = 0.7f
 
@@ -185,26 +191,62 @@ internal fun ValueUnitRow(
     }
 }
 
-/** 按 [availableWidth]（dp）和满字号度量 [metrics] 算出放得下的主数值字号、后缀字号及基线抬高量。 */
+/** 基线对齐的小号前缀（如人民币符号 `¥`）与大号主数值组成的单行主视觉。 */
+@Composable
+internal fun PrefixValueRow(
+    prefixText: String,
+    valueText: String,
+    typography: TimeLineTypography,
+    modifier: GlanceModifier = GlanceModifier,
+    valueColor: DayNightColor = LocalWidgetColors.current.content,
+    prefixAlpha: Float = PrefixAlpha,
+) {
+    Row(modifier = modifier, verticalAlignment = Alignment.Bottom) {
+        WidgetText(
+            text = prefixText,
+            style = widgetTextStyle(
+                typography.unitFontSizeSp.sp,
+                alpha = prefixAlpha,
+                isBold = true,
+                color = valueColor,
+            ),
+            maxLines = 1,
+            modifier = GlanceModifier.padding(
+                end = PrefixGap,
+                bottom = typography.unitBaselineLiftDp.dp,
+            ),
+        )
+        WidgetText(
+            text = valueText,
+            style = widgetTextStyle(typography.timeFontSizeSp.sp, isBold = true, color = valueColor),
+            maxLines = 1,
+        )
+    }
+}
+
+/** 按 [availableWidth]（dp）和满字号度量 [metrics] 算出放得下的主数值字号、前后缀字号及基线抬高量。 */
 internal fun fitTimeLineTypography(
     metrics: TimeLineMetrics,
     availableWidth: Float,
     maxTimeFontSizeSp: Float = MaxTimeFontSizeSp,
     minTimeFontSizeSp: Float = MinTimeFontSizeSp,
+    maxUnitFontSizeSp: Float = MaxUnitFontSizeSp,
+    minUnitFontSizeSp: Float = MinUnitFontSizeSp,
+    unitGapDp: Float = UnitGap.value,
 ): TimeLineTypography {
     val hasUnit = metrics.unitWidth > 0f
-    val budget = (availableWidth * WidthSafetyFactor - if (hasUnit) UnitGap.value else 0f).coerceAtLeast(0f)
+    val budget = (availableWidth * WidthSafetyFactor - if (hasUnit) unitGapDp else 0f).coerceAtLeast(0f)
     val naturalWidth = metrics.timeWidth + if (hasUnit) metrics.unitWidth else 0f
     if (naturalWidth <= budget) {
-        return timeLineTypography(maxTimeFontSizeSp, MaxUnitFontSizeSp, metrics.fontScale)
+        return timeLineTypography(maxTimeFontSizeSp, maxUnitFontSizeSp, metrics.fontScale)
     }
     val rawScale = if (naturalWidth > 0f) budget / naturalWidth else 1f
     val unitSizeSp = if (hasUnit) {
-        (MaxUnitFontSizeSp * rawScale).coerceIn(MinUnitFontSizeSp, MaxUnitFontSizeSp)
+        (maxUnitFontSizeSp * rawScale).coerceIn(minUnitFontSizeSp, maxUnitFontSizeSp)
     } else {
-        MaxUnitFontSizeSp
+        maxUnitFontSizeSp
     }
-    val actualUnitWidth = if (hasUnit) metrics.unitWidth * (unitSizeSp / MaxUnitFontSizeSp) else 0f
+    val actualUnitWidth = if (hasUnit) metrics.unitWidth * (unitSizeSp / maxUnitFontSizeSp) else 0f
     val timeBudget = (budget - actualUnitWidth).coerceAtLeast(0f)
     val timeSizeSp = if (metrics.timeWidth > 0f) {
         (maxTimeFontSizeSp * (timeBudget / metrics.timeWidth)).coerceIn(minTimeFontSizeSp, maxTimeFontSizeSp)
@@ -228,6 +270,34 @@ internal fun Context.measureTimeLineMetrics(
     timeText: String,
     unitText: String?,
     maxTimeFontSizeSp: Float = MaxTimeFontSizeSp,
+): TimeLineMetrics = measureAffixValueMetrics(
+    valueText = timeText,
+    affixText = unitText,
+    maxValueFontSizeSp = maxTimeFontSizeSp,
+    maxAffixFontSizeSp = MaxUnitFontSizeSp,
+    affixLayout = R.layout.widget_text_medium,
+)
+
+/** 用实际渲染所用的粗体布局量出满字号下的金额前缀（如 `¥`）与主数值宽度（dp）。 */
+internal fun Context.measurePrefixValueMetrics(
+    prefixText: String,
+    valueText: String,
+    maxValueFontSizeSp: Float,
+    maxPrefixFontSizeSp: Float = MaxPrefixFontSizeSp,
+): TimeLineMetrics = measureAffixValueMetrics(
+    valueText = valueText,
+    affixText = prefixText,
+    maxValueFontSizeSp = maxValueFontSizeSp,
+    maxAffixFontSizeSp = maxPrefixFontSizeSp,
+    affixLayout = R.layout.widget_text_bold,
+)
+
+private fun Context.measureAffixValueMetrics(
+    valueText: String,
+    affixText: String?,
+    maxValueFontSizeSp: Float,
+    maxAffixFontSizeSp: Float,
+    @LayoutRes affixLayout: Int,
 ): TimeLineMetrics {
     val inflater = LayoutInflater.from(this)
     val parent = FrameLayout(this)
@@ -242,8 +312,8 @@ internal fun Context.measureTimeLineMetrics(
         return view.measuredWidth / density
     }
     return TimeLineMetrics(
-        timeWidth = measureWidthDp(R.layout.widget_text_bold, timeText, maxTimeFontSizeSp),
-        unitWidth = unitText?.let { measureWidthDp(R.layout.widget_text_medium, it, MaxUnitFontSizeSp) } ?: 0f,
+        timeWidth = measureWidthDp(R.layout.widget_text_bold, valueText, maxValueFontSizeSp),
+        unitWidth = affixText?.let { measureWidthDp(affixLayout, it, maxAffixFontSizeSp) } ?: 0f,
         fontScale = resources.configuration.fontScale,
     )
 }

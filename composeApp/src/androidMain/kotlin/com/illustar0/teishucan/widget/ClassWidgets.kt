@@ -199,7 +199,7 @@ class ClassWidgets(
         scope.launch {
             updatePreviews(onlyMissing = true)
             themes.settings
-                .distinctUntilChangedBy { it.colorSettings() }
+                .distinctUntilChangedBy { it.widgetColorKey() }
                 .drop(1)
                 .collect { updatePreviews() }
         }
@@ -308,12 +308,6 @@ class ClassWidgets(
         }
     }
 
-    @RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    private fun AppWidgetManager.hasHomeScreenPreview(provider: ComponentName): Boolean {
-        val info = installedProviders.firstOrNull { it.provider == provider } ?: return false
-        return info.generatedPreviewCategories and AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN != 0
-    }
-
     private fun alarmManager(): AlarmManager = checkNotNull(context.getSystemService<AlarmManager>())
 
     private data class Inputs(
@@ -323,11 +317,8 @@ class ClassWidgets(
     )
 }
 
-private fun ThemeSettings.colorSettings() = listOf(
-    mode,
-    isMonetEnabled,
-    isWallpaperColorEnabled,
-    seedColor,
-    paletteStyle,
-    effectiveColorSpec,
-)
+@RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
+internal fun AppWidgetManager.hasHomeScreenPreview(provider: ComponentName): Boolean {
+    val info = installedProviders.firstOrNull { it.provider == provider } ?: return false
+    return info.generatedPreviewCategories and AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN != 0
+}

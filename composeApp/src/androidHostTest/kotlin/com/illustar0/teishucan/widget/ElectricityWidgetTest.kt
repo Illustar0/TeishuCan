@@ -35,13 +35,13 @@ class ElectricityWidgetTest {
             isRefreshing = true,
         )
 
-        assertEquals(ElectricityStatusCaption.Refreshing, caption)
+        assertEquals(WidgetStatusCaption.Refreshing, caption)
     }
 
     @Test
     fun statusCaptionMarksLowBalanceWithOrWithoutTimestamp() {
         assertEquals(
-            ElectricityStatusCaption.Updated(formattedTime = "17:30", isLow = true),
+            WidgetStatusCaption.Updated(formattedTime = "17:30", isLow = true),
             resolveElectricityStatusCaption(
                 kilowattHours = LowSampleKwh,
                 formattedFetchedAt = "17:30",
@@ -49,7 +49,7 @@ class ElectricityWidgetTest {
             ),
         )
         assertEquals(
-            ElectricityStatusCaption.LowOnly,
+            WidgetStatusCaption.LowOnly,
             resolveElectricityStatusCaption(
                 kilowattHours = LowSampleKwh,
                 formattedFetchedAt = null,
@@ -61,7 +61,7 @@ class ElectricityWidgetTest {
     @Test
     fun statusCaptionReturnsNormalUpdatedOrTapToRefresh() {
         assertEquals(
-            ElectricityStatusCaption.Updated(formattedTime = "17:30", isLow = false),
+            WidgetStatusCaption.Updated(formattedTime = "17:30", isLow = false),
             resolveElectricityStatusCaption(
                 kilowattHours = NormalSampleKwh,
                 formattedFetchedAt = "17:30",
@@ -69,7 +69,7 @@ class ElectricityWidgetTest {
             ),
         )
         assertEquals(
-            ElectricityStatusCaption.TapToRefresh,
+            WidgetStatusCaption.TapToRefresh,
             resolveElectricityStatusCaption(kilowattHours = null, formattedFetchedAt = null, isRefreshing = false),
         )
     }

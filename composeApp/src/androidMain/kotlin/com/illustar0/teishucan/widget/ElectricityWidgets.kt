@@ -1,14 +1,11 @@
 package com.illustar0.teishucan.widget
 
 import android.appwidget.AppWidgetManager
-import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Build
 import android.text.format.DateFormat
-import androidx.annotation.RequiresApi
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import co.touchlab.kermit.Logger
@@ -159,7 +156,7 @@ class ElectricityWidgets(
         previewElectricityWidgetContent(localizedContext, themes.settings.first())
 
     fun syncOnChanges(isForeground: Flow<Boolean>) {
-        syncMiuiProviderComponent()
+        context.syncMiuiWidgetComponentEnabled(MiuiElectricityWidgetReceiver::class.java)
         scope.launch {
             inputs.repeatOnForeground(isForeground).collect { publish(it) }
         }
@@ -169,25 +166,6 @@ class ElectricityWidgets(
                 .distinctUntilChangedBy { it.widgetColorKey() }
                 .drop(1)
                 .collect { updatePreviews() }
-        }
-    }
-
-    private fun syncMiuiProviderComponent() {
-        val hasMiuiHome = runCatching {
-            context.packageManager.getPackageInfo("com.miui.home", 0)
-        }.isSuccess
-        val desiredState = if (hasMiuiHome) {
-            PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
-        } else {
-            PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-        }
-        val component = ComponentName(context, MiuiElectricityWidgetReceiver::class.java)
-        if (context.packageManager.getComponentEnabledSetting(component) != desiredState) {
-            context.packageManager.setComponentEnabledSetting(
-                component,
-                desiredState,
-                PackageManager.DONT_KILL_APP,
-            )
         }
     }
 
@@ -364,12 +342,6 @@ private fun buildContent(
     is24Hour = is24Hour,
 )
 
-@RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-private fun AppWidgetManager.hasHomeScreenPreview(provider: ComponentName): Boolean {
-    val info = installedProviders.firstOrNull { it.provider == provider } ?: return false
-    return info.generatedPreviewCategories and AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN != 0
-}
-
 private suspend fun ElectricityRepository.refreshQuietly() {
     try {
         refresh()
@@ -379,12 +351,3 @@ private suspend fun ElectricityRepository.refreshQuietly() {
         // 仓库与会话层已记录失败日志，小组件保留上次读数与核对时间。
     }
 }
-
-private fun ThemeSettings.widgetColorKey() = listOf(
-    mode,
-    isMonetEnabled,
-    isWallpaperColorEnabled,
-    seedColor,
-    paletteStyle,
-    effectiveColorSpec,
-)

@@ -77,3 +77,13 @@ internal fun RemoteViews.setTextColor(viewId: Int, color: DayNightColor, context
         setTextColor(viewId, color.resolve(context).toArgb())
     }
 }
+
+/** 决定桌面小组件系统预览配色的主题字段组合，用于跳过不影响小组件外观的设置变更。 */
+internal fun ThemeSettings.widgetColorKey() = listOf(
+    mode,
+    isMonetEnabled,
+    isWallpaperColorEnabled,
+    seedColor,
+    paletteStyle,
+    effectiveColorSpec,
+)

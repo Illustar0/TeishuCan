@@ -1,7 +1,6 @@
 package com.illustar0.teishucan.widget
 
 import android.appwidget.AppWidgetManager
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -12,15 +11,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
-import androidx.glance.Image
-import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.action.ActionParameters
-import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
@@ -31,16 +26,13 @@ import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.provideContent
 import androidx.glance.layout.Alignment
-import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.padding
-import androidx.glance.layout.size
 import androidx.glance.state.GlanceStateDefinition
-import com.illustar0.teishucan.data.CampusZone
 import com.illustar0.teishucan.di.AndroidAppGraphOwner
 import com.illustar0.teishucan.domain.AppDeepLink
 import com.illustar0.teishucan.domain.MeterReading
@@ -48,49 +40,27 @@ import com.illustar0.teishucan.domain.compactMeterLocationPath
 import com.illustar0.teishucan.domain.isLowElectricity
 import com.illustar0.teishucan.platform.localizedForApp
 import com.illustar0.teishucan.platform.openAppIntent
-import com.illustar0.teishucan.platform.platformLocalizedFormatter
 import com.illustar0.teishucan.shared.R
-import com.illustar0.teishucan.ui.component.DateSkeleton
 import com.illustar0.teishucan.ui.component.formatKilowattHours
 import kotlin.time.Instant
 import kotlinx.coroutines.launch
-import kotlinx.datetime.toLocalDateTime
 
 internal const val MaxElectricityValueFontSizeSp = 38f
 internal const val MinElectricityValueFontSizeSp = 13f
-private const val CaptionAlpha = 0.45f
 private const val NormalUnitAlpha = 0.7f
 private const val LowUnitAlpha = 0.82f
 
-private val RefreshHitSize = 24.dp
-private val RefreshIconSize = 14.dp
-
 internal val ElectricityResponsiveSizes = cartesianSizes(CardResponsiveWidths, listOf(110.dp))
-
-internal sealed interface ElectricityStatusCaption {
-    data object Refreshing : ElectricityStatusCaption
-    data class Updated(val formattedTime: String, val isLow: Boolean) : ElectricityStatusCaption
-    data object LowOnly : ElectricityStatusCaption
-    data object TapToRefresh : ElectricityStatusCaption
-}
 
 internal fun resolveElectricityStatusCaption(
     kilowattHours: Double?,
     formattedFetchedAt: String?,
     isRefreshing: Boolean,
-): ElectricityStatusCaption {
-    if (isRefreshing) return ElectricityStatusCaption.Refreshing
-    val isLow = kilowattHours != null && isLowElectricity(kilowattHours)
-    return when {
-        isLow && formattedFetchedAt != null -> ElectricityStatusCaption.Updated(formattedFetchedAt, isLow = true)
-        isLow -> ElectricityStatusCaption.LowOnly
-        formattedFetchedAt != null -> ElectricityStatusCaption.Updated(formattedFetchedAt, isLow = false)
-        else -> ElectricityStatusCaption.TapToRefresh
-    }
-}
-
-internal fun isSameCampusDay(fetchedAt: Instant, now: Instant): Boolean =
-    fetchedAt.toLocalDateTime(CampusZone).date == now.toLocalDateTime(CampusZone).date
+): WidgetStatusCaption = resolveWidgetStatusCaption(
+    isLow = kilowattHours != null && isLowElectricity(kilowattHours),
+    formattedFetchedAt = formattedFetchedAt,
+    isRefreshing = isRefreshing,
+)
 
 /**
  * 2×2 “宿舍电量”卡片（方案 B 标题置顶版式）：顶栏显示电表名与右上角刷新按钮，次行显示缩写房间位置，
@@ -210,7 +180,10 @@ private fun BoundElectricityCard(
                 maxLines = 1,
                 modifier = GlanceModifier.defaultWeight(),
             )
-            RefreshButton(isClickable = !isPreview)
+            WidgetRefreshButton(
+                onClick = if (isPreview) null else actionRunCallback<RefreshElectricityWidgetAction>(),
+                contentDescription = widgetString(R.string.widget_electricity_refresh),
+            )
         }
         if (compactLocation.isNotEmpty()) {
             WidgetText(
@@ -250,50 +223,13 @@ private fun BoundElectricityCard(
                 unitAlpha = if (isLow) LowUnitAlpha else NormalUnitAlpha,
             )
         }
-        StatusCaptionText(caption = caption, modifier = GlanceModifier.padding(top = 4.dp))
-    }
-}
-
-@Composable
-private fun RefreshButton(isClickable: Boolean) {
-    val base = GlanceModifier.size(RefreshHitSize)
-    val modifier = if (isClickable) {
-        base.clickable(actionRunCallback<RefreshElectricityWidgetAction>())
-    } else {
-        base
-    }
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        Image(
-            provider = ImageProvider(R.drawable.ic_widget_refresh),
-            contentDescription = widgetString(R.string.widget_electricity_refresh),
-            modifier = GlanceModifier.size(RefreshIconSize),
-            colorFilter = ColorFilter.tint(LocalWidgetColors.current.content.withAlpha(CaptionAlpha).provider),
+        WidgetStatusCaptionText(
+            caption = caption,
+            lowTextRes = R.string.widget_electricity_low,
+            lowUpdatedTextRes = R.string.widget_electricity_low_updated,
+            modifier = GlanceModifier.padding(top = 4.dp),
         )
     }
-}
-
-@Composable
-private fun StatusCaptionText(
-    caption: ElectricityStatusCaption,
-    modifier: GlanceModifier = GlanceModifier,
-) {
-    val colors = LocalWidgetColors.current
-    val (text, style) = when (caption) {
-        ElectricityStatusCaption.Refreshing ->
-            widgetString(R.string.widget_electricity_refreshing) to widgetTextStyle(11.sp, alpha = CaptionAlpha)
-        is ElectricityStatusCaption.Updated -> if (caption.isLow) {
-            widgetString(R.string.widget_electricity_low_updated, caption.formattedTime) to
-                widgetTextStyle(11.sp, color = colors.error)
-        } else {
-            widgetString(R.string.widget_electricity_updated, caption.formattedTime) to
-                widgetTextStyle(11.sp, alpha = CaptionAlpha)
-        }
-        ElectricityStatusCaption.LowOnly ->
-            widgetString(R.string.widget_electricity_low) to widgetTextStyle(11.sp, color = colors.error)
-        ElectricityStatusCaption.TapToRefresh ->
-            widgetString(R.string.widget_electricity_tap_refresh) to widgetTextStyle(11.sp, alpha = CaptionAlpha)
-    }
-    WidgetText(text = text, style = style, maxLines = 1, modifier = modifier)
 }
 
 @Composable
@@ -318,21 +254,6 @@ private fun UnboundElectricityNotice(headline: String, summary: String) {
             style = labelTextStyle(),
             maxLines = 2,
         )
-    }
-}
-
-@Composable
-private fun rememberFormattedFetchedAt(fetchedAt: Instant?, now: Instant): String? {
-    if (fetchedAt == null) return null
-    val context = LocalContext.current
-    val locale = context.resources.configuration.locales[0]
-    val timeFormatter = rememberClassTimeFormatter()
-    val dateFormatter = remember(locale) { platformLocalizedFormatter(DateSkeleton, locale) }
-    val local = fetchedAt.toLocalDateTime(CampusZone)
-    return if (isSameCampusDay(fetchedAt, now)) {
-        timeFormatter.format(local.time)
-    } else {
-        dateFormatter.format(local.date)
     }
 }
 
@@ -393,21 +314,7 @@ class ElectricityWidgetReceiver : ElectricityWidgetBaseReceiver()
 
 class MiuiElectricityWidgetReceiver : ElectricityWidgetBaseReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val component = ComponentName(context, javaClass)
-        val broadcast = resolveMiuiWidgetBroadcast(intent.action) {
-            intent.getIntArrayExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS)
-                ?.takeIf { it.isNotEmpty() }
-                ?: AppWidgetManager.getInstance(context)?.getAppWidgetIds(component)
-        }
-        when (broadcast) {
-            MiuiWidgetBroadcast.PassThrough -> super.onReceive(context, intent)
-            MiuiWidgetBroadcast.Ignore -> return
-            is MiuiWidgetBroadcast.Update -> {
-                val translated = Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
-                    .setComponent(component)
-                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, broadcast.appWidgetIds)
-                super.onReceive(context, translated)
-            }
-        }
+        val resolved = resolveMiuiReceivedIntent(context, javaClass, intent) ?: return
+        super.onReceive(context, resolved)
     }
 }

@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -37,6 +36,7 @@ import com.illustar0.teishucan.resources.settings_lab_hyperos_page_title
 import com.illustar0.teishucan.resources.settings_lab_hyperos_section_electricity
 import com.illustar0.teishucan.resources.settings_lab_hyperos_sent
 import com.illustar0.teishucan.resources.settings_lab_hyperos_size_electricity
+import com.illustar0.teishucan.resources.settings_lab_hyperos_tab_campus_card
 import com.illustar0.teishucan.resources.settings_lab_hyperos_tab_electricity
 import com.illustar0.teishucan.resources.settings_lab_hyperos_tab_next
 import com.illustar0.teishucan.resources.settings_lab_hyperos_tab_time
@@ -237,7 +237,14 @@ fun HyperOsWidgetsPage(
                         onInstall = { onInstallWidget(HyperOsWidgetKind.Electricity) },
                         modifier = Modifier.weight(1f),
                     )
-                    Spacer(modifier = Modifier.weight(1f))
+                    HyperOsWidgetTile(
+                        kind = HyperOsWidgetKind.CampusCard,
+                        title = stringResource(Res.string.settings_lab_hyperos_tab_campus_card),
+                        sizeLabel = SizeLabelSquare,
+                        isActionEnabled = isActionEnabled,
+                        onInstall = { onInstallWidget(HyperOsWidgetKind.CampusCard) },
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
         }

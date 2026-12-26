@@ -36,6 +36,8 @@ import com.illustar0.teishucan.resources.home_next_class_time
 import com.illustar0.teishucan.resources.settings_lab_hyperos_open_settings
 import com.illustar0.teishucan.resources.settings_lab_hyperos_permission_message
 import com.illustar0.teishucan.resources.settings_lab_hyperos_permission_title
+import com.illustar0.teishucan.resources.settings_lab_hyperos_preview_campus_card_subtitle
+import com.illustar0.teishucan.resources.settings_lab_hyperos_preview_campus_card_title
 import com.illustar0.teishucan.resources.settings_lab_hyperos_preview_classes_done
 import com.illustar0.teishucan.resources.settings_lab_hyperos_preview_classes_left
 import com.illustar0.teishucan.resources.settings_lab_hyperos_preview_countdown
@@ -56,8 +58,10 @@ import com.illustar0.teishucan.ui.component.formatKilowattHours
 import com.illustar0.teishucan.ui.component.localizedDayName
 import com.illustar0.teishucan.ui.component.rememberClassTimeFormatter
 import com.illustar0.teishucan.ui.component.rememberLocalizedFormatter
+import com.illustar0.teishucan.ui.component.splitYuan
 import com.illustar0.teishucan.ui.theme.ActionButtonSpacing
 import com.illustar0.teishucan.ui.theme.LocalOverlayBackdrop
+import com.illustar0.zzu.Decimal
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -91,10 +95,12 @@ private val LessonTimeColumnWidth = 48.dp
 private val LocationIconSize = 12.dp
 private val RefreshPreviewIconSize = 14.dp
 private val ElectricityUnitStartPadding = 3.dp
+private val CurrencyPrefixEndPadding = 2.dp
 
 private const val CardOutlineAlpha = 0.32f
 private const val MetaAlpha = 0.8f
 private const val ElectricityUnitAlpha = 0.7f
+private const val CurrencyPrefixAlpha = 0.72f
 private const val LabelAlpha = 0.6f
 private const val CaptionAlpha = 0.45f
 private const val EndTimeAlpha = 0.5f
@@ -103,6 +109,7 @@ private const val FreePeriodAlpha = 0.08f
 private const val FinishedPeriodAlpha = 0.32f
 private const val LaterPeriodAlpha = 0.42f
 private const val SampleElectricityKwh = 42.5
+private val SampleCampusCardBalanceYuan = Decimal.parse("56.78")
 
 private const val SampleWeek = 16
 private const val SampleYear = 2026
@@ -148,6 +155,7 @@ internal fun HyperOsWidgetPreviewCard(kind: HyperOsWidgetKind) {
             HyperOsWidgetKind.NextClassTime -> NextClassTimePreview()
             HyperOsWidgetKind.TodayClasses -> TodayClassesPreview()
             HyperOsWidgetKind.Electricity -> ElectricityPreview()
+            HyperOsWidgetKind.CampusCard -> CampusCardPreview()
         }
     }
 }
@@ -358,6 +366,87 @@ private fun ElectricityPreview() {
                 color = scheme.onSurface.copy(alpha = ElectricityUnitAlpha),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
+                maxLines = 1,
+            )
+        }
+        Text(
+            text = stringResource(
+                Res.string.settings_lab_hyperos_preview_meter_updated,
+                timeFormatter.format(FirstLessonStart),
+            ),
+            modifier = Modifier.padding(top = 4.dp),
+            color = scheme.onSurface.copy(alpha = CaptionAlpha),
+            style = TextStyle(
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
+                fontFeatureSettings = "tnum",
+            ),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun CampusCardPreview() {
+    val scheme = MiuixTheme.colorScheme
+    val timeFormatter = rememberClassTimeFormatter()
+    val balanceParts = splitYuan(SampleCampusCardBalanceYuan)
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(PreviewCardPadding),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(Res.string.settings_lab_hyperos_preview_campus_card_title),
+                modifier = Modifier.weight(1f),
+                color = scheme.onSurface,
+                fontSize = 15.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Icon(
+                painter = rememberSymbolPainter(MiuixIcons.Symbol.Refresh),
+                contentDescription = null,
+                modifier = Modifier.size(RefreshPreviewIconSize),
+                tint = scheme.onSurface.copy(alpha = CaptionAlpha),
+            )
+        }
+        Text(
+            text = stringResource(Res.string.settings_lab_hyperos_preview_campus_card_subtitle),
+            modifier = Modifier.padding(top = 2.dp),
+            color = scheme.onSurface.copy(alpha = LabelAlpha),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.weight(1f))
+        Row(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = balanceParts.prefix,
+                modifier = Modifier
+                    .padding(end = CurrencyPrefixEndPadding)
+                    .alignByBaseline(),
+                color = scheme.onSurface.copy(alpha = CurrencyPrefixAlpha),
+                fontSize = 17.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+            )
+            Text(
+                text = balanceParts.amount,
+                modifier = Modifier.alignByBaseline(),
+                color = scheme.onSurface,
+                style = TextStyle(
+                    fontWeight = FontWeight.SemiBold,
+                    fontFeatureSettings = "tnum",
+                ),
+                autoSize = TextAutoSize.StepBased(minFontSize = 20.sp, maxFontSize = 38.sp),
                 maxLines = 1,
             )
         }

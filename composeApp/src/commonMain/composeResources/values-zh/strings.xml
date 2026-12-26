@@ -521,13 +521,14 @@
     <string name="settings_lab_section_hyperos">HyperOS 特色功能</string>
     <string name="settings_lab_hyperos_page_title">桌面小组件</string>
     <string name="settings_lab_hyperos_entry_summary">将小组件直接安装到 HyperOS 桌面</string>
-    <string name="settings_lab_hyperos_entry_count">4 款</string>
-    <string name="settings_lab_hyperos_section_electricity">电费</string>
+    <string name="settings_lab_hyperos_entry_count">5 款</string>
+    <string name="settings_lab_hyperos_section_electricity">电费与一卡通</string>
     <string name="settings_lab_hyperos_tab_next">下一节课 · A</string>
     <string name="settings_lab_hyperos_tab_time">下一节课 · B</string>
     <string name="settings_lab_hyperos_tab_today">今日课程</string>
     <string name="settings_lab_hyperos_tab_electricity">宿舍电量</string>
     <string name="settings_lab_hyperos_size_electricity">2×2 · 可选表</string>
+    <string name="settings_lab_hyperos_tab_campus_card">校园卡余额</string>
     <string name="settings_lab_hyperos_add">添加到桌面</string>
     <string name="settings_lab_hyperos_add_short">添加</string>
     <string name="settings_lab_hyperos_preview_course_first">大学物理</string>
@@ -541,6 +542,8 @@
     <string name="settings_lab_hyperos_preview_meter_name">空调</string>
     <string name="settings_lab_hyperos_preview_meter_location">柳园 12号楼 · 301</string>
     <string name="settings_lab_hyperos_preview_meter_updated">%1$s 更新</string>
+    <string name="settings_lab_hyperos_preview_campus_card_title">校园卡</string>
+    <string name="settings_lab_hyperos_preview_campus_card_subtitle">点按打开充值</string>
     <string name="settings_lab_hyperos_permission_title">需要「桌面快捷方式」权限</string>
     <string name="settings_lab_hyperos_permission_message">向 HyperOS 桌面添加小组件需要开启「桌面快捷方式」权限，开启后返回将自动完成添加。</string>
     <string name="settings_lab_hyperos_open_settings">前往设置</string>

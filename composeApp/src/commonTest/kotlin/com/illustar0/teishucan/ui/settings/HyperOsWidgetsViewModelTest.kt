@@ -86,6 +86,18 @@ class HyperOsWidgetsViewModelTest {
     }
 
     @Test
+    fun requestInstall_campusCard_dispatchesDirectlyWithoutOpeningMeterPicker() = runTest(mainDispatcher) {
+        val installer = RecordingHyperOsWidgetInstaller(installResult = HyperOsWidgetInstallResult.Sent)
+        val viewModel = HyperOsWidgetsViewModel(PlatformFeature.Available(installer))
+
+        viewModel.requestInstall(HyperOsWidgetKind.CampusCard)
+
+        assertEquals(listOf<HyperOsWidgetRequest>(HyperOsWidgetRequest.CampusCard), installer.installedRequests)
+        assertFalse(viewModel.uiState.value.isMeterPickerVisible)
+        assertEquals(HyperOsWidgetFeedback.Sent, viewModel.feedback.first())
+    }
+
+    @Test
     fun requestInstall_electricity_opensMeterPickerWithFirstMeterSelectedBeforeInstalling() = runTest(mainDispatcher) {
         val installer = RecordingHyperOsWidgetInstaller(installResult = HyperOsWidgetInstallResult.Sent)
         val meters = MutableStateFlow<List<MeterReading>?>(listOf(SavedAcMeter, SavedLightMeter))

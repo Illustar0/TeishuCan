@@ -11,6 +11,7 @@ import androidx.activity.result.contract.ActivityResultContracts.StartActivityFo
 import androidx.core.content.getSystemService
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import com.illustar0.teishucan.data.ElectricityWidgetBindings
+import com.illustar0.teishucan.widget.MiuiCampusCardWidgetReceiver
 import com.illustar0.teishucan.widget.MiuiElectricityWidgetReceiver
 import com.illustar0.teishucan.widget.MiuiNextClassTimeWidgetReceiver
 import com.illustar0.teishucan.widget.MiuiNextClassWidgetReceiver
@@ -92,6 +93,7 @@ private fun HyperOsWidgetRequest.receiverClass(): Class<out GlanceAppWidgetRecei
     HyperOsWidgetRequest.NextClassTime -> MiuiNextClassTimeWidgetReceiver::class.java
     HyperOsWidgetRequest.TodayClasses -> MiuiTodayClassesWidgetReceiver::class.java
     is HyperOsWidgetRequest.Electricity -> MiuiElectricityWidgetReceiver::class.java
+    HyperOsWidgetRequest.CampusCard -> MiuiCampusCardWidgetReceiver::class.java
 }
 
 private class AndroidWidgetGateway(

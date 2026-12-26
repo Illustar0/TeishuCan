@@ -1,6 +1,7 @@
 package com.illustar0.teishucan.platform
 
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import com.illustar0.teishucan.widget.MiuiCampusCardWidgetReceiver
 import com.illustar0.teishucan.widget.MiuiElectricityWidgetReceiver
 import com.illustar0.teishucan.widget.MiuiNextClassTimeWidgetReceiver
 import com.illustar0.teishucan.widget.MiuiNextClassWidgetReceiver
@@ -129,6 +130,19 @@ class AndroidHyperOsWidgetInstallerTest {
         val result = HyperOsWidgetRequests(gateway).requestInstall(HyperOsWidgetRequest.TodayClasses)
 
         assertEquals(HyperOsWidgetInstallResult.Failed, result)
+    }
+}
+
+class HyperOsCampusCardWidgetInstallTest {
+    @Test
+    fun allowedShortcutOperationSendsCampusCardWidgetWithoutEnqueueingMeter() = runTest {
+        val gateway = FakeWidgetGateway().apply { shortcutMode = { Allowed } }
+
+        val result = HyperOsWidgetRequests(gateway).requestInstall(HyperOsWidgetRequest.CampusCard)
+
+        assertEquals(HyperOsWidgetInstallResult.Sent, result)
+        assertTrue(gateway.enqueuedMeterIds.isEmpty())
+        assertEquals(MiuiCampusCardWidgetReceiver::class.java, gateway.broadcasts.single())
     }
 }
 

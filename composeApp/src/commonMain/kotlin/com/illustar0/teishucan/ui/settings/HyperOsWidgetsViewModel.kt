@@ -104,6 +104,7 @@ class HyperOsWidgetsViewModel internal constructor(
             HyperOsWidgetKind.NextClassTime -> dispatchInstall(HyperOsWidgetRequest.NextClassTime)
             HyperOsWidgetKind.TodayClasses -> dispatchInstall(HyperOsWidgetRequest.TodayClasses)
             HyperOsWidgetKind.Electricity -> openMeterPicker()
+            HyperOsWidgetKind.CampusCard -> dispatchInstall(HyperOsWidgetRequest.CampusCard)
         }
     }
 

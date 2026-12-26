@@ -236,6 +236,7 @@ class ElectricityWidgets(
             if (!isStale) return
         }
         electricity.refreshQuietly()
+        publish(inputs.first())
     }
 
     internal suspend fun updatePreviews(onlyMissing: Boolean = false) {
